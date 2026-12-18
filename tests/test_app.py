@@ -41,7 +41,7 @@ def test_animal_registration(client):
         "email": "a@example.org", "password": "senha-segura-123",
     })
     assert response.status_code == 303
-    response = client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    response = client.post("/admin/animals", data={"name": "Mel", "species": "Cão"}, follow_redirects=False)
     assert response.status_code == 303
     page = client.get("/admin")
     assert "Mel" in page.text
@@ -136,6 +136,7 @@ def test_public_story_rejects_animal_from_another_organization(client):
 
 def test_public_home_excludes_story_with_cross_organization_animal(client):
     from app.database import get_session
+    from app.models import utcnow
 
     db_session = next(app.dependency_overrides[get_session]())
     try:
