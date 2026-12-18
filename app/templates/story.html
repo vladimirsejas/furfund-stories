@@ -3,7 +3,7 @@
 <article class="story-detail">
   <div class="story-photo"><img src="{{ animal.photo_path }}" alt="Fotografia de {{ animal.name }}"></div>
   <div class="story-content"><p class="eyebrow">{{ animal.species }} · {{ organization.city }}, {{ organization.country }}</p><h1>{{ animal.name }}</h1><h2>{{ story.title }}</h2><div class="story-text">{{ story.body }}</div>
-  {% if updates %}<section class="story-updates"><h3>Atualizações sobre {{ animal.name }}</h3>{% for update in updates %}<article class="story-update"><p>{{ update.body }}</p><time datetime="{{ update.created_at.isoformat() }}">{{ update.created_at.strftime("%d/%m/%Y %H:%M UTC") }}</time></article>{% endfor %}</section>{% endif %}
+  {% if updates %}<section class="story-updates"><h3>Atualizações sobre {{ animal.name }}</h3>{% for update in updates %}<article class="story-update"><p class="eyebrow">Atualização #{{ update.id }}</p><p>{{ update.body }}</p><time datetime="{{ update.created_at.isoformat() }}">{{ update.created_at.strftime("%d/%m/%Y %H:%M UTC") }}</time></article>{% endfor %}</section>{% endif %}
   <section class="organization"><h3>Quem cuida de {{ animal.name }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p></section>
   <button class="button" type="button" onclick="shareStory()">Compartilhar esta história</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
   </div>
