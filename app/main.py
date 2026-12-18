@@ -124,8 +124,14 @@ def public_story(slug: str, request: Request, session: SessionDep):
     if not row:
         raise HTTPException(status_code=404, detail="História não encontrada.")
     story, animal, organization = row
+    updates = session.exec(
+        select(StoryUpdate)
+        .where(StoryUpdate.story_id == story.id, StoryUpdate.organization_id == organization.id)
+        .order_by(StoryUpdate.created_at.desc(), StoryUpdate.id.desc())
+    ).all()
     return render_template(request, "story.html", {
-        "story": story, "animal": animal, "organization": organization, "canonical_url": str(request.url),
+        "story": story, "animal": animal, "organization": organization,
+        "updates": updates, "canonical_url": str(request.url),
     })
 
 
