@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}{{ animal.name }} — FurFund Stories{% endblock %}
+{% block content %}
+<article class="story-detail">
+  <div class="story-photo"><img src="{{ animal.photo_path }}" alt="Fotografia de {{ animal.name }}"></div>
+  <div class="story-content"><p class="eyebrow">{{ animal.species }} · {{ organization.city }}, {{ organization.country }}</p><h1>{{ animal.name }}</h1><h2>{{ story.title }}</h2><div class="story-text">{{ story.body }}</div>
+  <section class="organization"><h3>Quem cuida de {{ animal.name }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p></section>
+  <button class="button" type="button" onclick="shareStory()">Compartilhar esta história</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+  </div>
+</article>
+<script>
+async function shareStory() {
+  const data = {title: document.title, text: "Conheça a história de {{ animal.name|e }} no FurFund Stories", url: window.location.href};
+  const feedback = document.getElementById("share-feedback");
+  try {
+    if (navigator.share) { await navigator.share(data); }
+    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(data.url); feedback.textContent = "Link copiado. Compartilhe com quem quiser."; }
+    else { window.prompt("Copie o link desta história:", data.url); }
+  } catch (error) { if (error.name !== "AbortError") feedback.textContent = "Não foi possível compartilhar agora."; }
+}
+</script>
+{% endblock %}

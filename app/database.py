@@ -1,0 +1,17 @@
+from sqlmodel import SQLModel, Session, create_engine
+from sqlalchemy.engine import make_url
+from app.config import settings
+
+url = make_url(settings.database_url)
+connect_args = {"check_same_thread": False} if url.get_backend_name() == "sqlite" else {}
+engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
+
+
+def init_db() -> None:
+    from app import models  # noqa: F401
+    SQLModel.metadata.create_all(engine)
+
+
+def get_session():
+    with Session(engine) as session:
+        yield session
