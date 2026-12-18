@@ -8,7 +8,7 @@ from app.security import hash_password
 
 def test_csrf_is_required_for_state_changing_routes(client):
     app.dependency_overrides.pop(validate_csrf, None)
-    response = client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    response = client.post("/admin/animals", data={"name": "Mel", "species": "Cão", "csrf_token": "forged"})
     assert response.status_code == 403
 
 
@@ -97,7 +97,9 @@ def test_story_owner_can_edit_and_unpublish_but_other_org_cannot(client):
     denied = client.post("/admin/stories/1/unpublish")
     assert denied.status_code == 404
     client.post("/logout")
-    client.post("/login", data={"email": "a@example.org", "password": "senha-segura-123"})
+    login_page = client.get("/login")
+    csrf = client.cookies.get("furfund_csrf")
+    client.post("/login", data={"email": "a@example.org", "password": "senha-segura-123", "csrf_token": csrf})
     updated = client.post("/admin/stories/1/edit", data={
         "title": "História atualizada", "body": "Atualização informada pelo abrigo.",
     })
