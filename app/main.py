@@ -1,4 +1,4 @@
-import re
+﻿import re
 import secrets
 from pathlib import Path
 from typing import Annotated
@@ -6,8 +6,7 @@ from fastapi import FastAPI, Depends, Form, HTTPException, Request, UploadFile, 
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
-from sqlmodel import Session
+from sqlmodel import Session, select
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
 from app.models import Organization, Animal, Story, utcnow
@@ -33,7 +32,7 @@ def on_startup() -> None:
             if not existing:
                 session.add(Organization(
                     slug="organizacao-demo", name="FurFund Stories Demo",
-                    description="Organização demonstrativa para testar a publicação.",
+                    description="OrganizaÃ§Ã£o demonstrativa para testar a publicaÃ§Ã£o.",
                     city="Rio Claro", country="Brasil", email=settings.bootstrap_email,
                     password_hash=hash_password(settings.bootstrap_password),
                 ))
@@ -44,10 +43,10 @@ def current_organization(request: Request, session: SessionDep) -> Organization:
     token = request.cookies.get("furfund_session")
     organization_id = read_session_token(token) if token else None
     if organization_id is None:
-        raise HTTPException(status_code=401, detail="Autenticação necessária.")
+        raise HTTPException(status_code=401, detail="AutenticaÃ§Ã£o necessÃ¡ria.")
     organization = session.get(Organization, organization_id)
     if not organization:
-        raise HTTPException(status_code=401, detail="Sessão inválida.")
+        raise HTTPException(status_code=401, detail="SessÃ£o invÃ¡lida.")
     return organization
 
 
@@ -78,11 +77,11 @@ def health():
 def public_story(slug: str, request: Request, session: SessionDep):
     story = session.exec(select(Story).where(Story.slug == slug, Story.published == True)).first()  # noqa: E712
     if not story:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
+        raise HTTPException(status_code=404, detail="HistÃ³ria nÃ£o encontrada.")
     animal = session.get(Animal, story.animal_id)
     organization = session.get(Organization, story.organization_id)
     if not animal or not organization:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
+        raise HTTPException(status_code=404, detail="HistÃ³ria nÃ£o encontrada.")
     return templates.TemplateResponse("story.html", {
         "request": request, "story": story, "animal": animal, "organization": organization,
         "canonical_url": str(request.url),
@@ -135,7 +134,7 @@ def create_organization(
     if len(password) < 12:
         raise HTTPException(status_code=400, detail="A senha deve ter pelo menos 12 caracteres.")
     if session.exec(select(Organization).where(Organization.email == email)).first():
-        raise HTTPException(status_code=409, detail="E-mail já cadastrado.")
+        raise HTTPException(status_code=409, detail="E-mail jÃ¡ cadastrado.")
     base = slugify(name)
     slug = base
     suffix = 2
@@ -186,13 +185,13 @@ async def upload_animal_photo(
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
-        raise HTTPException(status_code=404, detail="Animal não encontrado.")
+        raise HTTPException(status_code=404, detail="Animal nÃ£o encontrado.")
     allowed = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
     if photo.content_type not in allowed:
         raise HTTPException(status_code=400, detail="Envie uma imagem JPG, PNG ou WEBP.")
     content = await photo.read(settings.max_upload_bytes + 1)
     if len(content) > settings.max_upload_bytes:
-        raise HTTPException(status_code=413, detail="A imagem deve ter no máximo 5 MB.")
+        raise HTTPException(status_code=413, detail="A imagem deve ter no mÃ¡ximo 5 MB.")
     if not content:
         raise HTTPException(status_code=400, detail="Arquivo vazio.")
     filename = f"{secrets.token_hex(16)}{allowed[photo.content_type]}"
@@ -213,10 +212,10 @@ def publish_story(
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
-        raise HTTPException(status_code=404, detail="Animal não encontrado.")
+        raise HTTPException(status_code=404, detail="Animal nÃ£o encontrado.")
     existing = session.exec(select(Story).where(Story.animal_id == animal.id)).first()
     if existing:
-        raise HTTPException(status_code=409, detail="Este animal já possui uma história nesta versão.")
+        raise HTTPException(status_code=409, detail="Este animal jÃ¡ possui uma histÃ³ria nesta versÃ£o.")
     base = animal.slug
     slug = base
     suffix = 2
@@ -230,3 +229,4 @@ def publish_story(
     session.add(story)
     session.commit()
     return RedirectResponse(f"/stories/{slug}", status_code=303)
+
