@@ -51,7 +51,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
     csrf = request.cookies.get(CSRF_COOKIE) or secrets.token_urlsafe(32)
-    response = templates.TemplateResponse(template, {**context, "request": request, "csrf_token": csrf}, status_code=status_code)
+    response = templates.TemplateResponse(request, template, {**context, "csrf_token": csrf}, status_code=status_code)
     if not request.cookies.get(CSRF_COOKIE):
         response.set_cookie(
             CSRF_COOKIE, csrf, httponly=True, secure=settings.cookie_secure,
