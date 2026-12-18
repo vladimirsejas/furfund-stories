@@ -14,7 +14,7 @@ from sqlmodel import Session, select
 
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
-from app.models import Organization, Animal, Story, utcnow
+from app.models import Organization, Animal, Story, StoryUpdate, utcnow
 from app.security import hash_password, verify_password, make_session_token, read_session_token
 
 CSRF_COOKIE = "furfund_csrf"
@@ -313,4 +313,28 @@ def unpublish_story(
     story.published_at = None
     session.add(story)
     session.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+
+
+@app.post("/admin/stories/{story_id}/updates", dependencies=[Depends(validate_csrf)])
+def create_story_update(
+    story_id: int, session: SessionDep,
+    organization: Annotated[Organization, Depends(current_organization)],
+    body: Annotated[str, Form()],
+):
+    story = session.exec(select(Story).where(
+        Story.id == story_id,
+        Story.organization_id == organization.id,
+    )).first()
+    if not story:
+        raise HTTPException(status_code=404, detail="História não encontrada.")
+    update = StoryUpdate(
+        story_id=story.id,
+        organization_id=organization.id,
+        body=validate_text(body, "Atualização", 5000),
+    )
+    session.add(update)
+    session.commit()
+    session.refresh(update)
     return RedirectResponse("/admin", status_code=303)
