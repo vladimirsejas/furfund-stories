@@ -99,7 +99,6 @@ def test_story_owner_can_edit_and_unpublish_but_other_org_cannot(client):
     client.post("/logout")
     login_page = client.get("/login")
     csrf = client.cookies.get("furfund_csrf")
-    client.post("/login", data={"email": "a@example.org", "password": "senha-segura-123", "csrf_token": csrf})
     login_response = client.post("/login", data={"email": "a@example.org", "password": "senha-segura-123", "csrf_token": csrf}, follow_redirects=False)
     assert login_response.status_code == 303
     assert "furfund_session" in login_response.cookies
