@@ -8,8 +8,8 @@ engine = create_engine(settings.database_url, connect_args=connect_args, pool_pr
 
 
 def init_db() -> None:
+    """Database schema is managed explicitly through Alembic migrations."""
     from app import models  # noqa: F401
-    SQLModel.metadata.create_all(engine)
 
 
 def get_session():
