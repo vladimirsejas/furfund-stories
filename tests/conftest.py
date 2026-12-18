@@ -9,7 +9,7 @@ os.environ["BOOTSTRAP_EMAIL"] = ""
 os.environ["BOOTSTRAP_PASSWORD"] = ""
 
 from app import database
-from app.main import app
+from app.main import app, validate_csrf
 from app.database import get_session
 
 
@@ -27,6 +27,9 @@ def client(monkeypatch, tmp_path):
             yield session
 
     app.dependency_overrides[get_session] = override_session
+    # Most functional tests focus on their route behavior. Dedicated CSRF
+    # regression tests remove this override and exercise the real validator.
+    app.dependency_overrides[validate_csrf] = lambda: None
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
