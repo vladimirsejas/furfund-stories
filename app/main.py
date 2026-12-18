@@ -279,3 +279,37 @@ def publish_story(
     session.add(story)
     session.commit()
     return RedirectResponse(f"/stories/{slug}", status_code=303)
+
+@app.post("/admin/stories/{story_id}/edit", dependencies=[Depends(validate_csrf)])
+def edit_story(
+    story_id: int, session: SessionDep,
+    organization: Annotated[Organization, Depends(current_organization)],
+    title: Annotated[str, Form()], body: Annotated[str, Form()],
+):
+    story = session.exec(select(Story).where(
+        Story.id == story_id, Story.organization_id == organization.id,
+    )).first()
+    if not story:
+        raise HTTPException(status_code=404, detail="História não encontrada.")
+    story.title = validate_text(title, "Título", 180)
+    story.body = validate_text(body, "História", 10000)
+    session.add(story)
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/stories/{story_id}/unpublish", dependencies=[Depends(validate_csrf)])
+def unpublish_story(
+    story_id: int, session: SessionDep,
+    organization: Annotated[Organization, Depends(current_organization)],
+):
+    story = session.exec(select(Story).where(
+        Story.id == story_id, Story.organization_id == organization.id,
+    )).first()
+    if not story:
+        raise HTTPException(status_code=404, detail="História não encontrada.")
+    story.published = False
+    story.published_at = None
+    session.add(story)
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
