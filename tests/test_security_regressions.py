@@ -100,11 +100,14 @@ def test_story_owner_can_edit_and_unpublish_but_other_org_cannot(client):
     login_page = client.get("/login")
     csrf = client.cookies.get("furfund_csrf")
     client.post("/login", data={"email": "a@example.org", "password": "senha-segura-123", "csrf_token": csrf})
+    login_response = client.post("/login", data={"email": "a@example.org", "password": "senha-segura-123", "csrf_token": csrf}, follow_redirects=False)
+    assert login_response.status_code == 303
+    assert "furfund_session" in login_response.cookies
     updated = client.post("/admin/stories/1/edit", data={
         "title": "História atualizada", "body": "Atualização informada pelo abrigo.",
-    })
+    }, follow_redirects=False)
     assert updated.status_code == 303
     assert "Atualização informada" in client.get("/stories/mel").text
-    hidden = client.post("/admin/stories/1/unpublish")
+    hidden = client.post("/admin/stories/1/unpublish", follow_redirects=False)
     assert hidden.status_code == 303
     assert client.get("/stories/mel").status_code == 404
