@@ -25,6 +25,9 @@ def test_story_updates_are_owned_and_append_only(client):
     # Update history is append-only: no edit/delete endpoint exists.
     assert client.put("/admin/story-updates/1", data={"body": "Alteração indevida."}).status_code == 404
     assert client.delete("/admin/story-updates/1").status_code == 404
+    assert client.post("/admin/stories/1/updates/1/edit", data={"body": "Edição indevida."}).status_code == 404
+    assert client.delete("/admin/stories/1/updates/1").status_code == 404
+    assert client.delete("/admin/stories/1").status_code == 404
 
     client.post("/logout")
     client.get("/login")
