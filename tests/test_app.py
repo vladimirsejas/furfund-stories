@@ -1,6 +1,6 @@
 from sqlmodel import select
 from app.main import app
-from app.models import Organization, Animal, Story
+from app.models import Organization, Animal, Story, utcnow
 from app.security import hash_password, make_session_token
 
 
