@@ -30,7 +30,7 @@ def client(monkeypatch, tmp_path):
     # Most functional tests focus on their route behavior. Dedicated CSRF
     # regression tests remove this override and exercise the real validator.
     app.dependency_overrides[validate_csrf] = lambda: None
-    with TestClient(app) as test_client:
+    with TestClient(app, follow_redirects=False) as test_client:
         yield test_client
     app.dependency_overrides.clear()
     test_engine.dispose()
