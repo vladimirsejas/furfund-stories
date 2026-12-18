@@ -34,10 +34,44 @@ Any AI-generated image used in the demonstration must carry the caption **"illus
 - Alembic migrations; Dockerfile, compose file and CI running 19 tests.
 - MIT license and project documentation.
 
-## 3. Future vision (not required for the competition)
+## 3. Product rules and future roadmap
 
-- Multiple interface languages, with original and translated text clearly labeled.
-- Hosting at shelters and centers as a help type.
-- Real payments.
-- Audit history.
-- Rate limiting and further production hardening.
+The following are binding product principles. Their implementation is future work unless already present in the code; this document does not claim that these protections exist today.
+
+### Free access and low operating cost
+
+- [ ] Keep the platform free for animal-protection entities.
+- [ ] Design for the lowest possible operating cost, preferably zero, including organizations with no budget.
+- [ ] Ensure each entity can install and operate its own copy without paying a software fee.
+
+### The platform never handles money
+
+- [ ] Keep the platform as a bridge only: it must never receive, hold, store or process money or card data.
+- [ ] Let the supporter choose vaccination, food or neutering, then display the help method registered by the entity for its country (for example, PIX in Brazil, the entity's own payment link, or bank transfer elsewhere).
+- [ ] Record the sponsorship connection only; charge no platform fee.
+- [ ] In the competition demonstration, clearly label the payment/help method as fictional and simulated.
+
+### Donor protection, entity verification and accountability
+
+- [ ] Require human approval before an entity can appear publicly.
+- [ ] Require a public proof-of-existence reference from each entity (website/page, social profile or document).
+- [ ] Display a clear warning on every help page: FurFund does not receive money; help goes directly to the entity; supporters must check the entity before helping and verify that the recipient name shown at payment matches the entity.
+- [ ] Display verification levels for each entity: **approved**, **public proof checked**, and **no recent update**.
+- [ ] Provide a simple accountability record separating what was requested from what was actually completed.
+- [ ] Add a visible report button.
+- [ ] Allow a reported entity to be suspended while the report is reviewed.
+- [ ] Maintain a public record of entities removed from the platform.
+
+### Animal waiting time and AI limitations
+
+- [ ] Show the animal's actual elapsed waiting time beside the AI risk estimate.
+- [ ] Explain that the estimate is a clue, not a certainty.
+- [ ] Disclose that the model learns from Malaysian data and must not be treated as ground truth for animals in other countries.
+- [ ] Preserve the entity's freedom to highlight whichever animal it considers a priority.
+
+### Other future work
+
+- [ ] Multiple interface languages, with original and translated text clearly labeled.
+- [ ] Hosting at shelters and centers as a help type.
+- [ ] Audit history.
+- [ ] Rate limiting and further production hardening.
