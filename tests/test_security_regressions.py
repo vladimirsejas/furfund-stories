@@ -76,3 +76,33 @@ def test_upload_rejects_image_with_mismatched_declared_mime(client):
         files={"photo": ("mel.png", stream.getvalue(), "image/jpeg")},
     )
     assert response.status_code == 400
+
+
+def test_story_owner_can_edit_and_unpublish_but_other_org_cannot(client):
+    client.post("/admin/organizations", data={
+        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil",
+        "email": "a@example.org", "password": "senha-segura-123",
+    })
+    client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    client.post("/admin/stories", data={
+        "animal_id": 1, "title": "História original", "body": "Texto original verdadeiro.",
+    })
+    client.post("/logout")
+    client.post("/admin/organizations", data={
+        "name": "Abrigo B", "city": "Limeira", "country": "Brasil",
+        "email": "b@example.org", "password": "senha-segura-123",
+    })
+    denied = client.post("/admin/stories/1/edit", data={"title": "Alterada", "body": "Ataque"})
+    assert denied.status_code == 404
+    denied = client.post("/admin/stories/1/unpublish")
+    assert denied.status_code == 404
+    client.post("/logout")
+    client.post("/login", data={"email": "a@example.org", "password": "senha-segura-123"})
+    updated = client.post("/admin/stories/1/edit", data={
+        "title": "História atualizada", "body": "Atualização informada pelo abrigo.",
+    })
+    assert updated.status_code == 303
+    assert "Atualização informada" in client.get("/stories/mel").text
+    hidden = client.post("/admin/stories/1/unpublish")
+    assert hidden.status_code == 303
+    assert client.get("/stories/mel").status_code == 404
