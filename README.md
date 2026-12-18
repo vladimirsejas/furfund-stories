@@ -12,7 +12,7 @@ This repository is an evolving prototype, not a production-ready fundraising or 
 
 Current foundations include organization accounts, animal records, public stories, signed sessions, and a basic test suite. Payments are simulated in the competition prototype. Do not use this version to collect, hold, or process real donations.
 
-Security, tenant isolation, media consent, animal lifecycle management, audit history, internationalization, and deployment hardening are still being developed.
+The application includes organization-scoped story updates and Alembic-managed schema evolution. Media consent, animal lifecycle management, full audit history, internationalization, and deployment hardening are still being developed.
 
 ## Local development
 
@@ -37,11 +37,21 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Copy the generated value into `SECRET_KEY` in `.env`. Do not commit `.env` or share its contents.
 
-Then run:
+Run the database migrations before starting the application:
 
 ```powershell
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
+
+For an existing database created before Alembic was introduced, first mark the original schema as the baseline, then apply the additive updates migration:
+
+```powershell
+alembic stamp 0001_baseline
+alembic upgrade head
+```
+
+Do not run `alembic stamp` against a new, empty database. The normal `alembic upgrade head` command creates its schema. The baseline migration never drops existing tables; its downgrade is deliberately blocked. The story-update migration is also append-only and blocks automatic downgrade to avoid silently deleting update history. Docker runs `alembic upgrade head` before starting Uvicorn.
 
 Open http://127.0.0.1:8000.
 
