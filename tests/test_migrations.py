@@ -21,6 +21,8 @@ def test_fresh_database_upgrades_to_head(tmp_path, monkeypatch):
     database = tmp_path / "fresh.db"
     config = migration_config(f"sqlite:///{database}")
     command.upgrade(config, "head")
+    # Reapplying the same target must be a no-op.
+    command.upgrade(config, "head")
 
     engine = create_engine(f"sqlite:///{database}")
     try:
@@ -74,6 +76,7 @@ def test_existing_records_survive_migration_to_story_updates(tmp_path, monkeypat
         config = migration_config(url)
         # Upgrade an unversioned legacy database directly. The guarded
         # baseline must recognize its tables and preserve all existing rows.
+        command.upgrade(config, "head")
         command.upgrade(config, "head")
 
         with Session(engine) as session:
