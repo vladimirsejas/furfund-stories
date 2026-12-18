@@ -39,3 +39,15 @@ class Story(SQLModel, table=True):
     published: bool = Field(default=False, index=True)
     published_at: Optional[datetime] = Field(default=None)
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class StoryUpdate(SQLModel, table=True):
+    """Append-only organization update attached to an animal story."""
+
+    __tablename__ = "story_update"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    story_id: int = Field(foreign_key="story.id", index=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    body: str = Field(min_length=1, max_length=5000)
+    created_at: datetime = Field(default_factory=utcnow, index=True)

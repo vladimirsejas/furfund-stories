@@ -7,10 +7,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Settings:
     def __init__(self) -> None:
         self.database_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'furfund.db'}")
-        self.secret_key = os.getenv("SECRET_KEY", "change-this-development-secret-key")
+
+        # Never start with a predictable signing key. Generate one and provide it
+        # through the deployment environment before starting the application.
+        self.secret_key = os.getenv("SECRET_KEY", "").strip()
+        if len(self.secret_key) < 32 or self.secret_key.lower() in {
+            "change-this-development-secret-key",
+            "replace-with-a-long-random-secret",
+        }:
+            raise RuntimeError(
+                "SECRET_KEY ausente ou insegura. Defina uma chave aleatória "
+                "com pelo menos 32 caracteres no ambiente."
+            )
+
         self.cookie_secure = os.getenv("COOKIE_SECURE", "false").lower() == "true"
-        self.bootstrap_email = os.getenv("BOOTSTRAP_EMAIL", "admin@example.org")
-        self.bootstrap_password = os.getenv("BOOTSTRAP_PASSWORD", "ChangeMe123!")
+
+        # Bootstrap is deliberately opt-in. No demo administrator is created
+        # unless both credentials are explicitly configured.
+        self.bootstrap_email = os.getenv("BOOTSTRAP_EMAIL", "").strip().lower()
+        self.bootstrap_password = os.getenv("BOOTSTRAP_PASSWORD", "")
+
         self.upload_dir = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "data" / "uploads")))
         self.max_upload_bytes = 5 * 1024 * 1024
 
