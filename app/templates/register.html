@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Cadastrar organização — FurFund Stories{% endblock %}{% block content %}
+<section class="form-card narrow"><p class="eyebrow">Comece por aqui</p><h1>Cadastro da organização</h1><p>Crie uma conta para publicar histórias dos animais sob seus cuidados.</p><form method="post" action="/admin/organizations">
+<label>Nome da organização<input name="name" maxlength="160" required></label><label>Descrição<textarea name="description" maxlength="2000"></textarea></label>
+<div class="form-row"><label>Cidade<input name="city" maxlength="120" required></label><label>País<input name="country" maxlength="120" required></label></div>
+<label>E-mail<input type="email" name="email" maxlength="254" required autocomplete="email"></label><label>Senha (mínimo 12 caracteres)<input type="password" name="password" minlength="12" required autocomplete="new-password"></label><button class="button" type="submit">Criar organização</button></form></section>
+{% endblock %}
