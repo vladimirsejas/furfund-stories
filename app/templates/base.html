@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3ec">
+  <title>{% block title %}FurFund Stories{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">FurFund <span>Stories</span></a><nav><a href="/register">Organizações</a><a href="/login">Entrar</a></nav></header>
+<main class="container">{% block content %}{% endblock %}</main>
+<footer class="site-footer">Apadrinhe quem mais espera. <span>FurFund Stories 0.1.0</span></footer>
+</body>
+</html>
