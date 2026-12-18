@@ -44,14 +44,7 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-For an existing database created before Alembic was introduced, first mark the original schema as the baseline, then apply the additive updates migration:
-
-```powershell
-alembic stamp 0001_baseline
-alembic upgrade head
-```
-
-Do not run `alembic stamp` against a new, empty database. The normal `alembic upgrade head` command creates its schema. The baseline migration never drops existing tables; its downgrade is deliberately blocked. The story-update migration is also append-only and blocks automatic downgrade to avoid silently deleting update history. Docker runs `alembic upgrade head` before starting Uvicorn.
+The same `alembic upgrade head` command also handles an existing unversioned database: the baseline checks for the original tables and indexes, leaves existing rows untouched, and the next migration adds the story-update table. Do not stamp the database manually. The baseline migration never drops existing tables; its downgrade is deliberately blocked. The story-update migration is also append-only and blocks automatic downgrade to avoid silently deleting update history. Docker runs `alembic upgrade head` before starting Uvicorn.
 
 Open http://127.0.0.1:8000.
 
