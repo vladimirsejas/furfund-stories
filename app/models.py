@@ -1,0 +1,41 @@
+from datetime import datetime, timezone
+from typing import Optional
+from sqlmodel import SQLModel, Field
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Organization(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    slug: str = Field(index=True, unique=True, max_length=80)
+    name: str = Field(max_length=160)
+    description: str = Field(default="", max_length=2000)
+    city: str = Field(max_length=120)
+    country: str = Field(max_length=120)
+    email: str = Field(index=True, unique=True, max_length=254)
+    password_hash: str
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class Animal(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    slug: str = Field(index=True, unique=True, max_length=100)
+    name: str = Field(max_length=100)
+    species: str = Field(max_length=40)
+    photo_path: str = Field(default="/static/images/mel.svg", max_length=500)
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class Story(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    animal_id: int = Field(foreign_key="animal.id", index=True, unique=True)
+    slug: str = Field(index=True, unique=True, max_length=120)
+    title: str = Field(max_length=180)
+    body: str = Field(max_length=10000)
+    published: bool = Field(default=False, index=True)
+    published_at: Optional[datetime] = Field(default=None)
+    created_at: datetime = Field(default_factory=utcnow)
