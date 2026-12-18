@@ -31,4 +31,4 @@ jobs:
           SECRET_KEY: test-secret-key-with-sufficient-length
           BOOTSTRAP_EMAIL: ""
           BOOTSTRAP_PASSWORD: ""
-        run: pytest -q
+        run: python -m pytest -q
