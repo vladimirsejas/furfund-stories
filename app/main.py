@@ -59,13 +59,22 @@ def slugify(value: str) -> str:
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: SessionDep):
-    stories = session.exec(select(Story).where(Story.published == True).order_by(Story.published_at.desc())).all()  # noqa: E712
-    items = []
-    for story in stories:
-        animal = session.get(Animal, story.animal_id)
-        organization = session.get(Organization, story.organization_id)
-        if animal and organization:
-            items.append({"story": story, "animal": animal, "organization": organization})
+    # Public listings must keep the story, animal and organization in the same tenant.
+    statement = (
+        select(Story, Animal, Organization)
+        .join(Animal, Animal.id == Story.animal_id)
+        .join(Organization, Organization.id == Story.organization_id)
+        .where(
+            Story.published.is_(True),
+            Animal.organization_id == Story.organization_id,
+        )
+        .order_by(Story.published_at.desc())
+    )
+    rows = session.exec(statement).all()
+    items = [
+        {"story": story, "animal": animal, "organization": organization}
+        for story, animal, organization in rows
+    ]
     return templates.TemplateResponse("home.html", {"request": request, "items": items})
 
 
@@ -76,13 +85,23 @@ def health():
 
 @app.get("/stories/{slug}", response_class=HTMLResponse)
 def public_story(slug: str, request: Request, session: SessionDep):
-    story = session.exec(select(Story).where(Story.slug == slug, Story.published == True)).first()  # noqa: E712
-    if not story:
+    # A published story is visible only when its linked animal belongs to
+    # the same organization recorded on the story.
+    statement = (
+        select(Story, Animal, Organization)
+        .join(Animal, Animal.id == Story.animal_id)
+        .join(Organization, Organization.id == Story.organization_id)
+        .where(
+            Story.slug == slug,
+            Story.published.is_(True),
+            Animal.organization_id == Story.organization_id,
+        )
+    )
+    row = session.exec(statement).first()
+    if not row:
         raise HTTPException(status_code=404, detail="História não encontrada.")
-    animal = session.get(Animal, story.animal_id)
-    organization = session.get(Organization, story.organization_id)
-    if not animal or not organization:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
+
+    story, animal, organization = row
     return templates.TemplateResponse("story.html", {
         "request": request, "story": story, "animal": animal, "organization": organization,
         "canonical_url": str(request.url),
