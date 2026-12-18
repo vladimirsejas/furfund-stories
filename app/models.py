@@ -44,6 +44,8 @@ class Story(SQLModel, table=True):
 class StoryUpdate(SQLModel, table=True):
     """Append-only organization update attached to an animal story."""
 
+    __tablename__ = "story_update"
+
     id: Optional[int] = Field(default=None, primary_key=True)
     story_id: int = Field(foreign_key="story.id", index=True)
     organization_id: int = Field(foreign_key="organization.id", index=True)
