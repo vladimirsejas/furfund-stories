@@ -44,7 +44,9 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="FurFund Stories", version="0.1.0", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
-app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir)), name="uploads")
+# The upload directory is created during application lifespan; defer the
+# directory check so importing the ASGI app remains safe in clean test/CI runs.
+app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
