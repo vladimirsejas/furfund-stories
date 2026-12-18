@@ -68,6 +68,8 @@ def test_existing_records_survive_migration_to_story_updates(tmp_path, monkeypat
             session.add(story)
             session.commit()
             story_id = story.id
+            organization_id = organization.id
+            animal_id = animal.id
 
         config = migration_config(url)
         # Upgrade an unversioned legacy database directly. The guarded
@@ -79,8 +81,8 @@ def test_existing_records_survive_migration_to_story_updates(tmp_path, monkeypat
             assert preserved is not None
             assert preserved.title == "História original"
             assert preserved.body == "Este texto deve permanecer intacto."
-            assert session.get(Organization, organization.id) is not None
-            assert session.get(Animal, animal.id) is not None
+            assert session.get(Organization, organization_id) is not None
+            assert session.get(Animal, animal_id) is not None
             assert session.exec(select(Story).where(Story.id == story_id)).first() is not None
     finally:
         engine.dispose()
