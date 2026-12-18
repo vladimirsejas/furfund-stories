@@ -1,0 +1,78 @@
+import io
+
+from PIL import Image
+from app.main import app, validate_csrf
+from app.models import Organization, Animal, Story
+from app.security import hash_password
+
+
+def test_csrf_is_required_for_state_changing_routes(client):
+    app.dependency_overrides.pop(validate_csrf, None)
+    response = client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    assert response.status_code == 403
+
+
+def test_registration_rejects_invalid_email_and_short_password(client):
+    response = client.post("/admin/organizations", data={
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil",
+        "email": "nao-e-email", "password": "senha-segura-123",
+    })
+    assert response.status_code == 400
+    response = client.post("/admin/organizations", data={
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil",
+        "email": "abrigo@example.org", "password": "curta",
+    })
+    assert response.status_code == 400
+
+
+def test_upload_rejects_fake_image_even_with_image_mime(client, monkeypatch, tmp_path):
+    from app import main
+    monkeypatch.setattr(main.settings, "upload_dir", tmp_path)
+    client.post("/admin/organizations", data={
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil",
+        "email": "abrigo@example.org", "password": "senha-segura-123",
+    })
+    client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    response = client.post(
+        "/admin/animals/1/photo",
+        files={"photo": ("fake.jpg", b"isto nao e jpeg", "image/jpeg")},
+    )
+    assert response.status_code == 400
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_upload_rejects_cross_organization_animal(client):
+    client.post("/admin/organizations", data={
+        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil",
+        "email": "a@example.org", "password": "senha-segura-123",
+    })
+    client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    client.post("/logout")
+    client.post("/admin/organizations", data={
+        "name": "Abrigo B", "city": "Limeira", "country": "Brasil",
+        "email": "b@example.org", "password": "senha-segura-123",
+    })
+    image = Image.new("RGB", (20, 20), "white")
+    stream = io.BytesIO()
+    image.save(stream, format="JPEG")
+    response = client.post(
+        "/admin/animals/1/photo",
+        files={"photo": ("mel.jpg", stream.getvalue(), "image/jpeg")},
+    )
+    assert response.status_code == 404
+
+
+def test_upload_rejects_image_with_mismatched_declared_mime(client):
+    client.post("/admin/organizations", data={
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil",
+        "email": "abrigo@example.org", "password": "senha-segura-123",
+    })
+    client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    image = Image.new("RGB", (20, 20), "white")
+    stream = io.BytesIO()
+    image.save(stream, format="PNG")
+    response = client.post(
+        "/admin/animals/1/photo",
+        files={"photo": ("mel.png", stream.getvalue(), "image/jpeg")},
+    )
+    assert response.status_code == 400
