@@ -10,6 +10,7 @@ os.environ["BOOTSTRAP_PASSWORD"] = ""
 
 from app import database
 from app.main import app, validate_csrf
+from app.config import settings
 from app.database import get_session
 
 
@@ -20,6 +21,9 @@ def client(monkeypatch, tmp_path):
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    settings.auto_approve = True
+    settings.operator_emails = set()
+    settings.demo_mode = False
     SQLModel.metadata.create_all(test_engine)
 
     def override_session():

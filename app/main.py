@@ -1,7 +1,9 @@
 import hmac
 import re
 import secrets
-from urllib.parse import quote_plus
+import json
+from datetime import datetime, timezone
+from urllib.parse import quote_plus, urlsplit
 from contextlib import asynccontextmanager
 from io import BytesIO
 from typing import Annotated
@@ -21,7 +23,7 @@ from app.database import engine, get_session, init_db
 from app.i18n import (
     LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
 )
-from app.models import Organization, Animal, Story, StoryUpdate, utcnow
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, utcnow
 from app.security import hash_password, verify_password, make_session_token, read_session_token
 
 CSRF_COOKIE = "furfund_csrf"
@@ -53,11 +55,38 @@ app.add_middleware(LanguageMiddleware)
 templates.env.globals["t"] = t
 templates.env.globals["current_language"] = current_language
 templates.env.globals["LANGUAGES"] = LANGUAGES
+templates.env.globals["DEMO_MODE"] = settings.demo_mode
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 # The upload directory is created during application lifespan; defer the
 # directory check so importing the ASGI app remains safe in clean test/CI runs.
 app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def country_rules() -> list[dict]:
+    return json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
+
+
+def valid_cnpj(value: str) -> bool:
+    digits = re.sub(r"\D", "", value or "")
+    if len(digits) != 14 or len(set(digits)) == 1:
+        return False
+    def digit(base: str, weights: list[int]) -> str:
+        remainder = sum(int(n) * w for n, w in zip(base, weights)) % 11
+        return str(0 if remainder < 2 else 11 - remainder)
+    first = digit(digits[:12], [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    second = digit(digits[:12] + first, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    return digits[-2:] == first + second
+
+
+def record_audit(session: Session, organization: Organization, action: str, actor_email: str = "", detail: str = "") -> None:
+    session.add(AuditEvent(organization_id=organization.id, actor_email=actor_email, action=action, detail=detail))
+
+
+def require_operator(organization: Organization) -> None:
+    if organization.email.lower() not in settings.operator_emails:
+        raise HTTPException(status_code=403, detail=t("err.forbidden"))
+
 
 
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
@@ -177,7 +206,7 @@ def home(request: Request, session: SessionDep):
         select(Story, Animal, Organization)
         .join(Animal, Animal.id == Story.animal_id)
         .join(Organization, Organization.id == Story.organization_id)
-        .where(Story.published.is_(True), Animal.organization_id == Story.organization_id)
+        .where(Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status == "approved")
         .order_by(Story.published_at.desc())
     )
     rows = session.exec(statement).all()
@@ -208,7 +237,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         select(Story, Animal, Organization)
         .join(Animal, Animal.id == Story.animal_id)
         .join(Organization, Organization.id == Story.organization_id)
-        .where(Story.slug == slug, Story.published.is_(True), Animal.organization_id == Story.organization_id)
+        .where(Story.slug == slug, Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status == "approved")
     )
     row = session.exec(statement).first()
     if not row:
@@ -266,11 +295,41 @@ def create_organization(
     session: SessionDep, name: Annotated[str, Form()], description: Annotated[str, Form()] = "",
     city: Annotated[str, Form()] = "", country: Annotated[str, Form()] = "",
     email: Annotated[str, Form()] = "", password: Annotated[str, Form()] = "",
+    legal_name: Annotated[str, Form()] = "", country_code: Annotated[str, Form()] = "XX",
+    registration_number: Annotated[str, Form()] = "", registry_name: Annotated[str, Form()] = "",
+    registry_url: Annotated[str, Form()] = "", bank_display_name: Annotated[str, Form()] = "",
+    payment_info: Annotated[str, Form()] = "",
 ):
     name = validate_text(name, t("field.name"), 160)
     city = validate_text(city, t("field.city"), 120)
     country = validate_text(country, t("field.country"), 120)
     description = validate_text(description, t("field.description"), 2000, minimum=0)
+    legal_name = validate_text(legal_name or name, t("register.legal_name"), 160)
+    country_code = country_code.strip().upper()
+    rules = {item["code"]: item for item in country_rules()}
+    if country_code not in rules:
+        country_code = "XX"
+    registration_number = validate_text(registration_number, t("register.registration_number"), 64)
+    if country_code == "BR":
+        if not valid_cnpj(registration_number):
+            raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
+        registration_number = re.sub(r"\D", "", registration_number)
+    registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
+    registry_url = (registry_url or rules[country_code].get("registry_url", "")).strip()
+    try:
+        parsed_registry_url = urlsplit(registry_url)
+        valid_registry_url = (
+            parsed_registry_url.scheme.lower() == "https"
+            and bool(parsed_registry_url.netloc)
+            and len(registry_url) <= 300
+            and not any(character.isspace() for character in registry_url)
+        )
+    except ValueError:
+        valid_registry_url = False
+    if not valid_registry_url:
+        raise HTTPException(status_code=400, detail=t("err.registry_url_invalid"))
+    bank_display_name = validate_text(bank_display_name, t("register.bank_display_name"), 160, minimum=0)
+    payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
     email = email.strip().lower()
     if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise HTTPException(status_code=400, detail=t("err.email_invalid"))
@@ -282,13 +341,20 @@ def create_organization(
     slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
+    status = "approved" if settings.auto_approve else "pending"
     organization = Organization(
         slug=slug, name=name, description=description, city=city, country=country,
-        email=email, password_hash=hash_password(password),
+        email=email, password_hash=hash_password(password), legal_name=legal_name,
+        country_code=country_code, registration_number=registration_number,
+        registry_name=registry_name, registry_url=registry_url,
+        bank_display_name=bank_display_name, payment_info=payment_info,
+        status=status, verification_level="informed",
     )
     session.add(organization)
     session.commit()
     session.refresh(organization)
+    record_audit(session, organization, "registration", email, "Organization registered")
+    session.commit()
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie("furfund_session", make_session_token(organization.id), httponly=True,
                         secure=settings.cookie_secure, samesite="lax", max_age=43200, path="/")
@@ -298,7 +364,41 @@ def create_organization(
 
 @app.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
-    return render_template(request, "register.html", {})
+    return render_template(request, "register.html", {"country_rules": country_rules()})
+
+
+@app.get("/operator", response_class=HTMLResponse)
+def operator_page(request: Request, session: SessionDep,
+                  organization: Annotated[Organization, Depends(current_organization)]):
+    require_operator(organization)
+    organizations = session.exec(select(Organization).order_by(Organization.status, Organization.created_at.desc())).all()
+    return render_template(request, "operator.html", {"organizations": organizations})
+
+
+@app.post("/operator/organizations/{organization_id}/{decision}", dependencies=[Depends(validate_csrf)])
+def operator_decision(organization_id: int, decision: str, session: SessionDep,
+                      operator: Annotated[Organization, Depends(current_organization)]):
+    require_operator(operator)
+    organization = session.get(Organization, organization_id)
+    if not organization:
+        raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
+    transitions = {
+        "approve": ("approved", "approval"),
+        "reject": ("rejected", "rejection"),
+        "suspend": ("suspended", "suspension"),
+        "reactivate": ("approved", "reactivation"),
+    }
+    if decision not in transitions:
+        raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
+    status, action = transitions[decision]
+    organization.status = status
+    if decision == "approve":
+        organization.verification_level = "checked"
+        organization.checked_at = utcnow()
+    session.add(organization)
+    record_audit(session, organization, action, operator.email, f"Status changed to {status}")
+    session.commit()
+    return RedirectResponse("/operator", status_code=303)
 
 
 @app.post("/admin/animals", dependencies=[Depends(validate_csrf)])

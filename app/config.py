@@ -29,6 +29,11 @@ class Settings:
 
         self.upload_dir = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "data" / "uploads")))
         self.max_upload_bytes = 5 * 1024 * 1024
+        self.operator_emails = {
+            value.strip().lower() for value in os.getenv("OPERATOR_EMAILS", "").split(",") if value.strip()
+        }
+        self.auto_approve = os.getenv("AUTO_APPROVE", "false").strip().lower() == "true"
+        self.demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
 
 
 settings = Settings()
