@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}{{ t('operator.title') }}{% endblock %}{% block content %}
+<section class="dashboard-head"><div><p class="eyebrow">{{ t('operator.eyebrow') }}</p><h1>{{ t('operator.heading') }}</h1></div></section>
+{% for status in ['pending','under_review','approved','suspended','rejected'] %}
+<section class="form-card"><h2>{{ t('status.' ~ status) }}</h2>
+{% for org in organizations if org.status == status %}
+<article class="animal-row"><div>
+<h3>{{ org.name }}</h3><p>{{ t('operator.legal_name') }}: {{ org.legal_name }}</p><p>{{ org.email }} · {{ org.city }}, {{ org.country }} · {{ org.country_code }}</p>
+<p>{{ t('operator.registration') }}: {{ org.registry_name }} — {{ org.registration_number }}</p>
+<p>{{ t('operator.registry') }}: <a href="{{ org.registry_url }}" target="_blank" rel="noopener noreferrer">{{ org.registry_url }}</a></p>
+<p>{{ t('operator.bank_name') }}: {{ org.bank_display_name }}</p><p>{{ t('operator.payment_info') }}: {{ org.payment_info }}</p>
+<p>{{ t('operator.verification') }}: {{ org.verification_level }} · {{ org.checked_at or '' }}</p><p>{{ org.description }}</p>
+</div><div class="operator-actions">
+{% for action in ['approve','reject','suspend','reactivate'] %}<form method="post" action="/operator/organizations/{{ org.id }}/{{ action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button small" type="submit">{{ t('operator.' ~ action) }}</button></form>{% endfor %}
+</div></article>
+{% else %}<p>{{ t('operator.empty') }}</p>{% endfor %}
+</section>{% endfor %}
+{% endblock %}
