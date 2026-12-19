@@ -97,5 +97,10 @@
   "error.title": "Something went wrong — FurFund Stories",
   "error.not_found": "We couldn’t find the page you’re looking for.",
   "error.generic": "We couldn’t complete that request. Please try again or return to the home page.",
-  "error.home": "Back to home"
+  "error.home": "Back to home",
+  "story.local_help_title": "Would you like to help in another way?",
+  "story.local_help_near": "Search near {city}",
+  "story.local_help_pet_stores": "Pet stores",
+  "story.local_help_veterinarians": "Veterinarians",
+  "story.local_help_notice": "This is only a search. FurFund Stories does not list or recommend any location and receives no commission. Please coordinate with the organization before buying."
 }
