@@ -6,6 +6,7 @@ import json
 from contextvars import ContextVar
 from pathlib import Path
 from urllib.parse import urlsplit
+from app.config import settings
 
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 DEFAULT_LANG = "en"
