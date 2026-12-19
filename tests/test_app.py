@@ -29,7 +29,7 @@ def test_tables_are_created(client):
 def test_organization_registration(client):
     response = client.post("/admin/organizations", data={
         "name": "Abrigo Esperança", "description": "Cuidamos de animais.",
-        "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "email": "abrigo@example.org",
+        "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181", "email": "abrigo@example.org",
         "password": "senha-segura-123", "country_code": "BR", "registration_number": "11222333000181",
     }, follow_redirects=False)
     assert response.status_code == 303
@@ -39,7 +39,7 @@ def test_organization_registration(client):
 
 def test_animal_registration(client):
     response = client.post("/admin/organizations", data={
-        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
         "email": "a@example.org", "password": "senha-segura-123",
     })
     assert response.status_code == 303
@@ -51,7 +51,7 @@ def test_animal_registration(client):
 
 def test_story_publication_and_public_access(client):
     client.post("/admin/organizations", data={
-        "name": "Amigos dos Animais", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Amigos dos Animais", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
         "email": "amigos@example.org", "password": "senha-segura-123",
     })
     client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
@@ -69,13 +69,13 @@ def test_story_publication_and_public_access(client):
 
 def test_organizations_are_isolated(client):
     client.post("/admin/organizations", data={
-        "name": "Abrigo Um", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo Um", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
         "email": "um@example.org", "password": "senha-segura-123",
     })
     client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
     client.post("/logout")
     client.post("/admin/organizations", data={
-        "name": "Abrigo Dois", "city": "Limeira", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo Dois", "city": "Limeira", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
         "email": "dois@example.org", "password": "senha-segura-123",
     })
     response = client.post("/admin/stories", data={
@@ -203,7 +203,7 @@ def test_browser_duplicate_email_shows_translated_detail(client, code):
     from app.i18n import TRANSLATIONS
 
     data = {
-        "name": "Abrigo Original", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo Original", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
         "email": "duplicado@example.org", "password": "senha-segura-123",
     }
     assert client.post("/admin/organizations", data=data).status_code == 303
@@ -223,7 +223,7 @@ def test_browser_short_password_shows_translated_detail(client, code):
     response = client.post(
         "/admin/organizations",
         data={
-            "name": "Abrigo Senha Curta", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+            "name": "Abrigo Senha Curta", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
             "email": "senha-curta@example.org", "password": "curta",
         },
         cookies={"lang": code}, headers={"Accept": "text/html"},
@@ -238,7 +238,7 @@ def test_browser_large_image_shows_translated_detail(client, code):
     from app.i18n import TRANSLATIONS
 
     created = client.post("/admin/organizations", data={
-        "name": "Abrigo Foto", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo Foto", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
         "email": "foto@example.org", "password": "senha-segura-123",
     })
     assert created.status_code == 303
@@ -277,7 +277,7 @@ def test_unexpected_500_browser_page_hides_exception_text():
 
 def _publish_story_for_local_help(client, city="Rio Claro"):
     registered = client.post("/admin/organizations", data={
-        "name": "Abrigo Ajuda Local", "city": city, "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo Ajuda Local", "city": city, "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
         "email": "ajuda-local@example.org", "password": "senha-segura-123",
     })
     assert registered.status_code == 303
