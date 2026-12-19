@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
             existing = session.exec(select(Organization).where(Organization.email == settings.bootstrap_email)).first()
             if not existing:
                 session.add(Organization(
-                    slug="organizacao-demo", name="FurFund Stories Demo",
+                    slug="organizacao-demo", name="Demo organization",
                     description="Organização demonstrativa para testar a publicação.",
                     city="Rio Claro", country="Brasil", email=settings.bootstrap_email,
                     password_hash=hash_password(settings.bootstrap_password),
