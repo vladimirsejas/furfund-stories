@@ -93,5 +93,9 @@
   "err.image_format": "Ce format ou cette taille d’image n’est pas autorisé.",
   "err.image_mime": "Le type de fichier indiqué ne correspond pas à l’image.",
   "err.story_exists": "Cet animal a déjà une histoire dans cette version.",
-  "access.skip": "Aller au contenu"
+  "access.skip": "Aller au contenu",
+  "error.title": "Un problème est survenu — FurFund Stories",
+  "error.not_found": "Nous n’avons pas trouvé la page que vous cherchez.",
+  "error.generic": "Nous n’avons pas pu effectuer cette action. Réessayez ou revenez à l’accueil.",
+  "error.home": "Retour à l’accueil"
 }
