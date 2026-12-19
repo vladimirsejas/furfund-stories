@@ -100,7 +100,7 @@ Organizations provide their official name, country registration details, public 
 
 New organizations are pending by default and can continue managing animals and stories in their private dashboard. Only approved organizations and their published stories are shown publicly. An operator account must be an organization account whose email is listed in `OPERATOR_EMAILS`. Operators review organizations at `/operator`; approval, rejection, suspension and reactivation decisions are recorded in the append-only `audit_event` table.
 
-The platform never receives or holds money. Payment information is descriptive and tells supporters how to contact or pay the organization directly. An approved status records a platform decision; it does not claim that the platform has independently confirmed the legal existence of an organization.
+The platform never receives or holds money. Payment information is descriptive and tells supporters how to contact or pay the organization directly. An approved status records a platform decision; it does not claim that the platform has independently confirmed the legal existence of an organization. Country registry links are reference resources only and do not certify any individual organization.
 
 Environment variables:
 - `OPERATOR_EMAILS`: comma-separated allowlist of organization account emails for the operator area.
