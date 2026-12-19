@@ -6,9 +6,11 @@ on:
       - main
       - "architecture/**"
       - "fix/**"
+      - "chatgpt/**"
   pull_request:
     branches:
       - main
+      - feature/idiomas
 
 permissions:
   contents: read
