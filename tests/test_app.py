@@ -1,3 +1,5 @@
+import pytest
+
 from sqlmodel import select
 from app.main import app
 from app.models import Organization, Animal, Story, utcnow
@@ -193,3 +195,80 @@ def test_error_page_uses_shared_site_layout_and_home_link(client):
     assert 'class="site-header"' in response.text
     assert 'class="site-footer"' in response.text
     assert 'href="/">Back to home</a>' in response.text
+
+
+
+@pytest.mark.parametrize("code", ["pt", "de"])
+def test_browser_duplicate_email_shows_translated_detail(client, code):
+    from app.i18n import TRANSLATIONS
+
+    data = {
+        "name": "Abrigo Original", "city": "Rio Claro", "country": "Brasil",
+        "email": "duplicado@example.org", "password": "senha-segura-123",
+    }
+    assert client.post("/admin/organizations", data=data).status_code == 303
+    response = client.post(
+        "/admin/organizations", data={**data, "name": "Outro Abrigo"},
+        cookies={"lang": code}, headers={"Accept": "text/html"},
+    )
+    assert response.status_code == 409
+    assert TRANSLATIONS[code]["err.email_taken"] in response.text
+    assert TRANSLATIONS[code]["error.generic"] not in response.text
+
+
+@pytest.mark.parametrize("code", ["pt", "de"])
+def test_browser_short_password_shows_translated_detail(client, code):
+    from app.i18n import TRANSLATIONS
+
+    response = client.post(
+        "/admin/organizations",
+        data={
+            "name": "Abrigo Senha Curta", "city": "Rio Claro", "country": "Brasil",
+            "email": "senha-curta@example.org", "password": "curta",
+        },
+        cookies={"lang": code}, headers={"Accept": "text/html"},
+    )
+    assert response.status_code == 400
+    assert TRANSLATIONS[code]["err.password_length"] in response.text
+    assert TRANSLATIONS[code]["error.generic"] not in response.text
+
+
+@pytest.mark.parametrize("code", ["pt", "de"])
+def test_browser_large_image_shows_translated_detail(client, code):
+    from app.i18n import TRANSLATIONS
+
+    created = client.post("/admin/organizations", data={
+        "name": "Abrigo Foto", "city": "Rio Claro", "country": "Brasil",
+        "email": "foto@example.org", "password": "senha-segura-123",
+    })
+    assert created.status_code == 303
+    animal = client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
+    assert animal.status_code == 303
+    response = client.post(
+        "/admin/animals/1/photo",
+        files={"photo": ("grande.jpg", b"x" * (5 * 1024 * 1024 + 1), "image/jpeg")},
+        cookies={"lang": code}, headers={"Accept": "text/html"},
+    )
+    assert response.status_code == 413
+    assert TRANSLATIONS[code]["err.image_too_large"] in response.text
+    assert TRANSLATIONS[code]["error.generic"] not in response.text
+
+
+def test_unexpected_500_browser_page_hides_exception_text():
+    import asyncio
+    from starlette.requests import Request
+    from app.main import unexpected_error_handler
+
+    request = Request({
+        "type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1", "method": "GET", "scheme": "http",
+        "path": "/", "raw_path": b"/", "query_string": b"",
+        "headers": [(b"accept", b"text/html"), (b"cookie", b"lang=pt")],
+        "server": ("testserver", 80), "client": ("testclient", 50000),
+    })
+    response = asyncio.run(unexpected_error_handler(
+        request, RuntimeError("SEGREDO-TECNICO-NAO-EXIBIR"),
+    ))
+    body = response.body.decode("utf-8")
+    assert response.status_code == 500
+    assert "SEGREDO-TECNICO-NAO-EXIBIR" not in body
