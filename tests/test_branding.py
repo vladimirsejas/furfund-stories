@@ -49,8 +49,7 @@ def test_origin_footer_is_present_on_home_login_story_and_404(client):
     assert "Made with the free software" in client.get("/login", cookies={"lang": "en"}).text
     assert "Made with the free software" in client.get("/stories/not-found", headers={"Accept": "text/html"}).text
     client.post("/admin/organizations", data={
-        "name": "Shelter", "city": "Rio Claro", "country": "Brazil", "country_code": "XX",
-        "registration_number": "registry-1", "email": "shelter@example.org", "password": "secure-password-123",
+        "name": "Shelter", "city": "Rio Claro", "country": "Brazil", "country_code": "BR", "registration_number": "11222333000181", "email": "shelter@example.org", "password": "secure-password-123",
     })
     client.post("/admin/animals", data={"name": "Luna", "species": "Cat"})
     client.post("/admin/stories", data={"animal_id": 1, "title": "Luna's story", "body": "Waiting."})
