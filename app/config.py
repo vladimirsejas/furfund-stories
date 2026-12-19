@@ -33,7 +33,7 @@ class Settings:
             value.strip().lower() for value in os.getenv("OPERATOR_EMAILS", "").split(",") if value.strip()
         }
         self.auto_approve = os.getenv("AUTO_APPROVE", "false").strip().lower() == "true"
-        self.demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() == "true'
+        self.demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
 
 
 settings = Settings()
