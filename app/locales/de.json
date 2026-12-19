@@ -135,5 +135,6 @@
   "operator.reject": "Ablehnen",
   "operator.suspend": "Aussetzen",
   "operator.reactivate": "Reaktivieren",
-  "operator.empty": "Keine Organisationen in diesem Status."
+  "operator.empty": "Keine Organisationen in diesem Status.",
+  "err.registry_url_invalid": "Der Registerlink muss eine gültige HTTPS-Adresse (https://) mit höchstens 300 Zeichen sein."
 }
