@@ -42,7 +42,7 @@ def test_story_updates_are_owned_and_append_only(client):
     }, follow_redirects=False)
     assert created.status_code == 303
 
-    page = client.get("/stories/mel")
+    page = client.get("/stories/mel", headers={"Accept-Language": "pt-BR"})
     assert page.status_code == 200
     assert "Texto original da história." in page.text
     assert "Mel recebeu atendimento veterinário" in page.text
