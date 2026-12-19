@@ -140,7 +140,7 @@
   "footer.origin": "Hecho con el software libre",
   "footer.about": "Acerca de este sitio",
   "about.eyebrow": "Acerca de",
-  "about.title": "Acerca de este sitio",
+  "about.title": "Acerca de este sitio — {site_name}",
   "about.bridge": "Este sitio es un puente entre donantes y organizaciones de protección animal.",
   "about.money": "Este sitio nunca recibe ni almacena dinero.",
   "about.software": "Este sitio ejecuta el software libre FurFund Stories bajo licencia MIT. Esta instalación se opera como {site_name}."
