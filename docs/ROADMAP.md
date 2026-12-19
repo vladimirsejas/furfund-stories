@@ -38,11 +38,12 @@ Any AI-generated image used in the demonstration must carry the caption **"illus
 
 The following are binding product principles. Their implementation is future work unless already present in the code; this document does not claim that these protections exist today.
 
-### Free access and low operating cost
+### Free access and hosted website
 
-- [ ] Keep the platform free for animal-protection entities.
+- [ ] Keep the single hosted website free for animal-protection entities.
 - [ ] Design for the lowest possible operating cost, preferably zero, including organizations with no budget.
-- [ ] Ensure each entity can install and operate its own copy without paying a software fee.
+- [ ] Entities use the hosted site and do not install or operate their own copy. A future add-to-home-screen experience is optional.
+- [ ] Keep the interface available in English, Portuguese, Spanish, French and German, using one text file per language and a visible language selector.
 
 ### The platform never handles money
 
@@ -71,7 +72,7 @@ The following are binding product principles. Their implementation is future wor
 
 ### Other future work
 
-- [ ] Multiple interface languages, with original and translated text clearly labeled.
+- [ ] Preserve the entity-authored original story and clearly label entity-written versions and automatic translations in English, Portuguese, Spanish, French and German.
 - [ ] Hosting at shelters and centers as a help type.
 - [ ] Audit history.
 - [ ] Rate limiting and further production hardening.

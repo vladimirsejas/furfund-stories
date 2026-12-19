@@ -6,11 +6,12 @@ on:
       - main
       - "architecture/**"
       - "fix/**"
+      - "feature/**"
       - "chatgpt/**"
+      - "finalizacao/**"
   pull_request:
     branches:
       - main
-      - feature/idiomas
 
 permissions:
   contents: read
@@ -34,3 +35,14 @@ jobs:
           BOOTSTRAP_EMAIL: ""
           BOOTSTRAP_PASSWORD: ""
         run: python -m pytest -q
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t furfund-stories-ci .
+      - name: Verify non-root user and writable storage
+        run: |
+          docker run --rm --entrypoint sh furfund-stories-ci -c 'test "$(id -u)" -ne 0 && test -w /app/data && test -w /app/data/uploads'

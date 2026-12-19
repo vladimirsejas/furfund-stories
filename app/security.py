@@ -1,10 +1,63 @@
 from datetime import datetime, timedelta, timezone
+import hashlib
+import threading
+import time
+
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from passlib.context import CryptContext
 from app.config import settings
 
 password_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 serializer = URLSafeTimedSerializer(settings.secret_key, salt="furfund-session")
+
+# Process-local throttling: no database schema, external service or dependency.
+# Production deployments with multiple workers should move this state to a
+# shared store in a separately reviewed change.
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
+LOGIN_BLOCK_SECONDS = 15 * 60
+_login_failures: dict[str, dict[str, float | int]] = {}
+_login_lock = threading.Lock()
+
+
+def _login_key(kind: str, value: str) -> str:
+    digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
+    return f"{kind}:{digest}"
+
+
+def login_is_blocked(email: str, address: str, *, now: float | None = None) -> bool:
+    current = time.monotonic() if now is None else now
+    keys = (_login_key("account", email.strip().lower()), _login_key("address", address or "unknown"))
+    with _login_lock:
+        for key in keys:
+            state = _login_failures.get(key)
+            if state and float(state.get("blocked_until", 0)) > current:
+                return True
+            if state and float(state.get("window_started", 0)) + LOGIN_FAILURE_WINDOW_SECONDS <= current:
+                _login_failures.pop(key, None)
+        return False
+
+
+def record_login_failure(email: str, address: str, *, now: float | None = None) -> None:
+    current = time.monotonic() if now is None else now
+    keys = (_login_key("account", email.strip().lower()), _login_key("address", address or "unknown"))
+    with _login_lock:
+        for key in keys:
+            state = _login_failures.get(key)
+            if not state or float(state.get("window_started", 0)) + LOGIN_FAILURE_WINDOW_SECONDS <= current:
+                state = {"window_started": current, "attempts": 0, "blocked_until": 0}
+            attempts = int(state["attempts"]) + 1
+            state["attempts"] = attempts
+            if attempts >= LOGIN_FAILURE_LIMIT:
+                state["blocked_until"] = current + LOGIN_BLOCK_SECONDS
+            _login_failures[key] = state
+
+
+def clear_login_failures(email: str, address: str) -> None:
+    keys = (_login_key("account", email.strip().lower()), _login_key("address", address or "unknown"))
+    with _login_lock:
+        for key in keys:
+            _login_failures.pop(key, None)
 
 
 def hash_password(password: str) -> str:
