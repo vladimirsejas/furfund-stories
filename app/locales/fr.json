@@ -97,5 +97,10 @@
   "error.title": "Un problème est survenu — FurFund Stories",
   "error.not_found": "Nous n’avons pas trouvé la page que vous cherchez.",
   "error.generic": "Nous n’avons pas pu effectuer cette action. Réessayez ou revenez à l’accueil.",
-  "error.home": "Retour à l’accueil"
+  "error.home": "Retour à l’accueil",
+  "story.local_help_title": "Vous souhaitez aider autrement ?",
+  "story.local_help_near": "Recherchez près de {city}",
+  "story.local_help_pet_stores": "Animaleries",
+  "story.local_help_veterinarians": "Vétérinaires",
+  "story.local_help_notice": "Il s’agit uniquement d’une recherche. FurFund Stories ne référence ni ne recommande aucun lieu et ne reçoit aucune commission. Contactez l’association avant tout achat."
 }
