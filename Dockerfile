@@ -7,7 +7,6 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --chown=app:app app ./app
-COPY --chown=app:app data ./data
 RUN mkdir -p /app/data/uploads && chown -R app:app /app/data
 USER app:app
 EXPOSE 8000
