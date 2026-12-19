@@ -1,7 +1,28 @@
-__pycache__/
-*.pyc
-*.bak
-*.bak-*
-*.local-bak
+# Local secrets and environment files
 .env
-data/uploads/
+.env.*
+!.env.example
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Local databases, backups and temporary copies
+*.bak
+*.backup
+*.local-bak
+*.db
+*.sqlite
+*.sqlite3
+
+# Downloaded/raw datasets and archives (including Kaggle data)
+*.zip
+/data/
+/uploads/
+
+# User-uploaded animal photographs are runtime data, not source assets
+# Default application path: data/uploads/ (also covered by /data/)
