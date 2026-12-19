@@ -3,6 +3,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
 class Settings:
     def __init__(self) -> None:
         self.site_name = os.getenv("SITE_NAME", "FurFund Stories").strip()[:60] or "FurFund Stories"
@@ -14,16 +15,33 @@ class Settings:
             import logging
             logging.getLogger(__name__).warning("Unknown THEME %r; using default.", requested_theme)
         self.database_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'furfund.db'}")
+
+        # Never start with a predictable signing key. Generate one and provide it
+        # through the deployment environment before starting the application.
         self.secret_key = os.getenv("SECRET_KEY", "").strip()
-        if len(self.secret_key) < 32 or self.secret_key.lower() in {"change-this-development-secret-key","replace-with-a-long-random-secret"}:
-            raise RuntimeError("SECRET_KEY ausente ou insegura. Defina uma chave aleatória com pelo menos 32 caracteres no ambiente.")
+        if len(self.secret_key) < 32 or self.secret_key.lower() in {
+            "change-this-development-secret-key",
+            "replace-with-a-long-random-secret",
+        }:
+            raise RuntimeError(
+                "SECRET_KEY ausente ou insegura. Defina uma chave aleatória "
+                "com pelo menos 32 caracteres no ambiente."
+            )
+
         self.cookie_secure = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+
+        # Bootstrap is deliberately opt-in. No demo administrator is created
+        # unless both credentials are explicitly configured.
         self.bootstrap_email = os.getenv("BOOTSTRAP_EMAIL", "").strip().lower()
         self.bootstrap_password = os.getenv("BOOTSTRAP_PASSWORD", "")
+
         self.upload_dir = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "data" / "uploads")))
         self.max_upload_bytes = 5 * 1024 * 1024
-        self.operator_emails = {value.strip().lower() for value in os.getenv("OPERATOR_EMAILS", "").split(",") if value.strip()}
+        self.operator_emails = {
+            value.strip().lower() for value in os.getenv("OPERATOR_EMAILS", "").split(",") if value.strip()
+        }
         self.auto_approve = os.getenv("AUTO_APPROVE", "false").strip().lower() == "true"
         self.demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
+
 
 settings = Settings()
