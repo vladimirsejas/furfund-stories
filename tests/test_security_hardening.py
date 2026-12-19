@@ -65,11 +65,17 @@ def test_login_throttle_expires_after_temporary_block():
     _login_failures.clear()
 
 
-def test_sqlite_engine_enables_foreign_keys_on_every_connection():
-    from app.database import engine, url
+def test_sqlite_engine_enables_foreign_keys_on_every_connection(tmp_path):
+    from sqlalchemy import event
+    from sqlmodel import create_engine
+    from app.database import engine as app_engine, _enable_sqlite_foreign_keys
 
-    if url.get_backend_name() != "sqlite":
-        pytest.skip("SQLite-specific connection pragma")
-    with engine.connect() as connection:
-        enabled = connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one()
-    assert enabled == 1
+    assert event.contains(app_engine, "connect", _enable_sqlite_foreign_keys)
+    test_engine = create_engine(f"sqlite:///{tmp_path / 'foreign-keys.db'}")
+    event.listen(test_engine, "connect", _enable_sqlite_foreign_keys)
+    try:
+        with test_engine.connect() as connection:
+            enabled = connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one()
+        assert enabled == 1
+    finally:
+        test_engine.dispose()
