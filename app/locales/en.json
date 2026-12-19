@@ -135,5 +135,6 @@
   "operator.reject": "Reject",
   "operator.suspend": "Suspend",
   "operator.reactivate": "Reactivate",
-  "operator.empty": "No organizations in this status."
+  "operator.empty": "No organizations in this status.",
+  "err.registry_url_invalid": "The registry link must be a valid HTTPS address (https://) no longer than 300 characters."
 }
