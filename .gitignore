@@ -30,3 +30,6 @@ env/
 # Default application path: data/uploads/. Keep the data/ directory itself
 # available because the Dockerfile copies it into the application image.
 /data/uploads/
+
+# Timestamped local backups
+*.bak-*

@@ -143,5 +143,7 @@
   "about.title": "Sobre este site — {site_name}",
   "about.bridge": "Este site é uma ponte entre doadores e entidades de proteção animal.",
   "about.money": "Este site nunca recebe nem guarda dinheiro.",
-  "about.software": "Este site executa o software livre FurFund Stories sob licença MIT. Esta instalação é operada como {site_name}."
+  "about.software": "Este site executa o software livre FurFund Stories sob licença MIT. Esta instalação é operada como {site_name}.",
+  "err.organization_inactive": "Esta organização não está ativa e não pode fazer alterações. Procure quem analisa as organizações.",
+  "register.other_country": "Outro país"
 }

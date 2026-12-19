@@ -143,5 +143,7 @@
   "about.title": "À propos de ce site — {site_name}",
   "about.bridge": "Ce site fait le lien entre les donateurs et les associations de protection animale.",
   "about.money": "Ce site ne reçoit et ne conserve jamais d’argent.",
-  "about.software": "Ce site utilise le logiciel libre FurFund Stories sous licence MIT. Cette installation est exploitée sous le nom {site_name}."
+  "about.software": "Ce site utilise le logiciel libre FurFund Stories sous licence MIT. Cette installation est exploitée sous le nom {site_name}.",
+  "err.organization_inactive": "Cette association n’est pas active et ne peut pas faire de modifications. Contactez les personnes qui examinent les associations.",
+  "register.other_country": "Autre pays"
 }

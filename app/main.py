@@ -31,6 +31,7 @@ from app.security import (
 )
 
 CSRF_COOKIE = "furfund_csrf"
+DUMMY_PASSWORD_HASH = hash_password("not-a-real-password-for-timing-only")
 ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".png"), "WEBP": ("image/webp", ".webp")}
 
 
@@ -56,6 +57,37 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title=settings.site_name, version="0.1.0", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
 app.add_middleware(LanguageMiddleware)
+
+
+class SecurityHeadersMiddleware:
+    """Adds conservative response headers to every HTTP response (pages, static files and uploads)."""
+
+    HEADERS = (
+        (b"x-content-type-options", b"nosniff"),
+        (b"x-frame-options", b"DENY"),
+        (b"referrer-policy", b"strict-origin-when-cross-origin"),
+        (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+    )
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                present = {name.lower() for name, _ in message.get("headers", [])}
+                message = {**message, "headers": [*message.get("headers", []),
+                                                  *(h for h in self.HEADERS if h[0] not in present)]}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeadersMiddleware)
 templates.env.globals["SITE_NAME"] = settings.site_name
 templates.env.globals["SITE_TAGLINE"] = settings.site_tagline
 templates.env.globals["THEME"] = settings.theme
@@ -196,6 +228,16 @@ def current_organization(request: Request, session: SessionDep) -> Organization:
     return organization
 
 
+def active_organization(organization: Annotated[Organization, Depends(current_organization)]) -> Organization:
+    """Organizations that were rejected or suspended may log in but cannot change anything."""
+    if organization.status in {"rejected", "suspended"}:
+        raise HTTPException(status_code=403, detail=t("err.organization_inactive"))
+    return organization
+
+
+ActiveOrganization = Annotated[Organization, Depends(active_organization)]
+
+
 def slugify(value: str, city: str = "") -> str:
     def ascii_slug(source: str) -> str:
         normalized = unicodedata.normalize("NFKD", (source or "").strip())
@@ -283,7 +325,8 @@ def login(request: Request, email: Annotated[str, Form()], password: Annotated[s
     if login_is_blocked(normalized_email, address):
         return RedirectResponse("/login?error=1", status_code=303)
     organization = session.exec(select(Organization).where(Organization.email == normalized_email)).first()
-    if not organization or not verify_password(password, organization.password_hash):
+    # Always verify a hash so unknown accounts take about as long as wrong passwords.
+    if not verify_password(password, organization.password_hash if organization else DUMMY_PASSWORD_HASH) or not organization:
         record_login_failure(normalized_email, address)
         return RedirectResponse("/login?error=1", status_code=303)
     clear_login_failures(normalized_email, address)
@@ -356,7 +399,9 @@ def create_organization(
         raise HTTPException(status_code=400, detail=t("err.email_invalid"))
     if len(password) < 12 or len(password) > 128:
         raise HTTPException(status_code=400, detail=t("err.password_length"))
-    if session.exec(select(Organization).where(Organization.email == email)).first():
+    # Operator accounts are never created through public registration: the e-mail is not verified,
+    # so anyone knowing it could otherwise claim operator rights. Use BOOTSTRAP_EMAIL instead.
+    if email in settings.operator_emails or session.exec(select(Organization).where(Organization.email == email)).first():
         raise HTTPException(status_code=409, detail=t("err.email_taken"))
     base = slugify(name, city)
     slug, suffix = base, 2
@@ -424,7 +469,7 @@ def operator_decision(organization_id: int, decision: str, session: SessionDep,
 
 @app.post("/admin/animals", dependencies=[Depends(validate_csrf)])
 def create_animal(
-    session: SessionDep, organization: Annotated[Organization, Depends(current_organization)],
+    session: SessionDep, organization: ActiveOrganization,
     name: Annotated[str, Form()], species: Annotated[str, Form()],
 ):
     name = validate_text(name, t("field.animal_name"), 100)
@@ -442,7 +487,7 @@ def create_animal(
 @app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])
 async def upload_animal_photo(
     animal_id: int, session: SessionDep,
-    organization: Annotated[Organization, Depends(current_organization)], photo: UploadFile = File(...),
+    organization: ActiveOrganization, photo: UploadFile = File(...),
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
@@ -458,7 +503,7 @@ async def upload_animal_photo(
             image.verify()
             image_format = image.format
             width, height = image.size
-    except (UnidentifiedImageError, OSError, ValueError):
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise HTTPException(status_code=400, detail=t("err.image_invalid"))
     if image_format not in ALLOWED_IMAGE_FORMATS or width < 1 or height < 1 or width * height > 25_000_000:
         raise HTTPException(status_code=400, detail=t("err.image_format"))
@@ -476,7 +521,7 @@ async def upload_animal_photo(
 
 @app.post("/admin/stories", dependencies=[Depends(validate_csrf)])
 def publish_story(
-    session: SessionDep, organization: Annotated[Organization, Depends(current_organization)],
+    session: SessionDep, organization: ActiveOrganization,
     animal_id: Annotated[int, Form()], title: Annotated[str, Form()], body: Annotated[str, Form()],
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
@@ -502,7 +547,7 @@ def publish_story(
 @app.post("/admin/stories/{story_id}/edit", dependencies=[Depends(validate_csrf)])
 def edit_story(
     story_id: int, session: SessionDep,
-    organization: Annotated[Organization, Depends(current_organization)],
+    organization: ActiveOrganization,
     title: Annotated[str, Form()], body: Annotated[str, Form()],
 ):
     story = session.exec(select(Story).where(
@@ -520,7 +565,7 @@ def edit_story(
 @app.post("/admin/stories/{story_id}/unpublish", dependencies=[Depends(validate_csrf)])
 def unpublish_story(
     story_id: int, session: SessionDep,
-    organization: Annotated[Organization, Depends(current_organization)],
+    organization: ActiveOrganization,
 ):
     story = session.exec(select(Story).where(
         Story.id == story_id, Story.organization_id == organization.id,
@@ -538,7 +583,7 @@ def unpublish_story(
 @app.post("/admin/stories/{story_id}/updates", dependencies=[Depends(validate_csrf)])
 def create_story_update(
     story_id: int, session: SessionDep,
-    organization: Annotated[Organization, Depends(current_organization)],
+    organization: ActiveOrganization,
     body: Annotated[str, Form()],
 ):
     story = session.exec(select(Story).where(

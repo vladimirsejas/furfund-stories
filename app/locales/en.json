@@ -143,5 +143,7 @@
   "about.title": "About this site — {site_name}",
   "about.bridge": "This site is a bridge between donors and animal-welfare organizations.",
   "about.money": "This site never receives or stores money.",
-  "about.software": "This site runs the free software FurFund Stories under the MIT License. This installation is operated as {site_name}."
+  "about.software": "This site runs the free software FurFund Stories under the MIT License. This installation is operated as {site_name}.",
+  "err.organization_inactive": "This organization is not active, so it cannot make changes. Please contact the people who review organizations.",
+  "register.other_country": "Other country"
 }

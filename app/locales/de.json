@@ -143,5 +143,7 @@
   "about.title": "Über diese Website — {site_name}",
   "about.bridge": "Diese Website verbindet Spender mit Tierschutzorganisationen.",
   "about.money": "Diese Website empfängt oder speichert niemals Geld.",
-  "about.software": "Diese Website verwendet die freie Software FurFund Stories unter der MIT-Lizenz. Diese Installation wird als {site_name} betrieben."
+  "about.software": "Diese Website verwendet die freie Software FurFund Stories unter der MIT-Lizenz. Diese Installation wird als {site_name} betrieben.",
+  "err.organization_inactive": "Diese Organisation ist nicht aktiv und kann keine Änderungen vornehmen. Bitte wende dich an die Personen, die Organisationen prüfen.",
+  "register.other_country": "Anderes Land"
 }
