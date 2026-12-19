@@ -14,6 +14,9 @@ from sqlmodel import Session, select
 
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
+from app.i18n import (
+    LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
+)
 from app.models import Organization, Animal, Story, StoryUpdate, utcnow
 from app.security import hash_password, verify_password, make_session_token, read_session_token
 
@@ -42,6 +45,10 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="FurFund Stories", version="0.1.0", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
+app.add_middleware(LanguageMiddleware)
+templates.env.globals["t"] = t
+templates.env.globals["current_language"] = current_language
+templates.env.globals["LANGUAGES"] = LANGUAGES
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 # The upload directory is created during application lifespan; defer the
 # directory check so importing the ASGI app remains safe in clean test/CI runs.
@@ -63,7 +70,7 @@ def render_template(request: Request, template: str, context: dict, *, status_co
 def validate_csrf(request: Request, csrf_token: Annotated[str, Form()]) -> None:
     cookie_token = request.cookies.get(CSRF_COOKIE, "")
     if not cookie_token or not csrf_token or not hmac.compare_digest(cookie_token, csrf_token):
-        raise HTTPException(status_code=403, detail="Token CSRF inválido. Atualize a página e tente novamente.")
+        raise HTTPException(status_code=403, detail=t("err.csrf"))
 
 
 CsrfDep = Annotated[None, Depends(validate_csrf)]
@@ -73,10 +80,10 @@ def current_organization(request: Request, session: SessionDep) -> Organization:
     token = request.cookies.get("furfund_session")
     organization_id = read_session_token(token) if token else None
     if organization_id is None:
-        raise HTTPException(status_code=401, detail="Autenticação necessária.")
+        raise HTTPException(status_code=401, detail=t("err.auth_required"))
     organization = session.get(Organization, organization_id)
     if not organization:
-        raise HTTPException(status_code=401, detail="Sessão inválida.")
+        raise HTTPException(status_code=401, detail=t("err.session_invalid"))
     return organization
 
 
@@ -89,7 +96,7 @@ def slugify(value: str) -> str:
 def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> str:
     cleaned = value.strip()
     if not minimum <= len(cleaned) <= maximum:
-        raise HTTPException(status_code=400, detail=f"{field}: informe entre {minimum} e {maximum} caracteres.")
+        raise HTTPException(status_code=400, detail=t("err.length", field=field, min=minimum, max=maximum))
     return cleaned
 
 
@@ -107,6 +114,18 @@ def home(request: Request, session: SessionDep):
     return render_template(request, "home.html", {"items": items})
 
 
+@app.get("/lang/{code}")
+def change_language(code: str, next: str = "/"):
+    if code not in LANGUAGES:
+        raise HTTPException(status_code=404, detail="Unknown language.")
+    response = RedirectResponse(safe_next_path(next), status_code=303)
+    response.set_cookie(
+        LANG_COOKIE, code, max_age=LANG_COOKIE_MAX_AGE, samesite="lax",
+        secure=settings.cookie_secure, httponly=True, path="/",
+    )
+    return response
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "version": "0.1.0"}
@@ -122,7 +141,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
     )
     row = session.exec(statement).first()
     if not row:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
     story, animal, organization = row
     updates = session.exec(
         select(StoryUpdate)
@@ -176,17 +195,17 @@ def create_organization(
     city: Annotated[str, Form()] = "", country: Annotated[str, Form()] = "",
     email: Annotated[str, Form()] = "", password: Annotated[str, Form()] = "",
 ):
-    name = validate_text(name, "Nome", 160)
-    city = validate_text(city, "Cidade", 120)
-    country = validate_text(country, "País", 120)
-    description = validate_text(description, "Descrição", 2000, minimum=0)
+    name = validate_text(name, t("field.name"), 160)
+    city = validate_text(city, t("field.city"), 120)
+    country = validate_text(country, t("field.country"), 120)
+    description = validate_text(description, t("field.description"), 2000, minimum=0)
     email = email.strip().lower()
     if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        raise HTTPException(status_code=400, detail="E-mail inválido.")
+        raise HTTPException(status_code=400, detail=t("err.email_invalid"))
     if len(password) < 12 or len(password) > 128:
-        raise HTTPException(status_code=400, detail="A senha deve ter entre 12 e 128 caracteres.")
+        raise HTTPException(status_code=400, detail=t("err.password_length"))
     if session.exec(select(Organization).where(Organization.email == email)).first():
-        raise HTTPException(status_code=409, detail="E-mail já cadastrado.")
+        raise HTTPException(status_code=409, detail=t("err.email_taken"))
     base = slugify(name)
     slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
@@ -215,8 +234,8 @@ def create_animal(
     session: SessionDep, organization: Annotated[Organization, Depends(current_organization)],
     name: Annotated[str, Form()], species: Annotated[str, Form()],
 ):
-    name = validate_text(name, "Nome do animal", 100)
-    species = validate_text(species, "Espécie", 40)
+    name = validate_text(name, t("field.animal_name"), 100)
+    species = validate_text(species, t("field.species"), 40)
     base = slugify(name)
     slug, suffix = base, 2
     while session.exec(select(Animal).where(Animal.slug == slug)).first():
@@ -234,25 +253,25 @@ async def upload_animal_photo(
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
-        raise HTTPException(status_code=404, detail="Animal não encontrado.")
+        raise HTTPException(status_code=404, detail=t("err.animal_not_found"))
     content = await photo.read(settings.max_upload_bytes + 1)
     await photo.close()
     if len(content) > settings.max_upload_bytes:
-        raise HTTPException(status_code=413, detail="A imagem deve ter no máximo 5 MB.")
+        raise HTTPException(status_code=413, detail=t("err.image_too_large"))
     if not content:
-        raise HTTPException(status_code=400, detail="Arquivo vazio.")
+        raise HTTPException(status_code=400, detail=t("err.file_empty"))
     try:
         with Image.open(BytesIO(content)) as image:
             image.verify()
             image_format = image.format
             width, height = image.size
     except (UnidentifiedImageError, OSError, ValueError):
-        raise HTTPException(status_code=400, detail="O arquivo não contém uma imagem válida.")
+        raise HTTPException(status_code=400, detail=t("err.image_invalid"))
     if image_format not in ALLOWED_IMAGE_FORMATS or width < 1 or height < 1 or width * height > 25_000_000:
-        raise HTTPException(status_code=400, detail="Formato ou dimensões de imagem não permitidos.")
+        raise HTTPException(status_code=400, detail=t("err.image_format"))
     expected_mime, extension = ALLOWED_IMAGE_FORMATS[image_format]
     if photo.content_type not in {expected_mime, "application/octet-stream"}:
-        raise HTTPException(status_code=400, detail="O tipo declarado não corresponde à imagem.")
+        raise HTTPException(status_code=400, detail=t("err.image_mime"))
     filename = f"{secrets.token_hex(16)}{extension}"
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (settings.upload_dir / filename).write_bytes(content)
@@ -269,12 +288,12 @@ def publish_story(
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
-        raise HTTPException(status_code=404, detail="Animal não encontrado.")
-    title = validate_text(title, "Título", 180)
-    body = validate_text(body, "História", 10000)
+        raise HTTPException(status_code=404, detail=t("err.animal_not_found"))
+    title = validate_text(title, t("field.title"), 180)
+    body = validate_text(body, t("field.story"), 10000)
     existing = session.exec(select(Story).where(Story.animal_id == animal.id)).first()
     if existing:
-        raise HTTPException(status_code=409, detail="Este animal já possui uma história nesta versão.")
+        raise HTTPException(status_code=409, detail=t("err.story_exists"))
     base = animal.slug
     slug, suffix = base, 2
     while session.exec(select(Story).where(Story.slug == slug)).first():
@@ -297,9 +316,9 @@ def edit_story(
         Story.id == story_id, Story.organization_id == organization.id,
     )).first()
     if not story:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
-    story.title = validate_text(title, "Título", 180)
-    story.body = validate_text(body, "História", 10000)
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
+    story.title = validate_text(title, t("field.title"), 180)
+    story.body = validate_text(body, t("field.story"), 10000)
     session.add(story)
     session.commit()
     return RedirectResponse("/admin", status_code=303)
@@ -314,7 +333,7 @@ def unpublish_story(
         Story.id == story_id, Story.organization_id == organization.id,
     )).first()
     if not story:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
     story.published = False
     story.published_at = None
     session.add(story)
@@ -334,11 +353,11 @@ def create_story_update(
         Story.organization_id == organization.id,
     )).first()
     if not story:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
     update = StoryUpdate(
         story_id=story.id,
         organization_id=organization.id,
-        body=validate_text(body, "Atualização", 5000),
+        body=validate_text(body, t("field.update"), 5000),
     )
     session.add(update)
     session.commit()

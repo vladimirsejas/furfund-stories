@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% block title %}FurFund Stories — Apadrinhe quem mais espera{% endblock %}
+{% extends "base.html" %}{% block title %}{{ t('home.title') }}{% endblock %}
 {% block content %}
-<section class="hero"><p class="eyebrow">Cuidado que atravessa fronteiras</p><h1>Algumas histórias só precisam de uma chance.</h1><p>Conheça animais, suas histórias e as organizações que cuidam deles.</p><a class="button" href="/register">Sou uma organização</a></section>
-<section class="section-heading"><h2>Histórias publicadas</h2><p>Conheça quem está esperando por uma família.</p></section>
-<div class="story-grid">{% for item in items %}<article class="story-card"><a href="/stories/{{ item.story.slug }}"><img src="{{ item.animal.photo_path }}" alt="Fotografia de {{ item.animal.name }}"><div class="card-body"><span class="eyebrow">{{ item.animal.species }}</span><h3>{{ item.animal.name }}</h3><p>{{ item.story.title }}</p><span class="text-link">Conheça a história →</span></div></a></article>{% else %}<p class="empty">As primeiras histórias estão chegando. Organizações podem publicar gratuitamente.</p>{% endfor %}</div>
+<section class="hero"><p class="eyebrow">{{ t('home.eyebrow') }}</p><h1>{{ t('home.heading') }}</h1><p>{{ t('home.lead') }}</p><a class="button" href="/register">{{ t('home.cta') }}</a></section>
+<section class="section-heading"><h2>{{ t('home.section_title') }}</h2><p>{{ t('home.section_lead') }}</p></section>
+<div class="story-grid">{% for item in items %}<article class="story-card"><a href="/stories/{{ item.story.slug }}"><img src="{{ item.animal.photo_path }}" alt="{{ t('common.photo_alt', name=item.animal.name) }}"><div class="card-body"><span class="eyebrow">{{ item.animal.species }}</span><h3>{{ item.animal.name }}</h3><p>{{ item.story.title }}</p><span class="text-link">{{ t('home.read') }}</span></div></a></article>{% else %}<p class="empty">{{ t('home.empty') }}</p>{% endfor %}</div>
 {% endblock %}
