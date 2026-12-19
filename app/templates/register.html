@@ -1,6 +1,40 @@
 {% extends "base.html" %}{% block title %}{{ t('register.title') }}{% endblock %}{% block content %}
-<section class="form-card narrow"><p class="eyebrow">{{ t('register.eyebrow') }}</p><h1>{{ t('register.heading') }}</h1><p>{{ t('register.lead') }}</p><form method="post" action="/admin/organizations"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<label>{{ t('register.name') }}<input name="name" maxlength="160" required></label><label>{{ t('register.description') }}<textarea name="description" maxlength="2000"></textarea></label>
+<section class="form-card narrow"><p class="eyebrow">{{ t('register.eyebrow') }}</p><h1>{{ t('register.heading') }}</h1><p>{{ t('register.lead') }}</p>
+<form method="post" action="/admin/organizations"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>{{ t('register.name') }}<input name="name" maxlength="160" required></label>
+<label>{{ t('register.legal_name') }}<input name="legal_name" maxlength="160" required></label>
+<label>{{ t('register.description') }}<textarea name="description" maxlength="2000"></textarea></label>
 <div class="form-row"><label>{{ t('register.city') }}<input name="city" maxlength="120" required></label><label>{{ t('register.country') }}<input name="country" maxlength="120" required></label></div>
-<label>{{ t('common.email') }}<input type="email" name="email" maxlength="254" required autocomplete="email"></label><label>{{ t('register.password') }}<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label><button class="button" type="submit">{{ t('register.submit') }}</button></form></section>
+<label>{{ t('register.country_rule') }}<select name="country_code" id="country-code">{% for rule in country_rules %}<option value="{{ rule.code }}">{{ rule.name }} ({{ rule.code }})</option>{% endfor %}</select></label>
+<div id="country-guidance" aria-live="polite"><p>{{ t('register.generic_guidance') }}</p></div>
+<label>{{ t('register.registry_name') }}<input name="registry_name" id="registry-name" maxlength="160"></label>
+<label>{{ t('register.registration_number') }}<input name="registration_number" maxlength="64" required></label>
+<label>{{ t('register.registry_url') }}<input type="url" name="registry_url" id="registry-url" maxlength="300"></label>
+<label>{{ t('register.bank_display_name') }}<input name="bank_display_name" maxlength="160"></label>
+<label>{{ t('register.payment_info') }}<textarea name="payment_info" maxlength="1000" placeholder="{{ t('register.payment_hint') }}"></textarea></label>
+<label>{{ t('common.email') }}<input type="email" name="email" maxlength="254" required autocomplete="email"></label>
+<label>{{ t('register.password') }}<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+<button class="button" type="submit">{{ t('register.submit') }}</button></form></section>
+<script>
+(() => {
+ const rules = {{ country_rules|tojson }};
+ const select = document.getElementById("country-code");
+ const name = document.getElementById("registry-name");
+ const url = document.getElementById("registry-url");
+ const guidance = document.getElementById("country-guidance");
+ function update() {
+   const rule = rules.find(item => item.code === select.value) || rules.find(item => item.code === "XX");
+   guidance.replaceChildren();
+   const label = document.createElement("p");
+   label.textContent = rule.registry_label || {{ t('register.generic_guidance')|tojson }};
+   guidance.append(label);
+   if (rule.example) { const example = document.createElement("p"); example.textContent = {{ t('register.example')|tojson }} + ": " + rule.example; guidance.append(example); }
+   if (rule.registry_url) { const link = document.createElement("a"); link.href = rule.registry_url; link.textContent = rule.registry_url; link.target = "_blank"; link.rel = "noopener noreferrer"; guidance.append(link); }
+   name.value = rule.registry_label || "";
+   url.value = rule.registry_url || "";
+ }
+ select.addEventListener("change", update);
+ update();
+})();
+</script>
 {% endblock %}
