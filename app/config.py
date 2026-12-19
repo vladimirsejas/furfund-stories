@@ -6,7 +6,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Settings:
     def __init__(self) -> None:
-        self.site_name = os.getenv("SITE_NAME", "FurFund Stories").strip()[:60] or "FurFund Stories"
+        site_name = os.getenv("SITE_NAME", "FurFund Stories").strip()
+        self.site_name = site_name if 0 < len(site_name) <= 60 else "FurFund Stories"
         self.site_tagline = os.getenv("SITE_TAGLINE", "").strip()[:120]
         requested_theme = os.getenv("THEME", "default").strip().lower() or "default"
         self.themes = {"default", "ocean", "plum", "petroleum", "indigo"}
