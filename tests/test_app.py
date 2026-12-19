@@ -184,3 +184,12 @@ def test_home_has_translated_social_preview_metadata(client):
     assert '<meta property="og:description" content="Histórias de animais que esperam por ajuda">' in response.text
     assert '<meta property="og:type" content="website">' in response.text
     assert '<meta name="twitter:card" content="summary">' in response.text
+
+
+
+def test_error_page_uses_shared_site_layout_and_home_link(client):
+    response = client.get("/stories/missing", headers={"Accept": "text/html"})
+    assert response.status_code == 404
+    assert 'class="site-header"' in response.text
+    assert 'class="site-footer"' in response.text
+    assert 'href="/">Back to home</a>' in response.text

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('error.title') }}{% endblock %}
+{% block content %}
+<section class="form-card narrow error-page" role="alert">
+  <p class="eyebrow">{{ error_status }}</p>
+  <h1>{{ error_message }}</h1>
+  <a class="button" href="/">{{ t('error.home') }}</a>
+</section>
+{% endblock %}

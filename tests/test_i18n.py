@@ -168,3 +168,46 @@ def test_registration_link_and_home_tagline_are_honest_in_all_languages(client):
         response = client.get("/", cookies={"lang": code})
         assert f'<a href="/register">{link_text}</a>' in response.text
         assert tagline in response.text
+
+
+
+@pytest.mark.parametrize("code", list(LANGUAGES))
+def test_browser_404_uses_friendly_error_page_in_each_language(client, code):
+    response = client.get(
+        "/stories/nao-existe",
+        cookies={"lang": code},
+        headers={"Accept": "text/html"},
+    )
+    assert response.status_code == 404
+    assert TRANSLATIONS[code]["error.not_found"] in response.text
+    assert TRANSLATIONS[code]["error.home"] in response.text
+    assert 'class="site-header"' in response.text
+    assert 'class="site-footer"' in response.text
+    assert '{"detail"' not in response.text
+
+
+@pytest.mark.parametrize("code", list(LANGUAGES))
+def test_browser_form_validation_uses_friendly_error_page_in_each_language(client, code):
+    response = client.post(
+        "/login",
+        data={},
+        cookies={"lang": code},
+        headers={"Accept": "text/html"},
+    )
+    assert response.status_code == 422
+    assert TRANSLATIONS[code]["error.generic"] in response.text
+    assert TRANSLATIONS[code]["error.home"] in response.text
+    assert 'class="site-header"' in response.text
+    assert 'class="site-footer"' in response.text
+    assert "RequestValidationError" not in response.text
+
+
+def test_json_errors_keep_their_original_detail_shape(client):
+    missing = client.get("/stories/nao-existe", headers={"Accept": "application/json"})
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": TRANSLATIONS["en"]["err.story_not_found"]}
+
+    invalid = client.post("/login", data={}, headers={"Accept": "application/json"})
+    assert invalid.status_code == 422
+    assert set(invalid.json()) == {"detail"}
+    assert all("loc" in item and "msg" in item and "type" in item for item in invalid.json()["detail"])

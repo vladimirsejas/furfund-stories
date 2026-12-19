@@ -6,7 +6,10 @@ from io import BytesIO
 from typing import Annotated
 
 from fastapi import FastAPI, Depends, Form, HTTPException, Request, UploadFile, File
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from PIL import Image, UnidentifiedImageError
@@ -65,6 +68,46 @@ def render_template(request: Request, template: str, context: dict, *, status_co
             samesite="strict", max_age=43200, path="/",
         )
     return response
+
+
+def _wants_html_error(request: Request) -> bool:
+    accept = request.headers.get("accept", "").lower()
+    if "application/json" in accept:
+        return False
+    return "text/html" in accept
+
+
+def _render_error(request: Request, status_code: int):
+    message_key = "error.not_found" if status_code == 404 else "error.generic"
+    return render_template(request, "error.html", {
+        "error_status": status_code,
+        "error_message": t(message_key),
+    }, status_code=status_code)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    if _wants_html_error(request):
+        return _render_error(request, exc.status_code)
+    return JSONResponse(
+        {"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    if _wants_html_error(request):
+        return _render_error(request, 422)
+    return JSONResponse(
+        {"detail": jsonable_encoder(exc.errors())}, status_code=422,
+    )
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_handler(request: Request, exc: Exception):
+    if _wants_html_error(request):
+        return _render_error(request, 500)
+    return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
 
 
 def validate_csrf(request: Request, csrf_token: Annotated[str, Form()]) -> None:
