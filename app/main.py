@@ -18,7 +18,10 @@ from app.i18n import (
     LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
 )
 from app.models import Organization, Animal, Story, StoryUpdate, utcnow
-from app.security import hash_password, verify_password, make_session_token, read_session_token
+from app.security import (
+    hash_password, verify_password, make_session_token, read_session_token,
+    login_is_blocked, record_login_failure, clear_login_failures,
+)
 
 CSRF_COOKIE = "furfund_csrf"
 ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".png"), "WEBP": ("image/webp", ".webp")}
@@ -160,11 +163,16 @@ def login_page(request: Request):
 
 
 @app.post("/login", dependencies=[Depends(validate_csrf)])
-def login(email: Annotated[str, Form()], password: Annotated[str, Form()], session: SessionDep):
+def login(request: Request, email: Annotated[str, Form()], password: Annotated[str, Form()], session: SessionDep):
     normalized_email = email.strip().lower()
+    address = request.client.host if request.client else "unknown"
+    if login_is_blocked(normalized_email, address):
+        return RedirectResponse("/login?error=1", status_code=303)
     organization = session.exec(select(Organization).where(Organization.email == normalized_email)).first()
     if not organization or not verify_password(password, organization.password_hash):
+        record_login_failure(normalized_email, address)
         return RedirectResponse("/login?error=1", status_code=303)
+    clear_login_failures(normalized_email, address)
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie(
         "furfund_session", make_session_token(organization.id), httponly=True,
