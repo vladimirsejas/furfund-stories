@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.bak
+*.bak-*
+*.local-bak
+.env
+data/uploads/
