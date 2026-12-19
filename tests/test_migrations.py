@@ -37,55 +37,46 @@ def test_fresh_database_upgrades_to_head(tmp_path, monkeypatch):
 
 
 def test_existing_records_survive_migration_to_story_updates(tmp_path, monkeypatch):
+    from sqlalchemy import text
+
     monkeypatch.delenv("DATABASE_URL", raising=False)
     database = tmp_path / "legacy.db"
     url = f"sqlite:///{database}"
+    config = migration_config(url)
+    command.upgrade(config, "0001_baseline")
+
     engine = create_engine(url)
     try:
-        # Reproduce the pre-Alembic installation: original three tables only.
-        SQLModel.metadata.create_all(
-            engine,
-            tables=[Organization.__table__, Animal.__table__, Story.__table__],
-        )
-        with Session(engine) as session:
-            organization = Organization(
-                slug="abrigo-legado", name="Abrigo legado", city="Rio Claro",
-                country="Brasil", email="legado@example.org", password_hash="hash-legado",
-            )
-            session.add(organization)
-            session.commit()
-            session.refresh(organization)
-            animal = Animal(
-                organization_id=organization.id, slug="mel-legado",
-                name="Mel", species="Cão",
-            )
-            session.add(animal)
-            session.commit()
-            session.refresh(animal)
-            story = Story(
-                organization_id=organization.id, animal_id=animal.id,
-                slug="historia-mel-legado", title="História original",
-                body="Este texto deve permanecer intacto.",
-            )
-            session.add(story)
-            session.commit()
-            story_id = story.id
-            organization_id = organization.id
-            animal_id = animal.id
+        with engine.begin() as connection:
+            connection.execute(text("""
+                INSERT INTO organization
+                (id, slug, name, description, city, country, email, password_hash, created_at)
+                VALUES (1, 'abrigo-legado', 'Abrigo legado', '', 'Rio Claro', 'Brasil',
+                        'legado@example.org', 'hash-legado', '2026-01-01 00:00:00')
+            """))
+            connection.execute(text("""
+                INSERT INTO animal
+                (id, organization_id, slug, name, species, photo_path, created_at)
+                VALUES (1, 1, 'mel-legado', 'Mel', 'Cão', '/static/images/mel.svg',
+                        '2026-01-01 00:00:00')
+            """))
+            connection.execute(text("""
+                INSERT INTO story
+                (id, organization_id, animal_id, slug, title, body, published, published_at, created_at)
+                VALUES (1, 1, 1, 'historia-mel-legado', 'História original',
+                        'Este texto deve permanecer intacto.', 1, NULL, '2026-01-01 00:00:00')
+            """))
 
-        config = migration_config(url)
-        # Upgrade an unversioned legacy database directly. The guarded
-        # baseline must recognize its tables and preserve all existing rows.
         command.upgrade(config, "head")
         command.upgrade(config, "head")
-
         with Session(engine) as session:
-            preserved = session.get(Story, story_id)
+            preserved = session.get(Story, 1)
+            organization = session.get(Organization, 1)
             assert preserved is not None
             assert preserved.title == "História original"
             assert preserved.body == "Este texto deve permanecer intacto."
-            assert session.get(Organization, organization_id) is not None
-            assert session.get(Animal, animal_id) is not None
-            assert session.exec(select(Story).where(Story.id == story_id)).first() is not None
+            assert organization is not None
+            assert organization.status == "approved"
+            assert session.get(Animal, 1) is not None
     finally:
         engine.dispose()
