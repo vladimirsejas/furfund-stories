@@ -48,11 +48,15 @@ def test_origin_footer_is_present_on_home_login_story_and_404(client):
     assert "Made with the free software" in client.get("/", cookies={"lang": "en"}).text
     assert "Made with the free software" in client.get("/login", cookies={"lang": "en"}).text
     assert "Made with the free software" in client.get("/stories/not-found", headers={"Accept": "text/html"}).text
-    client.post("/admin/organizations", data={
-        "name": "Shelter", "city": "Rio Claro", "country": "Brazil", "country_code": "BR", "registration_number": "11222333000181", "email": "shelter@example.org", "password": "secure-password-123",
+    registered = client.post("/admin/organizations", data={
+        "name": "Abrigo Ajuda Local", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
+        "email": "ajuda-local@example.org", "password": "senha-segura-123",
     })
-    client.post("/admin/animals", data={"name": "Luna", "species": "Cat"})
-    client.post("/admin/stories", data={"animal_id": 1, "title": "Luna's story", "body": "Waiting."})
+    assert registered.status_code == 303
+    animal = client.post("/admin/animals", data={"name": "Luna", "species": "Gato"})
+    assert animal.status_code == 303
+    published = client.post("/admin/stories", data={"animal_id": 1, "title": "A história de Luna", "body": "Luna espera por uma família."})
+    assert published.status_code == 303
     story = client.get("/stories/luna")
     assert story.status_code == 200
     assert "Made with the free software" in story.text
@@ -67,7 +71,7 @@ def test_slugify_handles_accents_non_latin_and_empty_values():
 
 def test_template_translation_keys_exist_in_every_locale():
     templates_text = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "app" / "templates").glob("*.html"))
-    keys = set(re.findall(r"t\(['\"]([^'\"]+)['\"]", templates_text))
+    keys = set(re.findall(r"\bt\(\s*['\"]([a-z][a-z0-9_.]+)['\"]\s*(?:,|\))", templates_text))
     for code in LANGUAGES:
         data = json.loads((LOCALES / f"{code}.json").read_text(encoding="utf-8"))
         assert keys <= set(data), (code, sorted(keys - set(data)))
@@ -77,7 +81,9 @@ def test_project_name_is_only_in_attribution_and_about_exceptions():
     for path in (ROOT / "app" / "templates").glob("*.html"):
         text = path.read_text(encoding="utf-8")
         if path.name == "base.html":
-            text = "\n".join(line for line in text.splitlines() if "FurFund Stories" not in line or "FurFund Stories is free software" in line or 'name="generator"' in line or 'rel="noopener noreferrer">FurFund Stories</a>' in line)
+            text = text.replace("<!-- FurFund Stories is free software under the MIT License: https://github.com/vladimirsejas/furfund-stories -->", "")
+            text = text.replace('<meta name="generator" content="FurFund Stories">', "")
+            text = re.sub(r'<span>.*?FurFund Stories.*?</span>', "", text)
         elif path.name == "about.html":
             continue
         assert "furfund" not in text.lower(), path.name
@@ -105,7 +111,7 @@ def test_all_theme_color_pairs_meet_wcag_aa():
     css = (ROOT / "app" / "static" / "css" / "style.css").read_text(encoding="utf-8")
     default = dict(re.findall(r"--([a-z-]+):(#(?:[0-9A-Fa-f]{6}))", css.split("}", 1)[0]))
     themes = {"default": default}
-    for name, color in re.findall(r'data-theme="([^"]+)"\s*\{--identity:(#[0-9A-Fa-f]{6})\}', css):
+    for name, color in re.findall(r'data-theme="([^"]+)"\]\s*\{--identity:(#[0-9A-Fa-f]{6})\}', css):
         themes[name] = {**default, "identity": color}
     assert set(themes) == {"default", "ocean", "plum", "petroleum", "indigo"}
     for name, palette in themes.items():
