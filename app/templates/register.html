@@ -29,7 +29,7 @@
    label.textContent = rule.registry_label || {{ t('register.generic_guidance')|tojson }};
    guidance.append(label);
    if (rule.example) { const example = document.createElement("p"); example.textContent = {{ t('register.example')|tojson }} + ": " + rule.example; guidance.append(example); }
-   if (rule.registry_url) { const link = document.createElement("a"); link.href = rule.registry_url; link.textContent = rule.registry_url; link.target = "_blank"; link.rel = "noopener noreferrer"; guidance.append(link); }
+   if (rule.registry_url && /^https:\/\//i.test(rule.registry_url.trim())) { const link = document.createElement("a"); link.href = rule.registry_url.trim(); link.textContent = rule.registry_url; link.target = "_blank"; link.rel = "noopener noreferrer"; guidance.append(link); } else if (rule.registry_url) { const plain = document.createElement("p"); plain.textContent = rule.registry_url; guidance.append(plain); }
    name.value = rule.registry_label || "";
    url.value = rule.registry_url || "";
  }
