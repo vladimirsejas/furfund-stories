@@ -2,7 +2,7 @@
 
 ## AI-generated demonstration media
 
-Demonstration images and videos were generated with AI (Gemini). When shown on the website, each such item must carry the label **"imagem ilustrativa gerada por IA"**. These media are illustrative and must not be presented as documentary photographs of real animals or events.
+Demonstration images and videos were generated with AI (Gemini). When shown on the website, each such item must carry the label **"illustrative AI-generated image"** (in Portuguese: "imagem ilustrativa gerada por IA"). These media are illustrative and must not be presented as documentary photographs of real animals or events.
 
 ## PetFinder.my AI Fur Good (Kaggle)
 

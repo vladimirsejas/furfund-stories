@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-18. Competition deadline: **2027-02-28**.
+Last updated: 2026-12-19. Competition deadline: **2027-02-28**.
 
 ## 1. Required for the competition (by 2027-02-28)
 
@@ -27,12 +27,14 @@ Any AI-generated image used in the demonstration must carry the caption **"illus
 
 ## 2. Already in the repository
 
-- Organization accounts, login, signed sessions, CSRF protection.
-- Animals, photo upload, public stories, publish/unpublish/edit.
-- Story updates that preserve earlier content.
+- Organization accounts, login (with throttling), signed sessions, CSRF protection, security headers.
+- Organization registration and operator approval with audit trail; suspended or rejected organizations cannot change data.
+- Animals, photo upload, public stories, publish/unpublish/edit, append-only story updates.
 - Organization-scoped access, covered by regression tests.
-- Alembic migrations; Dockerfile, compose file and CI running 19 tests.
-- MIT license and project documentation.
+- Interface in English, Portuguese, Spanish, French and German with a language bar; localized error pages.
+- Site name, tagline, themes and logo configuration; local help map links.
+- Alembic migrations; Dockerfile (non-root, health check), compose file and CI (tests, static checks, dependency audit, migrations, Docker build); 159 tests.
+- MIT license and project documentation ([SECURITY](SECURITY.md), [final audit](FINAL_AUDIT_v1.0.md)).
 
 ## 3. Product rules and future roadmap
 

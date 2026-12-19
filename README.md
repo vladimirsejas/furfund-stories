@@ -2,30 +2,29 @@
 
 **Sponsor the pets who wait longest.**
 
-FurFund Stories is an early-stage, open-source prototype for the Kaggle PetFinder.my "AI Fur Good" competition. The idea: animal welfare organizations tell the story of each animal, people choose how they want to help, and an AI model estimates which animals are at higher risk of waiting a long time for adoption.
+FurFund Stories is an open-source web application for the Kaggle PetFinder.my "AI Fur Good" competition. Animal welfare organizations tell the story of each animal, people choose how they want to help, and (planned) an AI model estimates which animals are at higher risk of waiting a long time for adoption.
 
-> **Status:** prototype. Sponsorship, the AI model and translation are **not implemented yet**. Nothing here processes real payments or donations.
+> **Status: release candidate for review, not a live service.** The web application described under "What exists today" is implemented and covered by automated tests. Sponsorship, the AI model, real payments and a public hosted deployment are **not** implemented or configured. Nothing here receives, holds or processes money or card data.
 
 ## What exists today
 
-Verified against the code in this repository:
+Verified against the code and the automated tests in this repository:
 
-- Organization accounts with sign-up and login (signed sessions, CSRF protection).
-- Animal records that belong to an organization.
-- Photo upload for animals (validated with Pillow).
-- Public story pages (`/stories/{slug}`), publish/unpublish and edit from an admin area.
-- Story updates: new updates are added without overwriting earlier ones.
-- Organization scoping: one organization cannot edit or delete another's records (covered by regression tests).
-- Database schema managed with Alembic migrations (SQLite by default).
-- Dockerfile, `compose.yaml` and a GitHub Actions workflow that runs the tests.
-- A test suite of 19 tests.
+- **Organizations:** registration with legal name, country, public registry link and direct-help description; status `pending`, `approved`, `rejected` or `suspended`; review by an operator at `/operator`; every decision recorded in an append-only `audit_event` table. Approval records a platform decision and is **not** a legal certification or independent verification.
+- **Animals and stories:** animals belong to one organization; one story per animal; edit, unpublish and append-only story updates; only approved organizations' published stories are public. Story text is always shown exactly as the organization wrote it.
+- **Photos:** upload validated by real image content (Pillow), format allow-list, 5 MB and pixel limits, random file names.
+- **Five interface languages:** English, Português, Español, Français, Deutsch. A language bar on every page; choice stored in the `lang` cookie (one year), otherwise the browser's `Accept-Language`, otherwise English. Only fixed interface text is translated; organizations' content is not.
+- **Accessibility and branding:** skip link, labelled forms, alt text, visible focus, themes checked against WCAG AA contrast; optional site name, tagline, theme and logo.
+- **Error pages** in the five languages that never show stack traces; **local help links** (links to map searches for pet stores and veterinarians near the organization's city; the link only contains the organization's public city and country, nothing about the visitor, and the rest of the page works if the map service is unavailable).
+- **Security controls:** see [docs/SECURITY.md](docs/SECURITY.md).
+- **Operations:** Alembic migrations (SQLite), Dockerfile (non-root, health check), `compose.yaml`, GitHub Actions (tests, static checks, dependency audit, migrations, Docker build).
 
 ## What does not exist yet
 
-- Sponsorship, including simulated sponsorship with several sponsors per animal.
-- Any AI/ML model, and any risk estimate shown on the site. No model code is in this repository.
-- Translation or multiple interface languages.
-- Real payments, audit history, rate limiting and production hardening.
+- Sponsorship (including simulated sponsorship with several sponsors per animal), the report button, public removal record, accountability reports and verification badges beyond the stored level.
+- Any AI/ML model and any risk estimate on the site. No model code is in this repository.
+- Real payments (by design the platform will only ever show the organization's own help method), translation of organizations' own content, hosting at shelters.
+- A public deployment: it needs a host, domain, HTTPS and secrets that are not configured here.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/IDEA.pt-BR.md](docs/IDEA.pt-BR.md) for the original idea (Portuguese). Engineering notes are in [docs/ARCHITECTURE_AND_ENGINEERING_PRINCIPLES.md](docs/ARCHITECTURE_AND_ENGINEERING_PRINCIPLES.md) and [docs/PRODUCT_AND_ENGINEERING_HANDOFF.md](docs/PRODUCT_AND_ENGINEERING_HANDOFF.md).
 
@@ -52,13 +51,27 @@ uvicorn app.main:app --reload
 
 Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`. Set `OPERATOR_EMAILS` to a comma-separated list of organization account email addresses allowed to access `/operator`. `AUTO_APPROVE` defaults to `false`; set it to `true` only when new organizations should be approved automatically with the `informed` verification level. `DEMO_MODE` defaults to `false`; set it to `true` to display a fictional-data notice on every HTML page.
 
-With Docker: `docker compose up` (the container runs `alembic upgrade head` before starting).
+With Docker (copy `.env.example` to `.env` and set a unique `SECRET_KEY` first): `docker compose up --build`. The container runs as a non-root user, applies `alembic upgrade head`, stores the database and uploads in the `furfund_data` volume and exposes a health check at `/health`.
+
+### Environments
+
+| | Local development | Tests | Production |
+|---|---|---|---|
+| `SECRET_KEY` | your own random value in `.env` | set by the test suite | unique, secret, at least 32 characters |
+| `COOKIE_SECURE` | `false` (plain HTTP) | n/a | **`true`** (HTTPS required) |
+| Database | `data/furfund.db` or your `DATABASE_URL` | in-memory SQLite | a persistent volume, backed up by you |
+| `OPERATOR_EMAILS` | optional | n/a | the operator account(s); create them with `BOOTSTRAP_EMAIL`/`BOOTSTRAP_PASSWORD` (public registration refuses these addresses) |
+| `AUTO_APPROVE` | optional | n/a | `false` |
+
+Run a single process or put the application behind one reverse proxy: login throttling is kept in process memory (see [docs/SECURITY.md](docs/SECURITY.md)).
 
 ## Tests
 
 ```powershell
 pytest -q
 ```
+
+The suite (159 tests at the time of writing) covers authentication, CSRF, organization isolation, uploads, migrations, the five languages, error pages, branding/contrast and basic accessibility. GitHub Actions runs it on every push to the development branches and on pull requests to `main`.
 
 ## Product principles
 
@@ -77,7 +90,7 @@ pytest -q
 
 ## Product rules: free access and direct help
 
-FurFund Stories must be free for animal-protection entities. The project must remain as inexpensive as possible to operate, preferably at zero cost, and each entity must be able to install its own copy without paying a software fee.
+FurFund Stories must be free for animal-protection entities and as inexpensive as possible to operate, preferably at zero cost. The current product decision (see [docs/ROADMAP.md](docs/ROADMAP.md)) is one hosted website used by all entities; the software is MIT-licensed, so anyone may still run their own copy at no software cost.
 
 The platform is only a bridge. It never receives, holds, stores or processes money or card data. A supporter chooses vaccination, food or neutering; the site then displays the help method registered by the entity for its country, such as PIX in Brazil, the entity's own payment link or a bank transfer elsewhere. FurFund records the sponsorship connection only and charges no fee. In the competition demonstration, the help/payment method is fictional and simulated.
 
