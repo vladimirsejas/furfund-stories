@@ -50,7 +50,7 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`.
+Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`. Set `OPERATOR_EMAILS` to a comma-separated list of organization account email addresses allowed to access `/operator`. `AUTO_APPROVE` defaults to `false`; set it to `true` only when new organizations should be approved automatically with the `informed` verification level. `DEMO_MODE` defaults to `false`; set it to `true` to display a fictional-data notice on every HTML page.
 
 With Docker: `docker compose up` (the container runs `alembic upgrade head` before starting).
 
@@ -92,3 +92,17 @@ Entity profiles must show verification levels: **approved**, **public proof chec
 The site must show the animal's actual waiting time beside the AI risk estimate. The estimate is a clue, not a certainty: the model learns from Malaysian data and must not be treated as ground truth for an animal in another country. The entity remains free to highlight whichever animal it considers a priority.
 
 These are product rules and roadmap commitments, not claims that the corresponding features are already implemented.
+
+
+## Organization registration and approval
+
+Organizations provide their official name, country registration details, public registry link, bank recipient display name and direct-help instructions. Country reference cards live in `app/data/country_rules.json`; maintainers can edit this data file without changing application code. The generic `XX` entry is used when no country card is available. Only Brazilian CNPJ check digits are validated locally; other registration identifiers are accepted as entered.
+
+New organizations are pending by default and can continue managing animals and stories in their private dashboard. Only approved organizations and their published stories are shown publicly. An operator account must be an organization account whose email is listed in `OPERATOR_EMAILS`. Operators review organizations at `/operator`; approval, rejection, suspension and reactivation decisions are recorded in the append-only `audit_event` table.
+
+The platform never receives or holds money. Payment information is descriptive and tells supporters how to contact or pay the organization directly. An approved status records a platform decision; it does not claim that the platform has independently confirmed the legal existence of an organization.
+
+Environment variables:
+- `OPERATOR_EMAILS`: comma-separated allowlist of organization account emails for the operator area.
+- `AUTO_APPROVE`: optional automatic approval for new organizations; defaults to `false`.
+- `DEMO_MODE`: optional fictional-data banner on all HTML pages; defaults to `false`.
