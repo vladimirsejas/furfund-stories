@@ -93,5 +93,9 @@
   "err.image_format": "This image format or size is not allowed.",
   "err.image_mime": "The declared file type does not match the image.",
   "err.story_exists": "This animal already has a story in this version.",
-  "access.skip": "Skip to content"
+  "access.skip": "Skip to content",
+  "error.title": "Something went wrong — FurFund Stories",
+  "error.not_found": "We couldn’t find the page you’re looking for.",
+  "error.generic": "We couldn’t complete that request. Please try again or return to the home page.",
+  "error.home": "Back to home"
 }
