@@ -30,7 +30,7 @@ def test_organization_registration(client):
     response = client.post("/admin/organizations", data={
         "name": "Abrigo Esperança", "description": "Cuidamos de animais.",
         "city": "Rio Claro", "country": "Brasil", "email": "abrigo@example.org",
-        "password": "senha-segura-123",
+        "password": "senha-segura-123", "registration_number": "TEST-REG-001",
     }, follow_redirects=False)
     assert response.status_code == 303
     assert response.headers["location"] == "/admin"
