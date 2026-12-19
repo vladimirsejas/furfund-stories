@@ -1,0 +1,23 @@
+{
+  "title": "FurFund Stories",
+  "upload_type": "software",
+  "description": "A free, open-source bridge between animal protection organizations and people who want to help. The website does not receive or process money. Its AI component only estimates the risk of a long waiting time; it does not replace human decisions.",
+  "creators": [
+    {
+      "name": "Sejas, Vladimir Queiroz",
+      "orcid": "0009-0001-6473-1879"
+    }
+  ],
+  "license": "mit",
+  "keywords": [
+    "animal protection",
+    "animal welfare",
+    "sponsorship",
+    "social impact",
+    "machine learning",
+    "free software",
+    "multilingual",
+    "interface languages: en, pt, es, fr, de"
+  ],
+  "notes": "The interface is available in English (en), Portuguese (pt), Spanish (es), French (fr), and German (de). The website does not process payments. No DOI is assigned in this metadata."
+}
