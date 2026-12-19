@@ -4,6 +4,9 @@
 
 /* Keyboard access, readable secondary text and narrow-screen layout. */
 :root{--muted:#59665f}
+:root{--muted:#59665f}
+.eyebrow{font-size:13px;letter-spacing:.08em}
+*{overflow-wrap:anywhere}
 .site-header .main-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 4px}
 .eyebrow{font-size:13px;letter-spacing:.08em}
 .skip-link{position:absolute;left:12px;top:-100px;z-index:1000;padding:10px 14px;background:var(--surface);color:var(--text);border:2px solid var(--identity)}
