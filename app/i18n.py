@@ -70,6 +70,7 @@ def t(key: str, **values) -> str:
     text = TRANSLATIONS[current_language()].get(key)
     if text is None:
         text = TRANSLATIONS[DEFAULT_LANG].get(key, key)
+    text = text.replace("{site_name}", settings.site_name)
     for name, value in values.items():
         text = text.replace("{" + name + "}", str(value))
     return text
