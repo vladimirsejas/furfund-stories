@@ -1,6 +1,7 @@
 import hmac
 import re
 import secrets
+from urllib.parse import quote_plus
 from contextlib import asynccontextmanager
 from io import BytesIO
 from typing import Annotated
@@ -68,6 +69,28 @@ def render_template(request: Request, template: str, context: dict, *, status_co
             samesite="strict", max_age=43200, path="/",
         )
     return response
+
+
+
+MAP_SEARCH_TERMS = {
+    "pt": ("casa de ração", "veterinário"),
+    "en": ("pet store", "veterinarian"),
+    "es": ("tienda de mascotas", "veterinario"),
+    "fr": ("animalerie", "vétérinaire"),
+    "de": ("Tierfutter", "Tierarzt"),
+}
+
+
+def _local_help_links(organization: Organization) -> dict | None:
+    city = (organization.city or "").strip()
+    if not city:
+        return None
+    location = " ".join(part for part in (city, (organization.country or "").strip()) if part)
+    terms = MAP_SEARCH_TERMS.get(current_language(), MAP_SEARCH_TERMS["en"])
+    return {
+        "pet_stores": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{terms[0]} {location}"),
+        "veterinarians": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{terms[1]} {location}"),
+    }
 
 
 def _wants_html_error(request: Request) -> bool:
@@ -199,6 +222,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
     return render_template(request, "story.html", {
         "story": story, "animal": animal, "organization": organization,
         "updates": updates, "canonical_url": str(request.url),
+        "local_help_links": _local_help_links(organization),
     })
 
 

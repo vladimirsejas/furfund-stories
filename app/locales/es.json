@@ -97,5 +97,10 @@
   "error.title": "Algo salió mal — FurFund Stories",
   "error.not_found": "No encontramos la página que buscas.",
   "error.generic": "No pudimos completar esta solicitud. Inténtalo de nuevo o vuelve al inicio.",
-  "error.home": "Volver al inicio"
+  "error.home": "Volver al inicio",
+  "story.local_help_title": "¿Quieres ayudar de otra manera?",
+  "story.local_help_near": "Busca cerca de {city}",
+  "story.local_help_pet_stores": "Tiendas de mascotas",
+  "story.local_help_veterinarians": "Veterinarios",
+  "story.local_help_notice": "Esta es solo una búsqueda. FurFund Stories no indica ni recomienda ningún lugar y no recibe comisiones. Coordina con la organización antes de comprar."
 }
