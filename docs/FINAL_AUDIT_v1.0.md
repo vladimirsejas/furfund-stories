@@ -49,8 +49,8 @@ Documentation conflict found: the README said each entity installs its own copy,
 
 ## 4. Not verified / open
 
-- **Docker image build and container start** could not be run: Docker is not installed on the audit machine. The workflow builds the image and checks for a non-root user and writable storage; its result must be read on GitHub after the push.
-- **GitHub Actions results** for the final commit: see the pull request once opened.
+- **Docker:** not installed on the audit machine, so it was not run locally. GitHub Actions run for commit `2bc3be4` succeeded in all three jobs (tests, Docker build with non-root/writable-storage check, quality: static checks, `pip-audit`, migrations, compose validation). A full `docker compose up` with a persistent volume has not been exercised by a person.
+- **GitHub Actions on later commits:** re-check after any further push.
 - **Translation quality** was written and reviewed by the assistant, not by native speakers; keep the "Help improve this translation" link.
 - **Real-device and screen-reader testing** was not done; structure is checked automatically.
 - **Hosting:** no host, domain or HTTPS is configured. Nothing is published.
