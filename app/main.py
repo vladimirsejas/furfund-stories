@@ -77,18 +77,23 @@ def _wants_html_error(request: Request) -> bool:
     return "text/html" in accept
 
 
-def _render_error(request: Request, status_code: int):
-    message_key = "error.not_found" if status_code == 404 else "error.generic"
+def _render_error(request: Request, status_code: int, detail: str | None = None):
+    if status_code == 404:
+        message = t("error.not_found")
+    elif status_code in {400, 401, 403, 409, 413} and isinstance(detail, str):
+        message = detail
+    else:
+        message = t("error.generic")
     return render_template(request, "error.html", {
         "error_status": status_code,
-        "error_message": t(message_key),
+        "error_message": message,
     }, status_code=status_code)
 
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
     if _wants_html_error(request):
-        return _render_error(request, exc.status_code)
+        return _render_error(request, exc.status_code, exc.detail if isinstance(exc.detail, str) else None)
     return JSONResponse(
         {"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers,
     )
