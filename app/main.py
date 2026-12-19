@@ -315,12 +315,13 @@ def create_organization(
             raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
         registration_number = re.sub(r"\D", "", registration_number)
     registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
-    registry_url = validate_text(registry_url or rules[country_code].get("registry_url", ""), t("register.registry_url"), 300)
+    registry_url = (registry_url or rules[country_code].get("registry_url", "")).strip()
     try:
         parsed_registry_url = urlsplit(registry_url)
         valid_registry_url = (
             parsed_registry_url.scheme.lower() == "https"
             and bool(parsed_registry_url.netloc)
+            and len(registry_url) <= 300
             and not any(character.isspace() for character in registry_url)
         )
     except ValueError:
