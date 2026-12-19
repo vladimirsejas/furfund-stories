@@ -29,7 +29,7 @@ def test_tables_are_created(client):
 def test_organization_registration(client):
     response = client.post("/admin/organizations", data={
         "name": "Abrigo Esperança", "description": "Cuidamos de animais.",
-        "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181", "email": "abrigo@example.org",
+        "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "email": "abrigo@example.org",
         "password": "senha-segura-123", "country_code": "BR", "registration_number": "11222333000181",
     }, follow_redirects=False)
     assert response.status_code == 303
