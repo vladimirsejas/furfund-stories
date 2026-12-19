@@ -135,5 +135,6 @@
   "operator.reject": "Rechazar",
   "operator.suspend": "Suspender",
   "operator.reactivate": "Reactivar",
-  "operator.empty": "No hay organizaciones en este estado."
+  "operator.empty": "No hay organizaciones en este estado.",
+  "err.registry_url_invalid": "El enlace del registro debe ser una dirección HTTPS válida (https://) de hasta 300 caracteres."
 }
