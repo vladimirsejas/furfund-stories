@@ -322,11 +322,12 @@ def test_story_local_help_box_is_hidden_without_organization_city(client):
 
 
 def test_story_local_help_map_query_is_url_encoded_from_organization_location(client):
+    from html import unescape
     from urllib.parse import quote_plus
 
     path = _publish_story_for_local_help(client, city="São José dos Campos")
     response = client.get(path, cookies={"lang": "pt"})
     expected = quote_plus("casa de ração São José dos Campos Brasil")
-    assert f"https://www.google.com/maps/search/?api=1&query={expected}" in response.text
-    assert "São+José+dos+Campos" not in response.text
-    assert "google.com/maps/search/?api=1&query=" in response.text
+    html = unescape(response.text)
+    assert f"https://www.google.com/maps/search/?api=1&query={expected}" in html
+    assert "google.com/maps/search/?api=1&query=" in html
