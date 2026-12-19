@@ -97,5 +97,10 @@
   "error.title": "Etwas ist schiefgelaufen — FurFund Stories",
   "error.not_found": "Wir konnten die gesuchte Seite nicht finden.",
   "error.generic": "Diese Anfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut oder gehe zurück zur Startseite.",
-  "error.home": "Zurück zur Startseite"
+  "error.home": "Zurück zur Startseite",
+  "story.local_help_title": "Möchtest du auf andere Weise helfen?",
+  "story.local_help_near": "Suche in der Nähe von {city}",
+  "story.local_help_pet_stores": "Tierbedarfsgeschäfte",
+  "story.local_help_veterinarians": "Tierärzte",
+  "story.local_help_notice": "Dies ist nur eine Suche. FurFund Stories führt keine Orte auf, empfiehlt sie nicht und erhält keine Provision. Bitte stimme dich vor einem Kauf mit der Organisation ab."
 }
