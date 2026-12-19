@@ -14,12 +14,12 @@ def test_csrf_is_required_for_state_changing_routes(client):
 
 def test_registration_rejects_invalid_email_and_short_password(client):
     response = client.post("/admin/organizations", data={
-        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "nao-e-email", "password": "senha-segura-123",
     })
     assert response.status_code == 400
     response = client.post("/admin/organizations", data={
-        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "abrigo@example.org", "password": "curta",
     })
     assert response.status_code == 400
@@ -29,7 +29,7 @@ def test_upload_rejects_fake_image_even_with_image_mime(client, monkeypatch, tmp
     from app import main
     monkeypatch.setattr(main.settings, "upload_dir", tmp_path)
     client.post("/admin/organizations", data={
-        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "abrigo@example.org", "password": "senha-segura-123",
     })
     client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
@@ -43,13 +43,13 @@ def test_upload_rejects_fake_image_even_with_image_mime(client, monkeypatch, tmp
 
 def test_upload_rejects_cross_organization_animal(client):
     client.post("/admin/organizations", data={
-        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "a@example.org", "password": "senha-segura-123",
     })
     client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
     client.post("/logout")
     client.post("/admin/organizations", data={
-        "name": "Abrigo B", "city": "Limeira", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo B", "city": "Limeira", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "b@example.org", "password": "senha-segura-123",
     })
     image = Image.new("RGB", (20, 20), "white")
@@ -64,7 +64,7 @@ def test_upload_rejects_cross_organization_animal(client):
 
 def test_upload_rejects_image_with_mismatched_declared_mime(client):
     client.post("/admin/organizations", data={
-        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "abrigo@example.org", "password": "senha-segura-123",
     })
     client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
@@ -80,7 +80,7 @@ def test_upload_rejects_image_with_mismatched_declared_mime(client):
 
 def test_story_owner_can_edit_and_unpublish_but_other_org_cannot(client):
     client.post("/admin/organizations", data={
-        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo A", "city": "Rio Claro", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "a@example.org", "password": "senha-segura-123",
     })
     client.post("/admin/animals", data={"name": "Mel", "species": "Cão"})
@@ -89,7 +89,7 @@ def test_story_owner_can_edit_and_unpublish_but_other_org_cannot(client):
     })
     client.post("/logout")
     client.post("/admin/organizations", data={
-        "name": "Abrigo B", "city": "Limeira", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181", "country_code": "BR", "registration_number": "11222333000181",
+        "name": "Abrigo B", "city": "Limeira", "country": "Brasil", "country_code": "BR", "registration_number": "11222333000181",
         "email": "b@example.org", "password": "senha-segura-123",
     })
     denied = client.post("/admin/stories/1/edit", data={"title": "Alterada", "body": "Ataque"})
