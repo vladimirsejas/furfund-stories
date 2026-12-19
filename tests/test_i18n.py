@@ -142,3 +142,15 @@ def test_choose_language_order():
     assert choose_language("es", "pt") == "es"
     assert choose_language(None, "pt") == "pt"
     assert choose_language("zz", None) == "en"
+
+
+def test_accessibility_navigation_and_header_targets(client):
+    response = client.get("/", cookies={"lang": "de"})
+    assert 'class="skip-link" href="#main-content"' in response.text
+    assert 'id="main-content"' in response.text
+    assert "Zum Inhalt springen" in response.text
+    css = (Path(__file__).resolve().parent.parent / "app" / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".site-header .main-nav a" in css and "min-height:44px" in css
+    assert ".eyebrow{font-size:13px" in css
+    assert "--muted:#59665f" in css
+    assert "*{overflow-wrap:anywhere}" in css

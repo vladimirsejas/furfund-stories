@@ -92,5 +92,6 @@
   "err.image_invalid": "Die Datei ist kein gültiges Bild.",
   "err.image_format": "Dieses Bildformat oder diese Bildgröße ist nicht erlaubt.",
   "err.image_mime": "Der angegebene Dateityp passt nicht zum Bild.",
-  "err.story_exists": "Dieses Tier hat in dieser Version bereits eine Geschichte."
+  "err.story_exists": "Dieses Tier hat in dieser Version bereits eine Geschichte.",
+  "access.skip": "Zum Inhalt springen"
 }

@@ -92,5 +92,6 @@
   "err.image_invalid": "The file is not a valid image.",
   "err.image_format": "This image format or size is not allowed.",
   "err.image_mime": "The declared file type does not match the image.",
-  "err.story_exists": "This animal already has a story in this version."
+  "err.story_exists": "This animal already has a story in this version.",
+  "access.skip": "Skip to content"
 }
