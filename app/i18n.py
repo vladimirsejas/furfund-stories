@@ -6,6 +6,7 @@ import json
 from contextvars import ContextVar
 from pathlib import Path
 from urllib.parse import urlsplit
+from app.config import settings
 
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 DEFAULT_LANG = "en"
@@ -70,6 +71,7 @@ def t(key: str, **values) -> str:
     text = TRANSLATIONS[current_language()].get(key)
     if text is None:
         text = TRANSLATIONS[DEFAULT_LANG].get(key, key)
+    text = text.replace("{site_name}", settings.site_name)
     for name, value in values.items():
         text = text.replace("{" + name + "}", str(value))
     return text

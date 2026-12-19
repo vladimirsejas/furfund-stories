@@ -182,7 +182,7 @@ def test_home_has_translated_social_preview_metadata(client):
     response = client.get("/", cookies={"lang": "pt"})
     assert response.status_code == 200
     assert '<meta name="description" content="Histórias de animais que esperam por ajuda">' in response.text
-    assert '<meta property="og:title" content="FurFund Stories — Histórias de animais que esperam por ajuda">' in response.text
+    assert '<meta property="og:title" content="Histórias de animais que esperam por ajuda — FurFund Stories">' in response.text
     assert '<meta property="og:description" content="Histórias de animais que esperam por ajuda">' in response.text
     assert '<meta property="og:type" content="website">' in response.text
     assert '<meta name="twitter:card" content="summary">' in response.text

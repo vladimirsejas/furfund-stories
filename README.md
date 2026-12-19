@@ -106,3 +106,8 @@ Environment variables:
 - `OPERATOR_EMAILS`: comma-separated allowlist of organization account emails for the operator area.
 - `AUTO_APPROVE`: optional automatic approval for new organizations; defaults to `false`.
 - `DEMO_MODE`: optional fictional-data banner on all HTML pages; defaults to `false`.
+
+
+## Branding this site
+
+Set `SITE_NAME` (default `FurFund Stories`, trimmed and limited to 60 characters), optional `SITE_TAGLINE` (up to 120 characters), and `THEME` (`default`, `ocean`, `plum`, `petroleum`, or `indigo`). Optional `logo.svg` or `logo.png` and `favicon.ico` or `favicon.png` files belong in `app/static/brand/`. The software project's origin remains visible in the footer. Please preserve this attribution in deployments and derivatives.

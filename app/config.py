@@ -6,6 +6,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Settings:
     def __init__(self) -> None:
+        site_name = os.getenv("SITE_NAME", "FurFund Stories").strip()
+        self.site_name = site_name if 0 < len(site_name) <= 60 else "FurFund Stories"
+        self.site_tagline = os.getenv("SITE_TAGLINE", "").strip()[:120]
+        requested_theme = os.getenv("THEME", "default").strip().lower() or "default"
+        self.themes = {"default", "ocean", "plum", "petroleum", "indigo"}
+        self.theme = requested_theme if requested_theme in self.themes else "default"
+        if requested_theme not in self.themes:
+            import logging
+            logging.getLogger(__name__).warning("Unknown THEME %r; using default.", requested_theme)
         self.database_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'furfund.db'}")
 
         # Never start with a predictable signing key. Generate one and provide it

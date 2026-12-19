@@ -2,6 +2,7 @@ import hmac
 import re
 import secrets
 import json
+import unicodedata
 from datetime import datetime, timezone
 from urllib.parse import quote_plus, urlsplit
 from contextlib import asynccontextmanager
@@ -40,7 +41,7 @@ async def lifespan(_: FastAPI):
             existing = session.exec(select(Organization).where(Organization.email == settings.bootstrap_email)).first()
             if not existing:
                 session.add(Organization(
-                    slug="organizacao-demo", name="FurFund Stories Demo",
+                    slug="organizacao-demo", name="Demo organization",
                     description="Organização demonstrativa para testar a publicação.",
                     city="Rio Claro", country="Brasil", email=settings.bootstrap_email,
                     password_hash=hash_password(settings.bootstrap_password),
@@ -49,9 +50,14 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="FurFund Stories", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title=settings.site_name, version="0.1.0", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
 app.add_middleware(LanguageMiddleware)
+templates.env.globals["SITE_NAME"] = settings.site_name
+templates.env.globals["SITE_TAGLINE"] = settings.site_tagline
+templates.env.globals["THEME"] = settings.theme
+templates.env.globals["BRAND_LOGO"] = next((p for p in ("/static/brand/logo.svg", "/static/brand/logo.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
+templates.env.globals["BRAND_FAVICON"] = next((p for p in ("/static/brand/favicon.ico", "/static/brand/favicon.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
 templates.env.globals["t"] = t
 templates.env.globals["current_language"] = current_language
 templates.env.globals["LANGUAGES"] = LANGUAGES
@@ -187,10 +193,12 @@ def current_organization(request: Request, session: SessionDep) -> Organization:
     return organization
 
 
-def slugify(value: str) -> str:
-    value = value.lower().strip()
-    value = re.sub(r"[^a-z0-9]+", "-", value).strip("-")
-    return value or secrets.token_hex(4)
+def slugify(value: str, city: str = "") -> str:
+    def ascii_slug(source: str) -> str:
+        normalized = unicodedata.normalize("NFKD", (source or "").strip())
+        plain = "".join(char for char in normalized if not unicodedata.combining(char))
+        return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+    return ascii_slug(value) or ascii_slug(city) or ("org-" + secrets.token_hex(3))
 
 
 def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> str:
@@ -224,6 +232,11 @@ def change_language(code: str, next: str = "/"):
         secure=settings.cookie_secure, httponly=True, path="/",
     )
     return response
+
+
+@app.get("/about", response_class=HTMLResponse)
+def about_page(request: Request):
+    return render_template(request, "about.html", {})
 
 
 @app.get("/health")
@@ -337,7 +350,7 @@ def create_organization(
         raise HTTPException(status_code=400, detail=t("err.password_length"))
     if session.exec(select(Organization).where(Organization.email == email)).first():
         raise HTTPException(status_code=409, detail=t("err.email_taken"))
-    base = slugify(name)
+    base = slugify(name, city)
     slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
