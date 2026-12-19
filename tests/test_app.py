@@ -272,3 +272,61 @@ def test_unexpected_500_browser_page_hides_exception_text():
     body = response.body.decode("utf-8")
     assert response.status_code == 500
     assert "SEGREDO-TECNICO-NAO-EXIBIR" not in body
+
+
+
+def _publish_story_for_local_help(client, city="Rio Claro"):
+    registered = client.post("/admin/organizations", data={
+        "name": "Abrigo Ajuda Local", "city": city, "country": "Brasil",
+        "email": "ajuda-local@example.org", "password": "senha-segura-123",
+    })
+    assert registered.status_code == 303
+    animal = client.post("/admin/animals", data={"name": "Luna", "species": "Gato"})
+    assert animal.status_code == 303
+    published = client.post("/admin/stories", data={
+        "animal_id": 1, "title": "A história de Luna", "body": "Luna espera por uma família."
+    }, follow_redirects=False)
+    assert published.status_code == 303
+    return "/stories/luna"
+
+
+def test_story_local_help_box_appears_when_organization_has_city(client):
+    path = _publish_story_for_local_help(client)
+    response = client.get(path, cookies={"lang": "pt"})
+    assert response.status_code == 200
+    assert "Quer ajudar de outro jeito?" in response.text
+    assert "Procure perto de Rio Claro" in response.text
+    assert 'target="_blank" rel="noopener noreferrer"' in response.text
+    assert "Casas de ração" in response.text
+    assert "Veterinários" in response.text
+
+
+def test_story_local_help_box_is_hidden_without_organization_city(client):
+    path = _publish_story_for_local_help(client)
+    from app.database import get_session
+    from app.models import Organization
+
+    db_session = next(app.dependency_overrides[get_session]())
+    try:
+        organization = db_session.exec(select(Organization)).first()
+        organization.city = ""
+        db_session.add(organization)
+        db_session.commit()
+    finally:
+        db_session.close()
+
+    response = client.get(path, cookies={"lang": "pt"})
+    assert response.status_code == 200
+    assert "Quer ajudar de outro jeito?" not in response.text
+    assert "google.com/maps/search/" not in response.text
+
+
+def test_story_local_help_map_query_is_url_encoded_from_organization_location(client):
+    from urllib.parse import quote_plus
+
+    path = _publish_story_for_local_help(client, city="São José dos Campos")
+    response = client.get(path, cookies={"lang": "pt"})
+    expected = quote_plus("casa de ração São José dos Campos Brasil")
+    assert f"https://www.google.com/maps/search/?api=1&query={expected}" in response.text
+    assert "São+José+dos+Campos" not in response.text
+    assert "google.com/maps/search/?api=1&query=" in response.text
