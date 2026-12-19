@@ -135,5 +135,6 @@
   "operator.reject": "Recusar",
   "operator.suspend": "Suspender",
   "operator.reactivate": "Reativar",
-  "operator.empty": "Nenhuma entidade neste estado."
+  "operator.empty": "Nenhuma entidade neste estado.",
+  "err.registry_url_invalid": "O link do cadastro deve ser um endereço HTTPS válido (https://), com no máximo 300 caracteres."
 }
