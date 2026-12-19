@@ -216,11 +216,11 @@ def test_json_errors_keep_their_original_detail_shape(client):
 
 def test_local_help_notice_is_translated_in_all_five_languages():
     expected = {
-        "pt": "É apenas uma busca. O FurFund Stories não indica nem recomenda nenhum local e não recebe comissão. Combine com a entidade antes de comprar.",
-        "en": "This is only a search. FurFund Stories does not list or recommend any location and receives no commission. Please coordinate with the organization before buying.",
-        "es": "Esta es solo una búsqueda. FurFund Stories no indica ni recomienda ningún lugar y no recibe comisiones. Coordina con la organización antes de comprar.",
-        "fr": "Il s’agit uniquement d’une recherche. FurFund Stories ne référence ni ne recommande aucun lieu et ne reçoit aucune commission. Contactez l’association avant tout achat.",
-        "de": "Dies ist nur eine Suche. FurFund Stories führt keine Orte auf, empfiehlt sie nicht und erhält keine Provision. Bitte stimme dich vor einem Kauf mit der Organisation ab.",
+        "pt": "É apenas uma busca. O {site_name} não indica nem recomenda nenhum local e não recebe comissão. Combine com a entidade antes de comprar.",
+        "en": "This is only a search. {site_name} does not list or recommend any location and receives no commission. Please coordinate with the organization before buying.",
+        "es": "Esta es solo una búsqueda. {site_name} no indica ni recomienda ningún lugar y no recibe comisiones. Coordina con la organización antes de comprar.",
+        "fr": "Il s’agit uniquement d’une recherche. {site_name} ne référence ni ne recommande aucun lieu et ne reçoit aucune commission. Contactez l’association avant tout achat.",
+        "de": "Dies ist nur eine Suche. {site_name} führt keine Orte auf, empfiehlt sie nicht und erhält keine Provision. Bitte stimme dich vor einem Kauf mit der Organisation ab.",
     }
     for code, notice in expected.items():
         assert TRANSLATIONS[code]["story.local_help_notice"] == notice
