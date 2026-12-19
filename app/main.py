@@ -55,6 +55,7 @@ app.add_middleware(LanguageMiddleware)
 templates.env.globals["t"] = t
 templates.env.globals["current_language"] = current_language
 templates.env.globals["LANGUAGES"] = LANGUAGES
+templates.env.globals["DEMO_MODE"] = settings.demo_mode
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 # The upload directory is created during application lifespan; defer the
 # directory check so importing the ASGI app remains safe in clean test/CI runs.
@@ -67,7 +68,7 @@ def country_rules() -> list[dict]:
 
 
 def valid_cnpj(value: str) -> bool:
-    digits = re.sub(r"\\D", "", value or "")
+    digits = re.sub(r"\D", "", value or "")
     if len(digits) != 14 or len(set(digits)) == 1:
         return False
     def digit(base: str, weights: list[int]) -> str:
