@@ -3,7 +3,7 @@ import re
 import secrets
 import json
 from datetime import datetime, timezone
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlsplit
 from contextlib import asynccontextmanager
 from io import BytesIO
 from typing import Annotated
@@ -315,7 +315,18 @@ def create_organization(
             raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
         registration_number = re.sub(r"\D", "", registration_number)
     registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
-    registry_url = validate_text(registry_url or rules[country_code].get("registry_url", ""), t("register.registry_url"), 300, minimum=0 if country_code != "XX" else 1)
+    registry_url = validate_text(registry_url or rules[country_code].get("registry_url", ""), t("register.registry_url"), 300)
+    try:
+        parsed_registry_url = urlsplit(registry_url)
+        valid_registry_url = (
+            parsed_registry_url.scheme.lower() == "https"
+            and bool(parsed_registry_url.netloc)
+            and not any(character.isspace() for character in registry_url)
+        )
+    except ValueError:
+        valid_registry_url = False
+    if not valid_registry_url:
+        raise HTTPException(status_code=400, detail=t("err.registry_url_invalid"))
     bank_display_name = validate_text(bank_display_name, t("register.bank_display_name"), 160, minimum=0)
     payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
     email = email.strip().lower()
