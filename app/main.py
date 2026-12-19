@@ -314,8 +314,8 @@ def create_organization(
         if not valid_cnpj(registration_number):
             raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
         registration_number = re.sub(r"\D", "", registration_number)
-    registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0)
-    registry_url = validate_text(registry_url or rules[country_code].get("registry_url", ""), t("register.registry_url"), 300, minimum=0)
+    registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
+    registry_url = validate_text(registry_url or rules[country_code].get("registry_url", ""), t("register.registry_url"), 300, minimum=0 if country_code != "XX" else 1)
     bank_display_name = validate_text(bank_display_name, t("register.bank_display_name"), 160, minimum=0)
     payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
     email = email.strip().lower()
