@@ -1,72 +1,287 @@
+import hmac
 import re
 import secrets
-from pathlib import Path
+import json
+import unicodedata
+from datetime import datetime, timezone
+from urllib.parse import quote_plus, urlsplit
+from contextlib import asynccontextmanager
+from io import BytesIO
 from typing import Annotated
+
 from fastapi import FastAPI, Depends, Form, HTTPException, Request, UploadFile, File
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
-from sqlmodel import Session
+from PIL import Image, UnidentifiedImageError
+from sqlmodel import Session, select
+
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
-from app.models import Organization, Animal, Story, utcnow
-from app.security import hash_password, verify_password, make_session_token, read_session_token
+from app.i18n import (
+    LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
+)
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, utcnow
+from app.security import (
+    hash_password, verify_password, make_session_token, read_session_token,
+    login_is_blocked, record_login_failure, clear_login_failures,
+)
 
-app = FastAPI(title="FurFund Stories", version="0.1.0")
-templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
-app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
-app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir)), name="uploads")
-
-SessionDep = Annotated[Session, Depends(get_session)]
+CSRF_COOKIE = "furfund_csrf"
+DUMMY_PASSWORD_HASH = hash_password("not-a-real-password-for-timing-only")
+ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".png"), "WEBP": ("image/webp", ".webp")}
 
 
-@app.on_event("startup")
-def on_startup() -> None:
+@asynccontextmanager
+async def lifespan(_: FastAPI):
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
     init_db()
-    # Optional first-run administrator; credentials are supplied only by environment.
     if settings.bootstrap_email and settings.bootstrap_password:
         with Session(engine) as session:
             existing = session.exec(select(Organization).where(Organization.email == settings.bootstrap_email)).first()
             if not existing:
                 session.add(Organization(
-                    slug="organizacao-demo", name="FurFund Stories Demo",
+                    slug="organizacao-demo", name="Demo organization",
                     description="Organização demonstrativa para testar a publicação.",
                     city="Rio Claro", country="Brasil", email=settings.bootstrap_email,
                     password_hash=hash_password(settings.bootstrap_password),
                 ))
                 session.commit()
+    yield
+
+
+app = FastAPI(title=settings.site_name, version="0.1.0", lifespan=lifespan)
+templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
+app.add_middleware(LanguageMiddleware)
+
+
+class SecurityHeadersMiddleware:
+    """Adds conservative response headers to every HTTP response (pages, static files and uploads)."""
+
+    HEADERS = (
+        (b"x-content-type-options", b"nosniff"),
+        (b"x-frame-options", b"DENY"),
+        (b"referrer-policy", b"strict-origin-when-cross-origin"),
+        (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+    )
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                present = {name.lower() for name, _ in message.get("headers", [])}
+                message = {**message, "headers": [*message.get("headers", []),
+                                                  *(h for h in self.HEADERS if h[0] not in present)]}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeadersMiddleware)
+templates.env.globals["SITE_NAME"] = settings.site_name
+templates.env.globals["SITE_TAGLINE"] = settings.site_tagline
+templates.env.globals["THEME"] = settings.theme
+templates.env.globals["BRAND_LOGO"] = next((p for p in ("/static/brand/logo.svg", "/static/brand/logo.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
+templates.env.globals["BRAND_FAVICON"] = next((p for p in ("/static/brand/favicon.ico", "/static/brand/favicon.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
+templates.env.globals["t"] = t
+templates.env.globals["current_language"] = current_language
+templates.env.globals["LANGUAGES"] = LANGUAGES
+templates.env.globals["DEMO_MODE"] = settings.demo_mode
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
+# The upload directory is created during application lifespan; defer the
+# directory check so importing the ASGI app remains safe in clean test/CI runs.
+app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def country_rules() -> list[dict]:
+    return json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
+
+
+def valid_cnpj(value: str) -> bool:
+    digits = re.sub(r"\D", "", value or "")
+    if len(digits) != 14 or len(set(digits)) == 1:
+        return False
+    def digit(base: str, weights: list[int]) -> str:
+        remainder = sum(int(n) * w for n, w in zip(base, weights)) % 11
+        return str(0 if remainder < 2 else 11 - remainder)
+    first = digit(digits[:12], [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    second = digit(digits[:12] + first, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    return digits[-2:] == first + second
+
+
+def record_audit(session: Session, organization: Organization, action: str, actor_email: str = "", detail: str = "") -> None:
+    session.add(AuditEvent(organization_id=organization.id, actor_email=actor_email, action=action, detail=detail))
+
+
+def require_operator(organization: Organization) -> None:
+    if organization.email.lower() not in settings.operator_emails:
+        raise HTTPException(status_code=403, detail=t("err.forbidden"))
+
+
+
+def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
+    csrf = request.cookies.get(CSRF_COOKIE) or secrets.token_urlsafe(32)
+    response = templates.TemplateResponse(request, template, {**context, "csrf_token": csrf}, status_code=status_code)
+    if not request.cookies.get(CSRF_COOKIE):
+        response.set_cookie(
+            CSRF_COOKIE, csrf, httponly=True, secure=settings.cookie_secure,
+            samesite="strict", max_age=43200, path="/",
+        )
+    return response
+
+
+
+MAP_SEARCH_TERMS = {
+    "pt": ("casa de ração", "veterinário"),
+    "en": ("pet store", "veterinarian"),
+    "es": ("tienda de mascotas", "veterinario"),
+    "fr": ("animalerie", "vétérinaire"),
+    "de": ("Tierfutter", "Tierarzt"),
+}
+
+
+def _local_help_links(organization: Organization) -> dict | None:
+    city = (organization.city or "").strip()
+    if not city:
+        return None
+    location = " ".join(part for part in (city, (organization.country or "").strip()) if part)
+    terms = MAP_SEARCH_TERMS.get(current_language(), MAP_SEARCH_TERMS["en"])
+    return {
+        "pet_stores": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{terms[0]} {location}"),
+        "veterinarians": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{terms[1]} {location}"),
+    }
+
+
+def _wants_html_error(request: Request) -> bool:
+    accept = request.headers.get("accept", "").lower()
+    if "application/json" in accept:
+        return False
+    return "text/html" in accept
+
+
+def _render_error(request: Request, status_code: int, detail: str | None = None):
+    if status_code == 404:
+        message = t("error.not_found")
+    elif status_code in {400, 401, 403, 409, 413} and isinstance(detail, str):
+        message = detail
+    else:
+        message = t("error.generic")
+    return render_template(request, "error.html", {
+        "error_status": status_code,
+        "error_message": message,
+    }, status_code=status_code)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    if _wants_html_error(request):
+        return _render_error(request, exc.status_code, exc.detail if isinstance(exc.detail, str) else None)
+    return JSONResponse(
+        {"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    if _wants_html_error(request):
+        return _render_error(request, 422)
+    return JSONResponse(
+        {"detail": jsonable_encoder(exc.errors())}, status_code=422,
+    )
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_handler(request: Request, exc: Exception):
+    if _wants_html_error(request):
+        return _render_error(request, 500)
+    return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
+
+
+def validate_csrf(request: Request, csrf_token: Annotated[str, Form()]) -> None:
+    cookie_token = request.cookies.get(CSRF_COOKIE, "")
+    if not cookie_token or not csrf_token or not hmac.compare_digest(cookie_token, csrf_token):
+        raise HTTPException(status_code=403, detail=t("err.csrf"))
+
+
+CsrfDep = Annotated[None, Depends(validate_csrf)]
 
 
 def current_organization(request: Request, session: SessionDep) -> Organization:
     token = request.cookies.get("furfund_session")
     organization_id = read_session_token(token) if token else None
     if organization_id is None:
-        raise HTTPException(status_code=401, detail="Autenticação necessária.")
+        raise HTTPException(status_code=401, detail=t("err.auth_required"))
     organization = session.get(Organization, organization_id)
     if not organization:
-        raise HTTPException(status_code=401, detail="Sessão inválida.")
+        raise HTTPException(status_code=401, detail=t("err.session_invalid"))
     return organization
 
 
-def slugify(value: str) -> str:
-    value = value.lower().strip()
-    value = re.sub(r"[^a-z0-9]+", "-", value).strip("-")
-    return value or secrets.token_hex(4)
+def active_organization(organization: Annotated[Organization, Depends(current_organization)]) -> Organization:
+    """Organizations that were rejected or suspended may log in but cannot change anything."""
+    if organization.status in {"rejected", "suspended"}:
+        raise HTTPException(status_code=403, detail=t("err.organization_inactive"))
+    return organization
+
+
+ActiveOrganization = Annotated[Organization, Depends(active_organization)]
+
+
+def slugify(value: str, city: str = "") -> str:
+    def ascii_slug(source: str) -> str:
+        normalized = unicodedata.normalize("NFKD", (source or "").strip())
+        plain = "".join(char for char in normalized if not unicodedata.combining(char))
+        return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+    return ascii_slug(value) or ascii_slug(city) or ("org-" + secrets.token_hex(3))
+
+
+def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> str:
+    cleaned = value.strip()
+    if not minimum <= len(cleaned) <= maximum:
+        raise HTTPException(status_code=400, detail=t("err.length", field=field, min=minimum, max=maximum))
+    return cleaned
 
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: SessionDep):
-    stories = session.exec(select(Story).where(Story.published == True).order_by(Story.published_at.desc())).all()  # noqa: E712
-    items = []
-    for story in stories:
-        animal = session.get(Animal, story.animal_id)
-        organization = session.get(Organization, story.organization_id)
-        if animal and organization:
-            items.append({"story": story, "animal": animal, "organization": organization})
-    return templates.TemplateResponse("home.html", {"request": request, "items": items})
+    statement = (
+        select(Story, Animal, Organization)
+        .join(Animal, Animal.id == Story.animal_id)
+        .join(Organization, Organization.id == Story.organization_id)
+        .where(Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status == "approved")
+        .order_by(Story.published_at.desc())
+    )
+    rows = session.exec(statement).all()
+    items = [{"story": story, "animal": animal, "organization": organization} for story, animal, organization in rows]
+    return render_template(request, "home.html", {"items": items})
+
+
+@app.get("/lang/{code}")
+def change_language(code: str, next: str = "/"):
+    if code not in LANGUAGES:
+        raise HTTPException(status_code=404, detail="Unknown language.")
+    response = RedirectResponse(safe_next_path(next), status_code=303)
+    response.set_cookie(
+        LANG_COOKIE, code, max_age=LANG_COOKIE_MAX_AGE, samesite="lax",
+        secure=settings.cookie_secure, httponly=True, path="/",
+    )
+    return response
+
+
+@app.get("/about", response_class=HTMLResponse)
+def about_page(request: Request):
+    return render_template(request, "about.html", {})
 
 
 @app.get("/health")
@@ -76,41 +291,59 @@ def health():
 
 @app.get("/stories/{slug}", response_class=HTMLResponse)
 def public_story(slug: str, request: Request, session: SessionDep):
-    story = session.exec(select(Story).where(Story.slug == slug, Story.published == True)).first()  # noqa: E712
-    if not story:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
-    animal = session.get(Animal, story.animal_id)
-    organization = session.get(Organization, story.organization_id)
-    if not animal or not organization:
-        raise HTTPException(status_code=404, detail="História não encontrada.")
-    return templates.TemplateResponse("story.html", {
-        "request": request, "story": story, "animal": animal, "organization": organization,
-        "canonical_url": str(request.url),
+    statement = (
+        select(Story, Animal, Organization)
+        .join(Animal, Animal.id == Story.animal_id)
+        .join(Organization, Organization.id == Story.organization_id)
+        .where(Story.slug == slug, Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status == "approved")
+    )
+    row = session.exec(statement).first()
+    if not row:
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
+    story, animal, organization = row
+    updates = session.exec(
+        select(StoryUpdate)
+        .where(StoryUpdate.story_id == story.id, StoryUpdate.organization_id == organization.id)
+        .order_by(StoryUpdate.created_at.desc(), StoryUpdate.id.desc())
+    ).all()
+    return render_template(request, "story.html", {
+        "story": story, "animal": animal, "organization": organization,
+        "updates": updates, "canonical_url": str(request.url),
+        "local_help_links": _local_help_links(organization),
     })
 
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request, "error": None})
+    return render_template(request, "login.html", {"error": None})
 
 
-@app.post("/login")
-def login(email: Annotated[str, Form()], password: Annotated[str, Form()], session: SessionDep):
-    organization = session.exec(select(Organization).where(Organization.email == email.lower().strip())).first()
-    if not organization or not verify_password(password, organization.password_hash):
+@app.post("/login", dependencies=[Depends(validate_csrf)])
+def login(request: Request, email: Annotated[str, Form()], password: Annotated[str, Form()], session: SessionDep):
+    normalized_email = email.strip().lower()
+    address = request.client.host if request.client else "unknown"
+    if login_is_blocked(normalized_email, address):
         return RedirectResponse("/login?error=1", status_code=303)
+    organization = session.exec(select(Organization).where(Organization.email == normalized_email)).first()
+    # Always verify a hash so unknown accounts take about as long as wrong passwords.
+    if not verify_password(password, organization.password_hash if organization else DUMMY_PASSWORD_HASH) or not organization:
+        record_login_failure(normalized_email, address)
+        return RedirectResponse("/login?error=1", status_code=303)
+    clear_login_failures(normalized_email, address)
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie(
-        "furfund_session", make_session_token(organization.id),
-        httponly=True, secure=settings.cookie_secure, samesite="lax", max_age=43200,
+        "furfund_session", make_session_token(organization.id), httponly=True,
+        secure=settings.cookie_secure, samesite="lax", max_age=43200, path="/",
     )
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return response
 
 
-@app.post("/logout")
+@app.post("/logout", dependencies=[Depends(validate_csrf)])
 def logout():
     response = RedirectResponse("/", status_code=303)
-    response.delete_cookie("furfund_session")
+    response.delete_cookie("furfund_session", path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return response
 
 
@@ -118,84 +351,166 @@ def logout():
 def admin_page(request: Request, session: SessionDep, organization: Annotated[Organization, Depends(current_organization)]):
     animals = session.exec(select(Animal).where(Animal.organization_id == organization.id)).all()
     stories = session.exec(select(Story).where(Story.organization_id == organization.id)).all()
-    return templates.TemplateResponse("dashboard.html", {
-        "request": request, "organization": organization, "animals": animals, "stories": stories,
-    })
+    return render_template(request, "dashboard.html", {"organization": organization, "animals": animals, "stories": stories})
 
 
-@app.post("/admin/organizations")
+@app.post("/admin/organizations", dependencies=[Depends(validate_csrf)])
 def create_organization(
-    request: Request, session: SessionDep,
-    name: Annotated[str, Form()], description: Annotated[str, Form()] = "",
+    session: SessionDep, name: Annotated[str, Form()], description: Annotated[str, Form()] = "",
     city: Annotated[str, Form()] = "", country: Annotated[str, Form()] = "",
     email: Annotated[str, Form()] = "", password: Annotated[str, Form()] = "",
+    legal_name: Annotated[str, Form()] = "", country_code: Annotated[str, Form()] = "XX",
+    registration_number: Annotated[str, Form()] = "", registry_name: Annotated[str, Form()] = "",
+    registry_url: Annotated[str, Form()] = "", bank_display_name: Annotated[str, Form()] = "",
+    payment_info: Annotated[str, Form()] = "",
 ):
-    # Self-registration creates a separate organization account; no client-supplied owner IDs.
-    email = email.lower().strip()
-    if len(password) < 12:
-        raise HTTPException(status_code=400, detail="A senha deve ter pelo menos 12 caracteres.")
-    if session.exec(select(Organization).where(Organization.email == email)).first():
-        raise HTTPException(status_code=409, detail="E-mail já cadastrado.")
-    base = slugify(name)
-    slug = base
-    suffix = 2
+    name = validate_text(name, t("field.name"), 160)
+    city = validate_text(city, t("field.city"), 120)
+    country = validate_text(country, t("field.country"), 120)
+    description = validate_text(description, t("field.description"), 2000, minimum=0)
+    legal_name = validate_text(legal_name or name, t("register.legal_name"), 160)
+    country_code = country_code.strip().upper()
+    rules = {item["code"]: item for item in country_rules()}
+    if country_code not in rules:
+        country_code = "XX"
+    registration_number = validate_text(registration_number, t("register.registration_number"), 64)
+    if country_code == "BR":
+        if not valid_cnpj(registration_number):
+            raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
+        registration_number = re.sub(r"\D", "", registration_number)
+    registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
+    registry_url = (registry_url or rules[country_code].get("registry_url", "")).strip()
+    try:
+        parsed_registry_url = urlsplit(registry_url)
+        valid_registry_url = (
+            parsed_registry_url.scheme.lower() == "https"
+            and bool(parsed_registry_url.netloc)
+            and len(registry_url) <= 300
+            and not any(character.isspace() for character in registry_url)
+        )
+    except ValueError:
+        valid_registry_url = False
+    if not valid_registry_url:
+        raise HTTPException(status_code=400, detail=t("err.registry_url_invalid"))
+    bank_display_name = validate_text(bank_display_name, t("register.bank_display_name"), 160, minimum=0)
+    payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
+    email = email.strip().lower()
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(status_code=400, detail=t("err.email_invalid"))
+    if len(password) < 12 or len(password) > 128:
+        raise HTTPException(status_code=400, detail=t("err.password_length"))
+    # Operator accounts are never created through public registration: the e-mail is not verified,
+    # so anyone knowing it could otherwise claim operator rights. Use BOOTSTRAP_EMAIL instead.
+    if email in settings.operator_emails or session.exec(select(Organization).where(Organization.email == email)).first():
+        raise HTTPException(status_code=409, detail=t("err.email_taken"))
+    base = slugify(name, city)
+    slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
-        slug = f"{base}-{suffix}"
-        suffix += 1
+        slug, suffix = f"{base}-{suffix}", suffix + 1
+    status = "approved" if settings.auto_approve else "pending"
     organization = Organization(
-        slug=slug, name=name.strip(), description=description.strip(),
-        city=city.strip(), country=country.strip(), email=email, password_hash=hash_password(password),
+        slug=slug, name=name, description=description, city=city, country=country,
+        email=email, password_hash=hash_password(password), legal_name=legal_name,
+        country_code=country_code, registration_number=registration_number,
+        registry_name=registry_name, registry_url=registry_url,
+        bank_display_name=bank_display_name, payment_info=payment_info,
+        status=status, verification_level="informed",
     )
     session.add(organization)
     session.commit()
     session.refresh(organization)
+    record_audit(session, organization, "registration", email, "Organization registered")
+    session.commit()
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie("furfund_session", make_session_token(organization.id), httponly=True,
-                        secure=settings.cookie_secure, samesite="lax", max_age=43200)
+                        secure=settings.cookie_secure, samesite="lax", max_age=43200, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return response
 
 
 @app.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
-    return templates.TemplateResponse("register.html", {"request": request})
+    return render_template(request, "register.html", {"country_rules": country_rules()})
 
 
-@app.post("/admin/animals")
+@app.get("/operator", response_class=HTMLResponse)
+def operator_page(request: Request, session: SessionDep,
+                  organization: Annotated[Organization, Depends(current_organization)]):
+    require_operator(organization)
+    organizations = session.exec(select(Organization).order_by(Organization.status, Organization.created_at.desc())).all()
+    return render_template(request, "operator.html", {"organizations": organizations})
+
+
+@app.post("/operator/organizations/{organization_id}/{decision}", dependencies=[Depends(validate_csrf)])
+def operator_decision(organization_id: int, decision: str, session: SessionDep,
+                      operator: Annotated[Organization, Depends(current_organization)]):
+    require_operator(operator)
+    organization = session.get(Organization, organization_id)
+    if not organization:
+        raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
+    transitions = {
+        "approve": ("approved", "approval"),
+        "reject": ("rejected", "rejection"),
+        "suspend": ("suspended", "suspension"),
+        "reactivate": ("approved", "reactivation"),
+    }
+    if decision not in transitions:
+        raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
+    status, action = transitions[decision]
+    organization.status = status
+    if decision == "approve":
+        organization.verification_level = "checked"
+        organization.checked_at = utcnow()
+    session.add(organization)
+    record_audit(session, organization, action, operator.email, f"Status changed to {status}")
+    session.commit()
+    return RedirectResponse("/operator", status_code=303)
+
+
+@app.post("/admin/animals", dependencies=[Depends(validate_csrf)])
 def create_animal(
-    session: SessionDep,
-    organization: Annotated[Organization, Depends(current_organization)],
+    session: SessionDep, organization: ActiveOrganization,
     name: Annotated[str, Form()], species: Annotated[str, Form()],
 ):
+    name = validate_text(name, t("field.animal_name"), 100)
+    species = validate_text(species, t("field.species"), 40)
     base = slugify(name)
-    slug = base
-    suffix = 2
+    slug, suffix = base, 2
     while session.exec(select(Animal).where(Animal.slug == slug)).first():
-        slug = f"{base}-{suffix}"
-        suffix += 1
-    animal = Animal(organization_id=organization.id, slug=slug, name=name.strip(), species=species.strip())
+        slug, suffix = f"{base}-{suffix}", suffix + 1
+    animal = Animal(organization_id=organization.id, slug=slug, name=name, species=species)
     session.add(animal)
     session.commit()
     return RedirectResponse("/admin", status_code=303)
 
 
-@app.post("/admin/animals/{animal_id}/photo")
+@app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])
 async def upload_animal_photo(
     animal_id: int, session: SessionDep,
-    organization: Annotated[Organization, Depends(current_organization)],
-    photo: UploadFile = File(...),
+    organization: ActiveOrganization, photo: UploadFile = File(...),
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
-        raise HTTPException(status_code=404, detail="Animal não encontrado.")
-    allowed = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
-    if photo.content_type not in allowed:
-        raise HTTPException(status_code=400, detail="Envie uma imagem JPG, PNG ou WEBP.")
+        raise HTTPException(status_code=404, detail=t("err.animal_not_found"))
     content = await photo.read(settings.max_upload_bytes + 1)
+    await photo.close()
     if len(content) > settings.max_upload_bytes:
-        raise HTTPException(status_code=413, detail="A imagem deve ter no máximo 5 MB.")
+        raise HTTPException(status_code=413, detail=t("err.image_too_large"))
     if not content:
-        raise HTTPException(status_code=400, detail="Arquivo vazio.")
-    filename = f"{secrets.token_hex(16)}{allowed[photo.content_type]}"
+        raise HTTPException(status_code=400, detail=t("err.file_empty"))
+    try:
+        with Image.open(BytesIO(content)) as image:
+            image.verify()
+            image_format = image.format
+            width, height = image.size
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(status_code=400, detail=t("err.image_invalid"))
+    if image_format not in ALLOWED_IMAGE_FORMATS or width < 1 or height < 1 or width * height > 25_000_000:
+        raise HTTPException(status_code=400, detail=t("err.image_format"))
+    expected_mime, extension = ALLOWED_IMAGE_FORMATS[image_format]
+    if photo.content_type not in {expected_mime, "application/octet-stream"}:
+        raise HTTPException(status_code=400, detail=t("err.image_mime"))
+    filename = f"{secrets.token_hex(16)}{extension}"
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (settings.upload_dir / filename).write_bytes(content)
     animal.photo_path = f"/uploads/{filename}"
@@ -204,29 +519,85 @@ async def upload_animal_photo(
     return RedirectResponse("/admin", status_code=303)
 
 
-@app.post("/admin/stories")
+@app.post("/admin/stories", dependencies=[Depends(validate_csrf)])
 def publish_story(
-    session: SessionDep,
-    organization: Annotated[Organization, Depends(current_organization)],
-    animal_id: Annotated[int, Form()], title: Annotated[str, Form()],
-    body: Annotated[str, Form()],
+    session: SessionDep, organization: ActiveOrganization,
+    animal_id: Annotated[int, Form()], title: Annotated[str, Form()], body: Annotated[str, Form()],
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
-        raise HTTPException(status_code=404, detail="Animal não encontrado.")
+        raise HTTPException(status_code=404, detail=t("err.animal_not_found"))
+    title = validate_text(title, t("field.title"), 180)
+    body = validate_text(body, t("field.story"), 10000)
     existing = session.exec(select(Story).where(Story.animal_id == animal.id)).first()
     if existing:
-        raise HTTPException(status_code=409, detail="Este animal já possui uma história nesta versão.")
+        raise HTTPException(status_code=409, detail=t("err.story_exists"))
     base = animal.slug
-    slug = base
-    suffix = 2
+    slug, suffix = base, 2
     while session.exec(select(Story).where(Story.slug == slug)).first():
-        slug = f"{base}-{suffix}"
-        suffix += 1
+        slug, suffix = f"{base}-{suffix}", suffix + 1
     story = Story(
         organization_id=organization.id, animal_id=animal.id, slug=slug,
-        title=title.strip(), body=body.strip(), published=True, published_at=utcnow(),
+        title=title, body=body, published=True, published_at=utcnow(),
     )
     session.add(story)
     session.commit()
     return RedirectResponse(f"/stories/{slug}", status_code=303)
+
+@app.post("/admin/stories/{story_id}/edit", dependencies=[Depends(validate_csrf)])
+def edit_story(
+    story_id: int, session: SessionDep,
+    organization: ActiveOrganization,
+    title: Annotated[str, Form()], body: Annotated[str, Form()],
+):
+    story = session.exec(select(Story).where(
+        Story.id == story_id, Story.organization_id == organization.id,
+    )).first()
+    if not story:
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
+    story.title = validate_text(title, t("field.title"), 180)
+    story.body = validate_text(body, t("field.story"), 10000)
+    session.add(story)
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/stories/{story_id}/unpublish", dependencies=[Depends(validate_csrf)])
+def unpublish_story(
+    story_id: int, session: SessionDep,
+    organization: ActiveOrganization,
+):
+    story = session.exec(select(Story).where(
+        Story.id == story_id, Story.organization_id == organization.id,
+    )).first()
+    if not story:
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
+    story.published = False
+    story.published_at = None
+    session.add(story)
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+
+
+@app.post("/admin/stories/{story_id}/updates", dependencies=[Depends(validate_csrf)])
+def create_story_update(
+    story_id: int, session: SessionDep,
+    organization: ActiveOrganization,
+    body: Annotated[str, Form()],
+):
+    story = session.exec(select(Story).where(
+        Story.id == story_id,
+        Story.organization_id == organization.id,
+    )).first()
+    if not story:
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
+    update = StoryUpdate(
+        story_id=story.id,
+        organization_id=organization.id,
+        body=validate_text(body, t("field.update"), 5000),
+    )
+    session.add(update)
+    session.commit()
+    session.refresh(update)
+    return RedirectResponse("/admin", status_code=303)

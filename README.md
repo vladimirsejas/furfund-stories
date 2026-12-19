@@ -1,2 +1,126 @@
-# furfund-stories
-Sponsor the pets who wait longest. A fundraising prototype with simulated payments for the PetFinder.my AI Fur Good competition.
+# FurFund Stories
+
+**Sponsor the pets who wait longest.**
+
+FurFund Stories is an open-source web application for the Kaggle PetFinder.my "AI Fur Good" competition. Animal welfare organizations tell the story of each animal, people choose how they want to help, and (planned) an AI model estimates which animals are at higher risk of waiting a long time for adoption.
+
+> **Status: release candidate for review, not a live service.** The web application described under "What exists today" is implemented and covered by automated tests. Sponsorship, the AI model, real payments and a public hosted deployment are **not** implemented or configured. Nothing here receives, holds or processes money or card data.
+
+## What exists today
+
+Verified against the code and the automated tests in this repository:
+
+- **Organizations:** registration with legal name, country, public registry link and direct-help description; status `pending`, `approved`, `rejected` or `suspended`; review by an operator at `/operator`; every decision recorded in an append-only `audit_event` table. Approval records a platform decision and is **not** a legal certification or independent verification.
+- **Animals and stories:** animals belong to one organization; one story per animal; edit, unpublish and append-only story updates; only approved organizations' published stories are public. Story text is always shown exactly as the organization wrote it.
+- **Photos:** upload validated by real image content (Pillow), format allow-list, 5 MB and pixel limits, random file names.
+- **Five interface languages:** English, Português, Español, Français, Deutsch. A language bar on every page; choice stored in the `lang` cookie (one year), otherwise the browser's `Accept-Language`, otherwise English. Only fixed interface text is translated; organizations' content is not.
+- **Accessibility and branding:** skip link, labelled forms, alt text, visible focus, themes checked against WCAG AA contrast; optional site name, tagline, theme and logo.
+- **Error pages** in the five languages that never show stack traces; **local help links** (links to map searches for pet stores and veterinarians near the organization's city; the link only contains the organization's public city and country, nothing about the visitor, and the rest of the page works if the map service is unavailable).
+- **Security controls:** see [docs/SECURITY.md](docs/SECURITY.md).
+- **Operations:** Alembic migrations (SQLite), Dockerfile (non-root, health check), `compose.yaml`, GitHub Actions (tests, static checks, dependency audit, migrations, Docker build).
+
+## What does not exist yet
+
+- Sponsorship (including simulated sponsorship with several sponsors per animal), the report button, public removal record, accountability reports and verification badges beyond the stored level.
+- Any AI/ML model and any risk estimate on the site. No model code is in this repository.
+- Real payments (by design the platform will only ever show the organization's own help method), translation of organizations' own content, hosting at shelters.
+- A public deployment: it needs a host, domain, HTTPS and secrets that are not configured here.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/IDEA.pt-BR.md](docs/IDEA.pt-BR.md) for the original idea (Portuguese). Engineering notes are in [docs/ARCHITECTURE_AND_ENGINEERING_PRINCIPLES.md](docs/ARCHITECTURE_AND_ENGINEERING_PRINCIPLES.md) and [docs/PRODUCT_AND_ENGINEERING_HANDOFF.md](docs/PRODUCT_AND_ENGINEERING_HANDOFF.md).
+
+## Run locally
+
+Requirements: Python 3.12 and Git.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Paste the generated value into `SECRET_KEY` in `.env` (never commit `.env`). The app refuses to start if `SECRET_KEY` is missing, too short or still the placeholder. For local runs outside Docker, also point `DATABASE_URL` and `UPLOAD_DIR` in `.env` to writable local paths, since the example values target `/app/data` inside the container.
+
+Then apply the migrations and start the server:
+
+```powershell
+alembic upgrade head
+uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`. Set `OPERATOR_EMAILS` to a comma-separated list of organization account email addresses allowed to access `/operator`. `AUTO_APPROVE` defaults to `false`; set it to `true` only when new organizations should be approved automatically with the `informed` verification level. `DEMO_MODE` defaults to `false`; set it to `true` to display a fictional-data notice on every HTML page.
+
+With Docker (copy `.env.example` to `.env` and set a unique `SECRET_KEY` first): `docker compose up --build`. The container runs as a non-root user, applies `alembic upgrade head`, stores the database and uploads in the `furfund_data` volume and exposes a health check at `/health`.
+
+### Environments
+
+| | Local development | Tests | Production |
+|---|---|---|---|
+| `SECRET_KEY` | your own random value in `.env` | set by the test suite | unique, secret, at least 32 characters |
+| `COOKIE_SECURE` | `false` (plain HTTP) | n/a | **`true`** (HTTPS required) |
+| Database | `data/furfund.db` or your `DATABASE_URL` | in-memory SQLite | a persistent volume, backed up by you |
+| `OPERATOR_EMAILS` | optional | n/a | the operator account(s); create them with `BOOTSTRAP_EMAIL`/`BOOTSTRAP_PASSWORD` (public registration refuses these addresses) |
+| `AUTO_APPROVE` | optional | n/a | `false` |
+
+Run a single process or put the application behind one reverse proxy: login throttling is kept in process memory (see [docs/SECURITY.md](docs/SECURITY.md)).
+
+## Tests
+
+```powershell
+pytest -q
+```
+
+The suite (159 tests at the time of writing) covers authentication, CSRF, organization isolation, uploads, migrations, the five languages, error pages, branding/contrast and basic accessibility. GitHub Actions runs it on every push to the development branches and on pull requests to `main`.
+
+## Product principles
+
+- Each organization manages and answers for its own records.
+- The user's interface language is independent from the organization's country.
+- Original text and any translation must be clearly distinguishable.
+- Model output is an estimate, never a fact, and never decides an animal's fate.
+- Simulated sponsorship must never be presented as a real donation.
+- Photos and stories require appropriate authorization.
+- Any AI-generated image used in a demonstration must carry the caption "illustrative AI-generated image".
+
+## License
+
+[MIT](LICENSE).
+
+
+## Product rules: free access and direct help
+
+FurFund Stories must be free for animal-protection entities and as inexpensive as possible to operate, preferably at zero cost. The current product decision (see [docs/ROADMAP.md](docs/ROADMAP.md)) is one hosted website used by all entities; the software is MIT-licensed, so anyone may still run their own copy at no software cost.
+
+The platform is only a bridge. It never receives, holds, stores or processes money or card data. A supporter chooses vaccination, food or neutering; the site then displays the help method registered by the entity for its country, such as PIX in Brazil, the entity's own payment link or a bank transfer elsewhere. FurFund records the sponsorship connection only and charges no fee. In the competition demonstration, the help/payment method is fictional and simulated.
+
+### Donor protection and accountability
+
+Security cannot be absolute. Before appearing publicly, every entity must be approved by a person and provide a public reference proving its existence (a page, social profile or document). Each help page must state that FurFund does not receive money, that help goes directly to the entity, and that supporters should verify the entity and check that the recipient name shown at payment matches it.
+
+Entity profiles must show verification levels: **approved**, **public proof checked**, and **no recent update**. Entities must provide a simple accountability record distinguishing what was requested from what was actually completed. A visible report button is required; a reported entity may be suspended while reviewed. Removed entities must remain listed in a public removal record.
+
+### AI estimate and waiting time
+
+The site must show the animal's actual waiting time beside the AI risk estimate. The estimate is a clue, not a certainty: the model learns from Malaysian data and must not be treated as ground truth for an animal in another country. The entity remains free to highlight whichever animal it considers a priority.
+
+These are product rules and roadmap commitments, not claims that the corresponding features are already implemented.
+
+
+## Organization registration and approval
+
+Organizations provide their official name, country registration details, public registry link, bank recipient display name and direct-help instructions. Country reference cards live in `app/data/country_rules.json`; maintainers can edit this data file without changing application code. The generic `XX` entry is used when no country card is available. Only Brazilian CNPJ check digits are validated locally; other registration identifiers are accepted as entered.
+
+New organizations are pending by default and can continue managing animals and stories in their private dashboard. Only approved organizations and their published stories are shown publicly. An operator account must be an organization account whose email is listed in `OPERATOR_EMAILS`. Operators review organizations at `/operator`; approval, rejection, suspension and reactivation decisions are recorded in the append-only `audit_event` table.
+
+The platform never receives or holds money. Payment information is descriptive and tells supporters how to contact or pay the organization directly. An approved status records a platform decision; it does not claim that the platform has independently confirmed the legal existence of an organization. Country registry links are reference resources only and do not certify any individual organization.
+
+Environment variables:
+- `OPERATOR_EMAILS`: comma-separated allowlist of organization account emails for the operator area.
+- `AUTO_APPROVE`: optional automatic approval for new organizations; defaults to `false`.
+- `DEMO_MODE`: optional fictional-data banner on all HTML pages; defaults to `false`.
+
+
+## Branding this site
+
+Set `SITE_NAME` (default `FurFund Stories`, trimmed and limited to 60 characters), optional `SITE_TAGLINE` (up to 120 characters), and `THEME` (`default`, `ocean`, `plum`, `petroleum`, or `indigo`). Optional `logo.svg` or `logo.png` and `favicon.ico` or `favicon.png` files belong in `app/static/brand/`. The software project's origin remains visible in the footer. Please preserve this attribution in deployments and derivatives.

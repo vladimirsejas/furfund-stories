@@ -1,21 +1,31 @@
-{% extends "base.html" %}{% block title %}{{ animal.name }} — FurFund Stories{% endblock %}
+{% extends "base.html" %}{% block title %}{{ animal.name }} — {{ SITE_NAME }}{% endblock %}
 {% block content %}
 <article class="story-detail">
-  <div class="story-photo"><img src="{{ animal.photo_path }}" alt="Fotografia de {{ animal.name }}"></div>
+  <div class="story-photo"><img src="{{ animal.photo_path }}" alt="{{ t('common.photo_alt', name=animal.name) }}"></div>
   <div class="story-content"><p class="eyebrow">{{ animal.species }} · {{ organization.city }}, {{ organization.country }}</p><h1>{{ animal.name }}</h1><h2>{{ story.title }}</h2><div class="story-text">{{ story.body }}</div>
-  <section class="organization"><h3>Quem cuida de {{ animal.name }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p></section>
-  <button class="button" type="button" onclick="shareStory()">Compartilhar esta história</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+  {% if updates %}<section class="story-updates"><h3>{{ t('story.updates_about', name=animal.name) }}</h3>{% for update in updates %}<article class="story-update"><p class="eyebrow">{{ t('story.update_n', id=update.id) }}</p><p>{{ update.body }}</p><time datetime="{{ update.created_at.isoformat() }}">{{ update.created_at.strftime(t('date.format')) }}</time></article>{% endfor %}</section>{% endif %}
+  <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p></section>
+  {% if local_help_links %}
+  <section class="local-help" aria-labelledby="local-help-title">
+    <h3 id="local-help-title">{{ t('story.local_help_title') }}</h3>
+    <p>{{ t('story.local_help_near', city=organization.city) }}</p>
+    <p><a class="touch-link" href="{{ local_help_links.pet_stores }}" target="_blank" rel="noopener noreferrer">{{ t('story.local_help_pet_stores') }}</a></p>
+    <p><a class="touch-link" href="{{ local_help_links.veterinarians }}" target="_blank" rel="noopener noreferrer">{{ t('story.local_help_veterinarians') }}</a></p>
+    <small>{{ t('story.local_help_notice') }}</small>
+  </section>
+  {% endif %}
+  <button class="button" type="button" onclick="shareStory()">{{ t('story.share') }}</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
   </div>
 </article>
 <script>
 async function shareStory() {
-  const data = {title: document.title, text: "Conheça a história de {{ animal.name|e }} no FurFund Stories", url: window.location.href};
+  const data = {title: document.title, text: {{ t('story.share_text', name=animal.name)|tojson }}, url: window.location.href};
   const feedback = document.getElementById("share-feedback");
   try {
     if (navigator.share) { await navigator.share(data); }
-    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(data.url); feedback.textContent = "Link copiado. Compartilhe com quem quiser."; }
-    else { window.prompt("Copie o link desta história:", data.url); }
-  } catch (error) { if (error.name !== "AbortError") feedback.textContent = "Não foi possível compartilhar agora."; }
+    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(data.url); feedback.textContent = {{ t('story.link_copied')|tojson }}; }
+    else { window.prompt({{ t('story.copy_prompt')|tojson }}, data.url); }
+  } catch (error) { if (error.name !== "AbortError") feedback.textContent = {{ t('story.share_failed')|tojson }}; }
 }
 </script>
 {% endblock %}

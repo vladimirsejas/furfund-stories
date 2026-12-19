@@ -9,7 +9,8 @@ os.environ["BOOTSTRAP_EMAIL"] = ""
 os.environ["BOOTSTRAP_PASSWORD"] = ""
 
 from app import database
-from app.main import app
+from app.main import app, validate_csrf
+from app.config import settings
 from app.database import get_session
 
 
@@ -20,6 +21,9 @@ def client(monkeypatch, tmp_path):
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    settings.auto_approve = True
+    settings.operator_emails = set()
+    settings.demo_mode = False
     SQLModel.metadata.create_all(test_engine)
 
     def override_session():
@@ -27,7 +31,10 @@ def client(monkeypatch, tmp_path):
             yield session
 
     app.dependency_overrides[get_session] = override_session
-    with TestClient(app) as test_client:
+    # Most functional tests focus on their route behavior. Dedicated CSRF
+    # regression tests remove this override and exercise the real validator.
+    app.dependency_overrides[validate_csrf] = lambda: None
+    with TestClient(app, follow_redirects=False) as test_client:
         yield test_client
     app.dependency_overrides.clear()
     test_engine.dispose()

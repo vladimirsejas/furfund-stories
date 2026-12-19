@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "FurFund Stories"
+type: software
+authors:
+  - family-names: Sejas
+    given-names: Vladimir Queiroz
+    orcid: "https://orcid.org/0009-0001-6473-1879"
+license: MIT
+repository-code: "https://github.com/vladimirsejas/furfund-stories"
+abstract: >-
+  A free, open-source bridge between animal protection organizations and people
+  who want to help. The website does not receive or process money. Its AI
+  component only estimates the risk of a long waiting time and does not replace
+  human decisions.
+keywords:
+  - animal protection
+  - animal welfare
+  - sponsorship
+  - social impact
+  - machine learning
+  - free software
+  - multilingual
+  - English
+  - Portuguese
+  - Spanish
+  - French
+  - German
+# Interface languages: en, pt, es, fr, de.
+# Add version, release date, and DOI only when an actual release or DOI exists.

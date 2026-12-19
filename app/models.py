@@ -16,7 +16,28 @@ class Organization(SQLModel, table=True):
     country: str = Field(max_length=120)
     email: str = Field(index=True, unique=True, max_length=254)
     password_hash: str
+    legal_name: str = Field(default="", max_length=160)
+    country_code: str = Field(default="XX", max_length=2)
+    registration_number: str = Field(default="", max_length=64)
+    registry_name: str = Field(default="", max_length=160)
+    registry_url: str = Field(default="", max_length=300)
+    bank_display_name: str = Field(default="", max_length=160)
+    payment_info: str = Field(default="", max_length=1000)
+    status: str = Field(default="pending", max_length=20, index=True)
+    verification_level: str = Field(default="informed", max_length=20)
+    checked_at: Optional[datetime] = Field(default=None)
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class AuditEvent(SQLModel, table=True):
+    __tablename__ = "audit_event"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    created_at: datetime = Field(default_factory=utcnow, index=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    actor_email: str = Field(default="", max_length=254)
+    action: str = Field(max_length=40)
+    detail: str = Field(default="", max_length=2000)
 
 
 class Animal(SQLModel, table=True):
@@ -39,3 +60,15 @@ class Story(SQLModel, table=True):
     published: bool = Field(default=False, index=True)
     published_at: Optional[datetime] = Field(default=None)
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class StoryUpdate(SQLModel, table=True):
+    """Append-only organization update attached to an animal story."""
+
+    __tablename__ = "story_update"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    story_id: int = Field(foreign_key="story.id", index=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    body: str = Field(min_length=1, max_length=5000)
+    created_at: datetime = Field(default_factory=utcnow, index=True)

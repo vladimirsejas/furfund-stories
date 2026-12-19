@@ -1,0 +1,29 @@
+[
+  {
+    "code": "BR",
+    "name": "Brasil",
+    "registry_label": "National Register of Legal Entities (CNPJ)",
+    "example": "12.345.678/0001-90",
+    "registry_url": "https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/",
+    "bank_name_note": "Brazilian banks commonly show the recipient name and part of the CNPJ when confirming a PIX transfer.",
+    "verified_on": "2026-12-19"
+  },
+  {
+    "code": "US",
+    "name": "United States",
+    "registry_label": "IRS Tax Exempt Organization Search (EIN)",
+    "example": "12-3456789",
+    "registry_url": "https://apps.irs.gov/app/eos/",
+    "bank_name_note": "Recipient-name display varies by bank and payment method.",
+    "verified_on": "2026-12-19"
+  },
+  {
+    "code": "XX",
+    "name": "Other country",
+    "registry_label": "",
+    "example": "",
+    "registry_url": "",
+    "bank_name_note": "",
+    "verified_on": ""
+  }
+]

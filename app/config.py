@@ -6,13 +6,43 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Settings:
     def __init__(self) -> None:
+        site_name = os.getenv("SITE_NAME", "FurFund Stories").strip()
+        self.site_name = site_name if 0 < len(site_name) <= 60 else "FurFund Stories"
+        self.site_tagline = os.getenv("SITE_TAGLINE", "").strip()[:120]
+        requested_theme = os.getenv("THEME", "default").strip().lower() or "default"
+        self.themes = {"default", "ocean", "plum", "petroleum", "indigo"}
+        self.theme = requested_theme if requested_theme in self.themes else "default"
+        if requested_theme not in self.themes:
+            import logging
+            logging.getLogger(__name__).warning("Unknown THEME %r; using default.", requested_theme)
         self.database_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'furfund.db'}")
-        self.secret_key = os.getenv("SECRET_KEY", "change-this-development-secret-key")
+
+        # Never start with a predictable signing key. Generate one and provide it
+        # through the deployment environment before starting the application.
+        self.secret_key = os.getenv("SECRET_KEY", "").strip()
+        if len(self.secret_key) < 32 or self.secret_key.lower() in {
+            "change-this-development-secret-key",
+            "replace-with-a-long-random-secret",
+        }:
+            raise RuntimeError(
+                "SECRET_KEY ausente ou insegura. Defina uma chave aleatória "
+                "com pelo menos 32 caracteres no ambiente."
+            )
+
         self.cookie_secure = os.getenv("COOKIE_SECURE", "false").lower() == "true"
-        self.bootstrap_email = os.getenv("BOOTSTRAP_EMAIL", "admin@example.org")
-        self.bootstrap_password = os.getenv("BOOTSTRAP_PASSWORD", "ChangeMe123!")
+
+        # Bootstrap is deliberately opt-in. No demo administrator is created
+        # unless both credentials are explicitly configured.
+        self.bootstrap_email = os.getenv("BOOTSTRAP_EMAIL", "").strip().lower()
+        self.bootstrap_password = os.getenv("BOOTSTRAP_PASSWORD", "")
+
         self.upload_dir = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "data" / "uploads")))
         self.max_upload_bytes = 5 * 1024 * 1024
+        self.operator_emails = {
+            value.strip().lower() for value in os.getenv("OPERATOR_EMAILS", "").split(",") if value.strip()
+        }
+        self.auto_approve = os.getenv("AUTO_APPROVE", "false").strip().lower() == "true"
+        self.demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
 
 
 settings = Settings()
