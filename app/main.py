@@ -18,7 +18,10 @@ from app.i18n import (
     LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
 )
 from app.models import Organization, Animal, Story, StoryUpdate, utcnow
-from app.security import (\n    hash_password, verify_password, make_session_token, read_session_token,\n    login_is_blocked, record_login_failure, clear_login_failures,\n)
+from app.security import (
+    hash_password, verify_password, make_session_token, read_session_token,
+    login_is_blocked, record_login_failure, clear_login_failures,
+)
 
 CSRF_COOKIE = "furfund_csrf"
 ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".png"), "WEBP": ("image/webp", ".webp")}
