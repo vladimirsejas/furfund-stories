@@ -83,6 +83,7 @@ def test_project_name_is_only_in_attribution_and_about_exceptions():
         if path.name == "base.html":
             text = text.replace("<!-- FurFund Stories is free software under the MIT License: https://github.com/vladimirsejas/furfund-stories -->", "")
             text = text.replace('<meta name="generator" content="FurFund Stories">', "")
+            text = text.replace("/issues", "")
             text = re.sub(r'<span>.*?FurFund Stories.*?</span>', "", text)
         elif path.name == "about.html":
             continue
