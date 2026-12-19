@@ -19,10 +19,14 @@ env/
 *.sqlite
 *.sqlite3
 
-# Downloaded/raw datasets and archives (including Kaggle data)
+# Downloaded/raw datasets and Kaggle material
 *.zip
-/data/
-/uploads/
+*.csv
+/data/raw/
+/data/bruto/
+/data/kaggle/
 
 # User-uploaded animal photographs are runtime data, not source assets
-# Default application path: data/uploads/ (also covered by /data/)
+# Default application path: data/uploads/. Keep the data/ directory itself
+# available because the Dockerfile copies it into the application image.
+/data/uploads/
