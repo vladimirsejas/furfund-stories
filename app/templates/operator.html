@@ -6,7 +6,7 @@
 <article class="animal-row"><div>
 <h3>{{ org.name }}</h3><p>{{ t('operator.legal_name') }}: {{ org.legal_name }}</p><p>{{ org.email }} · {{ org.city }}, {{ org.country }} · {{ org.country_code }}</p>
 <p>{{ t('operator.registration') }}: {{ org.registry_name }} — {{ org.registration_number }}</p>
-<p>{{ t('operator.registry') }}: {% if org.registry_url and org.registry_url|lower|trim is string and org.registry_url|trim|lower startswith 'https://' %}<a href="{{ org.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ org.registry_url }}</a>{% else %}{{ org.registry_url }}{% endif %}</p>
+<p>{{ t('operator.registry') }}: {% if org.registry_url and (org.registry_url|trim|lower)[:8] == 'https://' %}<a href="{{ org.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ org.registry_url }}</a>{% else %}{{ org.registry_url }}{% endif %}</p>
 <p>{{ t('operator.bank_name') }}: {{ org.bank_display_name }}</p><p>{{ t('operator.payment_info') }}: {{ org.payment_info }}</p>
 <p>{{ t('operator.verification') }}: {{ org.verification_level }} · {{ org.checked_at or '' }}</p><p>{{ org.description }}</p>
 </div><div class="operator-actions">
