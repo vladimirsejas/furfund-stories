@@ -1,14 +1,14 @@
 {
   "lang.label": "Language",
-  "nav.organizations": "Organizations",
+  "nav.organizations": "Register my organization",
   "nav.login": "Log in",
-  "footer.tagline": "Sponsor the pets who wait longest.",
+  "footer.tagline": "Stories of animals waiting for help",
   "footer.improve": "Help improve this translation",
   "common.email": "Email",
   "common.password": "Password",
   "common.photo_alt": "Photo of {name}",
   "date.format": "%Y-%m-%d %H:%M UTC",
-  "home.title": "FurFund Stories — Sponsor the pets who wait longest",
+  "home.title": "FurFund Stories — Stories of animals waiting for help",
   "home.eyebrow": "Care that crosses borders",
   "home.heading": "Some stories only need a chance.",
   "home.lead": "Meet animals, their stories and the organizations that care for them.",
@@ -92,5 +92,6 @@
   "err.image_invalid": "The file is not a valid image.",
   "err.image_format": "This image format or size is not allowed.",
   "err.image_mime": "The declared file type does not match the image.",
-  "err.story_exists": "This animal already has a story in this version."
+  "err.story_exists": "This animal already has a story in this version.",
+  "access.skip": "Skip to content"
 }

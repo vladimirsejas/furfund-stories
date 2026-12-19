@@ -1,14 +1,14 @@
 {
   "lang.label": "Sprache",
-  "nav.organizations": "Organisationen",
+  "nav.organizations": "Meine Organisation anmelden",
   "nav.login": "Anmelden",
-  "footer.tagline": "Übernimm eine Patenschaft für die, die am längsten warten.",
+  "footer.tagline": "Geschichten von Tieren, die Hilfe brauchen",
   "footer.improve": "Hilf mit, diese Übersetzung zu verbessern",
   "common.email": "E-Mail",
   "common.password": "Passwort",
   "common.photo_alt": "Foto von {name}",
   "date.format": "%d.%m.%Y %H:%M UTC",
-  "home.title": "FurFund Stories — Patenschaft für die, die am längsten warten",
+  "home.title": "FurFund Stories — Geschichten von Tieren, die Hilfe brauchen",
   "home.eyebrow": "Fürsorge ohne Grenzen",
   "home.heading": "Manche Geschichten brauchen nur eine Chance.",
   "home.lead": "Lerne Tiere, ihre Geschichten und die Organisationen kennen, die sich um sie kümmern.",
@@ -92,5 +92,6 @@
   "err.image_invalid": "Die Datei ist kein gültiges Bild.",
   "err.image_format": "Dieses Bildformat oder diese Bildgröße ist nicht erlaubt.",
   "err.image_mime": "Der angegebene Dateityp passt nicht zum Bild.",
-  "err.story_exists": "Dieses Tier hat in dieser Version bereits eine Geschichte."
+  "err.story_exists": "Dieses Tier hat in dieser Version bereits eine Geschichte.",
+  "access.skip": "Zum Inhalt springen"
 }

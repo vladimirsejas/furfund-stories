@@ -3,13 +3,19 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f3ec">
+  <meta name="description" content="{{ t('footer.tagline') }}">
+  <meta property="og:title" content="{{ t('home.title') }}">
+  <meta property="og:description" content="{{ t('footer.tagline') }}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
   <title>{% block title %}FurFund Stories{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">{{ t('access.skip') }}</a>
 <nav class="lang-bar" aria-label="{{ t('lang.label') }}"><span class="lang-label">{{ t('lang.label') }}:</span>{% for code, name in LANGUAGES.items() %}<a href="/lang/{{ code }}?next={{ (request.url.path ~ ('?' ~ request.url.query if request.url.query else ''))|urlencode }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == current_language() %} class="active" aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 <header class="site-header"><a class="brand" href="/">FurFund <span>Stories</span></a><nav class="main-nav"><a href="/register">{{ t('nav.organizations') }}</a><a href="/login">{{ t('nav.login') }}</a></nav></header>
-<main class="container">{% block content %}{% endblock %}</main>
+<main id="main-content" class="container">{% block content %}{% endblock %}</main>
 <footer class="site-footer"><div>{{ t('footer.tagline') }} <span>FurFund Stories 0.1.0</span></div>{% if current_language() != 'pt' %}<a class="translation-note" href="https://github.com/vladimirsejas/furfund-stories/issues" target="_blank" rel="noopener noreferrer">{{ t('footer.improve') }}</a>{% endif %}</footer>
 </body>
 </html>

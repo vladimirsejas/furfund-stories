@@ -142,3 +142,29 @@ def test_choose_language_order():
     assert choose_language("es", "pt") == "es"
     assert choose_language(None, "pt") == "pt"
     assert choose_language("zz", None) == "en"
+
+
+def test_accessibility_navigation_and_header_targets(client):
+    response = client.get("/", cookies={"lang": "de"})
+    assert 'class="skip-link" href="#main-content"' in response.text
+    assert 'id="main-content"' in response.text
+    assert "Zum Inhalt springen" in response.text
+    css = (Path(__file__).resolve().parent.parent / "app" / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".site-header .main-nav a" in css and "min-height:44px" in css
+    assert ".eyebrow{font-size:13px" in css
+    assert "--muted:#59665f" in css
+    assert "*{overflow-wrap:anywhere}" in css
+
+
+def test_registration_link_and_home_tagline_are_honest_in_all_languages(client):
+    expected = {
+        "en": ("Register my organization", "Stories of animals waiting for help"),
+        "pt": ("Cadastrar minha entidade", "Histórias de animais que esperam por ajuda"),
+        "es": ("Registrar mi entidad", "Historias de animales que esperan ayuda"),
+        "fr": ("Inscrire mon association", "Histoires d’animaux qui attendent de l’aide"),
+        "de": ("Meine Organisation anmelden", "Geschichten von Tieren, die Hilfe brauchen"),
+    }
+    for code, (link_text, tagline) in expected.items():
+        response = client.get("/", cookies={"lang": code})
+        assert f'<a href="/register">{link_text}</a>' in response.text
+        assert tagline in response.text

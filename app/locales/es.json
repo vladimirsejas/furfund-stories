@@ -1,14 +1,14 @@
 {
   "lang.label": "Idioma",
-  "nav.organizations": "Organizaciones",
+  "nav.organizations": "Registrar mi entidad",
   "nav.login": "Entrar",
-  "footer.tagline": "Apadrina a quienes más esperan.",
+  "footer.tagline": "Historias de animales que esperan ayuda",
   "footer.improve": "Ayuda a mejorar esta traducción",
   "common.email": "Correo electrónico",
   "common.password": "Contraseña",
   "common.photo_alt": "Foto de {name}",
   "date.format": "%d/%m/%Y %H:%M UTC",
-  "home.title": "FurFund Stories — Apadrina a quienes más esperan",
+  "home.title": "FurFund Stories — Historias de animales que esperan ayuda",
   "home.eyebrow": "Cuidado que cruza fronteras",
   "home.heading": "Algunas historias solo necesitan una oportunidad.",
   "home.lead": "Conoce a los animales, sus historias y las organizaciones que los cuidan.",
@@ -92,5 +92,6 @@
   "err.image_invalid": "El archivo no es una imagen válida.",
   "err.image_format": "No se permite este formato o tamaño de imagen.",
   "err.image_mime": "El tipo de archivo indicado no coincide con la imagen.",
-  "err.story_exists": "Este animal ya tiene una historia en esta versión."
+  "err.story_exists": "Este animal ya tiene una historia en esta versión.",
+  "access.skip": "Saltar al contenido"
 }
