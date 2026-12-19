@@ -175,3 +175,71 @@ def test_locale_keys_match_and_cnpj_error_is_translated():
     for code in LANGUAGES:
         assert set(TRANSLATIONS[code]) == english
         assert TRANSLATIONS[code]["err.cnpj_invalid"].strip()
+
+
+@pytest.mark.parametrize("unsafe_url", [
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "data:text/html,x",
+    "http://exemplo.org",
+    "ftp://x",
+    "//evil.com",
+    "",
+])
+def test_registration_rejects_non_https_registry_urls(client, unsafe_url):
+    response = client.post("/admin/organizations", data={
+        "name": "Unsafe Registry", "legal_name": "Unsafe Registry Legal",
+        "description": "", "city": "Lisbon", "country": "Portugal",
+        "country_code": "XX", "registry_name": "Public Registry",
+        "registration_number": "REG-UNSAFE", "registry_url": unsafe_url,
+        "email": "unsafe@example.org", "password": "a-secure-password-123",
+    }, follow_redirects=False)
+    assert response.status_code == 400
+    assert TRANSLATIONS["en"]["err.registry_url_invalid"] in response.json()["detail"]
+
+
+def test_registration_trims_and_accepts_valid_https_registry_url(client):
+    response = client.post("/admin/organizations", data={
+        "name": "Safe Registry", "legal_name": "Safe Registry Legal",
+        "description": "", "city": "Lisbon", "country": "Portugal",
+        "country_code": "XX", "registry_name": "Public Registry",
+        "registration_number": "REG-SAFE", "registry_url": "  https://exemplo.org/reg  ",
+        "email": "safe-registry@example.org", "password": "a-secure-password-123",
+    }, follow_redirects=False)
+    assert response.status_code == 303
+    db = next(app.dependency_overrides[get_session]())
+    try:
+        organization = db.exec(select(Organization).where(Organization.email == "safe-registry@example.org")).first()
+        assert organization.registry_url == "https://exemplo.org/reg"
+    finally:
+        db.close()
+
+
+def test_operator_never_links_legacy_unsafe_registry_urls(client):
+    settings.auto_approve = False
+    register(client, "operator-safe@example.org")
+    token = session_for(client, "operator-safe@example.org")
+    settings.operator_emails = {"operator-safe@example.org"}
+    db = next(app.dependency_overrides[get_session]())
+    try:
+        organization = db.exec(select(Organization).where(Organization.email == "operator-safe@example.org")).first()
+        organization.registry_url = "JaVaScRiPt:alert(1)"
+        db.add(organization)
+        db.commit()
+    finally:
+        db.close()
+    response = client.get("/operator", cookies={"furfund_session": token})
+    assert response.status_code == 200
+    assert 'href="JaVaScRiPt:alert(1)"' not in response.text
+    assert "JaVaScRiPt:alert(1)" in response.text
+    settings.operator_emails = set()
+    settings.auto_approve = True
+
+
+def test_every_country_registry_url_is_https_or_empty():
+    path = Path(__file__).resolve().parents[1] / "app" / "data" / "country_rules.json"
+    rules = json.loads(path.read_text(encoding="utf-8"))
+    assert {rule["code"] for rule in rules} == {"BR", "US", "XX"}
+    for rule in rules:
+        if rule["registry_url"]:
+            assert rule["registry_url"].lower().startswith("https://")
