@@ -31,3 +31,30 @@ Os demais cenários da matriz são testes de regressão e abuso; não são decla
 - **Comportamento observado:** `app/main.py` e `app/demo.py` contêm códigos ISO explícitos em lógica Python, contrariando a regra de centralizar regras específicas de país em `app/data/country_rules.json`.
 - **Correção sugerida:** carregar nomes e códigos do JSON de regras, sem duplicar listas em módulos Python; preservar ordenação e fallback para códigos desconhecidos.
 - **Teste:** `test_country_specific_codes_live_only_in_country_rules_json`, marcado com xfail estrito.
+
+
+## FALHA-004 — cabeçalho X-Forwarded-For permite falsificar a identidade de denunciantes
+
+- **Gravidade:** alta.
+- **Área:** integridade do mecanismo de denúncias e revisão automática.
+- **Reprodução:** executar Uvicorn atrás de proxy com `FORWARDED_ALLOW_IPS="*"` (configuração de implantação em `render.yaml`) e enviar denúncias com valores rotacionados de `X-Forwarded-For`. Uma pessoa pode aparentar ser seis denunciantes distintos e provocar a revisão/suspensão de uma entidade honesta.
+- **Comportamento observado:** a aplicação usa `request.client.host` para identificar o denunciante; com confiança irrestrita nos cabeçalhos encaminhados, esse valor pode ser controlado pelo cliente.
+- **Correção sugerida:** usar somente o IP anexado pelo proxy de hospedagem, com número configurável de saltos confiáveis.
+- **Teste automatizado:** não incluído, pois o TestClient não atravessa o middleware de proxy do Uvicorn e não reproduz esse cenário de implantação.
+
+## FALHA-005 — ausência de Content-Security-Policy
+
+- **Gravidade:** média.
+- **Área:** defesa em profundidade contra execução de conteúdo não autorizado no navegador.
+- **Reprodução:** enviar `GET /` e verificar a ausência do cabeçalho `Content-Security-Policy`.
+- **Comportamento observado:** o middleware envia outros cabeçalhos de segurança, mas não define uma política CSP.
+- **Correção sugerida:** definir uma política CSP restritiva, ajustada aos recursos utilizados pelos templates; considerar inicialmente modo de relatório.
+- **Teste:** `test_content_security_policy_header_is_present`, marcado com `@pytest.mark.xfail(strict=True)` até a correção do produto.
+
+## FALHA-006 — identificação do servidor exposta
+
+- **Gravidade:** baixa.
+- **Área:** divulgação desnecessária de tecnologia de infraestrutura.
+- **Reprodução:** consultar uma resposta HTTP e observar `Server: uvicorn`.
+- **Comportamento observado:** o servidor divulga sua identificação.
+- **Correção sugerida:** remover ou substituir o cabeçalho na camada de proxy/servidor de hospedagem. Achado apenas documental, sem teste automatizado.
