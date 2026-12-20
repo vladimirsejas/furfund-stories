@@ -53,6 +53,7 @@ def _seed_story(client):
     """Register, verify approval, log in, and create real animal/story records."""
     email = f"matrix-{time.monotonic_ns()}@example.org"
     password = "a-very-long-test-password-123"
+    assert client.get("/register").status_code == 200
     response = client.post("/admin/organizations", data={
         "name": "Matrix Shelter", "description": "Fictional test entity",
         "city": "Test City", "country": "Testland", "country_code": "XX",
@@ -75,12 +76,17 @@ def _seed_story(client):
     try:
         animal = session.exec(select(Animal).where(Animal.organization_id == organization_id)).first()
         assert animal is not None
-        assert client.post("/admin/stories", data={
-            "animal_id": str(animal.id), "title": "Matrix story", "body": "Fictional test story."
-        }).status_code == 303
-        story = session.exec(select(Story).where(Story.animal_id == animal.id)).first()
+        animal_id = animal.id
+    finally:
+        session.close()
+    assert client.post("/admin/stories", data={
+        "animal_id": str(animal_id), "title": "Matrix story", "body": "Fictional test story."
+    }).status_code == 303
+    session = next(app.dependency_overrides[get_session]())
+    try:
+        story = session.exec(select(Story).where(Story.animal_id == animal_id)).first()
         assert story is not None
-        return {"organization_id": organization_id, "animal_id": animal.id,
+        return {"organization_id": organization_id, "animal_id": animal_id,
                 "story_id": story.id, "story_slug": story.slug}
     finally:
         session.close()
