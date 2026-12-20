@@ -22,3 +22,12 @@ Este documento registra defeitos observados pela matriz. Não se altera código 
 ## Limites desta rodada
 
 Os demais cenários da matriz são testes de regressão e abuso; não são declarados como vulnerabilidades sem evidência reproduzível. Um teste que falhe por defeito real deve ser convertido em xfail estrito e acrescentado aqui com um identificador único, impacto, reprodução e correção proposta. Falhas de infraestrutura, dependências ou setup não devem ser mascaradas como xfail.
+
+## FALHA-003 — códigos de país estão hardcoded fora do arquivo de regras
+
+- **Gravidade:** média.
+- **Área:** internacionalização e manutenção.
+- **Reprodução:** executar `pytest -q tests/matriz/test_compliance_matrix.py -k country_specific_codes`.
+- **Comportamento observado:** `app/main.py` e `app/demo.py` contêm códigos ISO explícitos em lógica Python, contrariando a regra de centralizar regras específicas de país em `app/data/country_rules.json`.
+- **Correção sugerida:** carregar nomes e códigos do JSON de regras, sem duplicar listas em módulos Python; preservar ordenação e fallback para códigos desconhecidos.
+- **Teste:** `test_country_specific_codes_live_only_in_country_rules_json`, marcado com xfail estrito.
