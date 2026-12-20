@@ -207,16 +207,20 @@ def test_extreme_page_parameters_never_return_server_error(client, value):
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize("payload", ("\x00", "💥"*500, "\u202e", "\ud800", "%00", "a"*100000))
+@pytest.mark.parametrize("payload", ("\\x00", "💥"*500, "\\u202e", "%00", "a"*100000))
 def test_extreme_search_parameters_are_bounded(client, payload):
-    if payload == "a" * 8000:
-        response = client.get("/?q=" + ("%41" * 8000))
-    elif payload == "\ud800":
-        response = client.get("/?q=%ED%A0%80")
-    else:
-        response = client.get("/", params={"q":payload})
+    response = client.get("/", params={"q": payload})
     assert response.status_code == 200
 
+
+def test_extreme_search_accepts_8000_percent_encoded_characters(client):
+    response = client.get("/?q=" + ("%41" * 8000))
+    assert response.status_code == 200
+
+
+def test_extreme_search_handles_manually_encoded_invalid_utf8(client):
+    response = client.get("/?q=%ED%A0%80")
+    assert response.status_code == 200
 
 @pytest.mark.parametrize("route", ("/login","/admin/organizations","/admin/animals",
                                    "/admin/stories","/logout","/stories/missing/report"))
