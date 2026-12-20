@@ -72,3 +72,14 @@ class StoryUpdate(SQLModel, table=True):
     organization_id: int = Field(foreign_key="organization.id", index=True)
     body: str = Field(min_length=1, max_length=5000)
     created_at: datetime = Field(default_factory=utcnow, index=True)
+
+
+class DonorReport(SQLModel, table=True):
+    __tablename__ = "donor_report"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    story_id: int = Field(foreign_key="story.id", index=True)
+    reason: str = Field(max_length=30, index=True)
+    note: str = Field(default="", max_length=500)
+    client_hash: str = Field(max_length=64, index=True)
+    created_at: datetime = Field(default_factory=utcnow, index=True)
