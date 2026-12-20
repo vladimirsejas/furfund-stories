@@ -296,7 +296,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         select(Story, Animal, Organization)
         .join(Animal, Animal.id == Story.animal_id)
         .join(Organization, Organization.id == Story.organization_id)
-        .where(Story.slug == slug, Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status == "approved")
+        .where(Story.slug == slug, Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status.in_({"approved", "under_review"}))
     )
     row = session.exec(statement).first()
     if not row:
