@@ -21,7 +21,7 @@ def test_demo_seed_is_idempotent_and_creates_fictional_animals(tmp_path):
         assert first >= 40
         assert second == 0
         assert len(session.exec(select(Organization)).all()) == 6
-        assert len(session.exec(select(Animal)).all()) == 49
+        assert len(session.exec(select(Animal)).all()) == 52
         organizations = session.exec(select(Organization).order_by(Organization.id)).all()
         counts = [len(session.exec(select(Animal).where(Animal.organization_id == org.id)).all()) for org in organizations]
         assert counts == [40, 0, 3, 3, 3, 3]
