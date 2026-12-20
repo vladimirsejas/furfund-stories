@@ -21,6 +21,6 @@
 {% if DEMO_MODE %}<aside class="demo-banner" role="note">{{ t("demo.notice") }}</aside>{% endif %}
 <header class="site-header"><a class="brand" href="/">{% if BRAND_LOGO %}<img src="{{ BRAND_LOGO }}" alt="{{ SITE_NAME }}">{% else %}{{ SITE_NAME }}{% endif %}</a><nav class="main-nav"><a href="/register">{{ t('nav.organizations') }}</a><a href="/login">{{ t('nav.login') }}</a></nav></header>
 <main id="main-content" class="container">{% block content %}{% endblock %}</main>
-<footer class="site-footer"><div>{{ t('footer.tagline') }} <span>{{ t('footer.origin') }} <a href="https://github.com/vladimirsejas/furfund-stories" target="_blank" rel="noopener noreferrer">FurFund Stories</a></span> · <a href="/about">{{ t('footer.about') }}</a></div>{% if current_language() != 'pt' %}<a class="translation-note" href="https://github.com/vladimirsejas/furfund-stories/issues" target="_blank" rel="noopener noreferrer">{{ t('footer.improve') }}</a>{% endif %}</footer>
+<footer class="site-footer"><div>{{ t('footer.tagline') }} · <span>{{ t('footer.origin') }} <a href="https://github.com/vladimirsejas/furfund-stories" target="_blank" rel="noopener noreferrer">FurFund Stories</a></span> · <a href="/about">{{ t('footer.about') }}</a></div>{% if current_language() != 'pt' %}<a class="translation-note" href="https://github.com/vladimirsejas/furfund-stories/issues" target="_blank" rel="noopener noreferrer">{{ t('footer.improve') }}</a>{% endif %}</footer>
 </body>
 </html>
