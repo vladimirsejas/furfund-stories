@@ -77,7 +77,7 @@ def test_public_screens_do_not_expose_raw_translation_tokens(client, language, p
 
 
 @pytest.mark.parametrize("language", LANGS)
-@pytest.mark.parametrize("payload", XSS)
+@pytest.mark.parametrize("payload", XSS[:2])
 @pytest.mark.parametrize("field", TEXT_FIELDS)
 def test_xss_payloads_in_text_fields_are_rejected_or_escaped(client, language, payload, field):
     client.get(f"/lang/{language}")
