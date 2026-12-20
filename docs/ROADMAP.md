@@ -58,7 +58,7 @@ The following are binding product principles. Their implementation is future wor
 
 - [ ] Require human approval before an entity can appear publicly.
 - [ ] Require a public proof-of-existence reference from each entity (website/page, social profile or document).
-- [ ] Display a clear warning on every help page: FurFund does not receive money; help goes directly to the entity; supporters must check the entity before helping and verify that the recipient name shown at payment matches the entity.
+- [x] Display a clear donor warning on every public story, including direct payment and recipient-name checks.
 - [x] Display the **informed** and **checked** labels, including the date of human review.
 - [ ] Provide a simple accountability record separating what was requested from what was actually completed.
 - [x] Add a visible report button with three report reasons.
