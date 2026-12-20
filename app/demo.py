@@ -1,14 +1,15 @@
 """Deterministic, explicitly fictional demonstration records."""
 from pathlib import Path
+import json
+from app.config import BASE_DIR
 from sqlmodel import Session, select
 from app.models import Organization, Animal, Story
 from app.security import hash_password
 
 COUNTRIES = [
-    ("Brasil", "BR", "Rio Claro"), ("Portugal", "PT", "Porto"),
-    ("México", "MX", "Oaxaca"), ("França", "FR", "Lyon"),
-    ("Alemanha", "DE", "Bremen"), ("Canadá", "CA", "Halifax"),
-]
+    item for item in json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
+    if item["code"] != "XX"
+][:6]
 NAMES = ["Luna", "Bento", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca"]
 SPECIES = ["Cão", "Gato"]
 HELP_TYPES = ["vaccination", "feeding", "neutering"]
@@ -33,10 +34,11 @@ def _illustration(path: Path, index: int) -> None:
 
 def seed_demo(session: Session, upload_dir: Path) -> int:
     """Seed once, only when explicitly enabled by DEMO_SEED."""
-    if session.exec(select(Organization).where(Organization.slug == "fictional-demo-br")).first():
+    if session.exec(select(Organization).where(Organization.slug == f"fictional-demo-{COUNTRIES[0]['code'].lower()}")).first():
         return 0
     created = 0
-    for org_index, (country, code, city) in enumerate(COUNTRIES):
+    for org_index, rule in enumerate(COUNTRIES):
+        country, code, city = rule["name"], rule["code"], f"Demo city {org_index + 1}"
         organization = Organization(
             slug=f"fictional-demo-{code.lower()}", name=f"Fictional {country} Animal Friends",
             legal_name=f"Fictional {country} Animal Friends Association",
