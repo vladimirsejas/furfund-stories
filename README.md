@@ -119,6 +119,7 @@ Environment variables:
 - `OPERATOR_EMAILS`: comma-separated allowlist of organization account emails for the operator area.
 - `AUTO_APPROVE`: optional automatic approval for new organizations; defaults to `false`.
 - `DEMO_MODE`: optional fictional-data banner on all HTML pages; defaults to `false`.
+- `FORWARDED_ALLOW_IPS`: trusted proxy IPs for Uvicorn proxy headers; defaults to `127.0.0.1`. If the site is reachable only through your hosting proxy, set it to `*` so Uvicorn can read the real visitor IP from `X-Forwarded-For`. **Only use `*` when direct access to the application is blocked and traffic can reach it exclusively through that trusted proxy.** Without correct proxy configuration, all visitors may appear to have the same IP, affecting report limits and distinct-reporter checks.
 
 
 ## Branding this site
