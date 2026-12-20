@@ -173,5 +173,6 @@
   "operator.reports": "Meldungen von Unterstützern",
   "operator.report_org": "Organisation",
   "operator.report_story": "Geschichte",
-  "operator.no_reports": "Es liegen keine Meldungen vor."
+  "operator.no_reports": "Es liegen keine Meldungen vor.",
+  "operator.restore": "Wiederherstellen"
 }
