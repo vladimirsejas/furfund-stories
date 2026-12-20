@@ -32,12 +32,20 @@ def make_public_story(client, email="shelter@example.org"):
 
 def test_public_story_shows_warning_and_report_form_in_five_languages(client):
     make_public_story(client)
-    for language in ("en", "pt", "es", "fr", "de"):
+    legal_name_labels = {
+        "en": "Legal name of the organization",
+        "pt": "Nome legal da entidade",
+        "es": "Nombre legal de la entidad",
+        "fr": "Dénomination légale de l’organisation",
+        "de": "Rechtlicher Name der Organisation",
+    }
+    for language, legal_name_label in legal_name_labels.items():
         response = client.get("/stories/safe-story", cookies={"lang": language})
         assert response.status_code == 200
         assert "donor_warning" not in response.text
         assert "safe-help" in response.text
         assert "report-box" in response.text
+        assert legal_name_label in response.text
         assert "REG-123" in response.text
 
 
