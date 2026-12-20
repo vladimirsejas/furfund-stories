@@ -173,5 +173,6 @@
   "operator.reports": "Denuncias de donantes",
   "operator.report_org": "Organización",
   "operator.report_story": "Historia",
-  "operator.no_reports": "No hay denuncias."
+  "operator.no_reports": "No hay denuncias.",
+  "operator.restore": "Restaurar"
 }
