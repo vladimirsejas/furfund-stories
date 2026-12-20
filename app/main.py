@@ -473,8 +473,6 @@ def operator_decision(organization_id: int, decision: str, session: SessionDep,
     elif decision in transitions:
         status, action = transitions[decision]
         organization.status = status
-        if decision == "approve":
-            organization.verification_level, organization.checked_at = "checked", utcnow()
     else:
         raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
     session.add(organization)
