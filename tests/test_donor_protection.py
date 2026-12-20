@@ -60,6 +60,7 @@ def test_distinct_name_mismatch_reports_trigger_review_and_hide_payment(client, 
         db.close()
     page = client.get("/stories/safe-story")
     assert "under review" in page.text.lower()
+    assert "Before you pay:" in page.text
     assert "Fictional transfer instructions" not in page.text
 
 
