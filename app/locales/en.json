@@ -173,5 +173,6 @@
   "operator.reports": "Donor reports",
   "operator.report_org": "Organisation",
   "operator.report_story": "Story",
-  "operator.no_reports": "There are no reports."
+  "operator.no_reports": "There are no reports.",
+  "operator.restore": "Restore"
 }
