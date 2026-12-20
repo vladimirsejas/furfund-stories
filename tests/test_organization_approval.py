@@ -86,7 +86,7 @@ def test_operator_allowlist_and_approval_visibility(client):
     db = next(app.dependency_overrides[get_session]())
     try:
         org = db.get(Organization, org_id)
-        assert org.status == "approved" and org.verification_level == "checked" and org.checked_at
+        assert org.status == "approved" and org.verification_level == "informed" and org.checked_at is None
         assert db.exec(select(AuditEvent).where(AuditEvent.organization_id == org_id)).all()
     finally:
         db.close()
