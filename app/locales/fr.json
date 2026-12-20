@@ -173,5 +173,6 @@
   "operator.reports": "Signalements des donateurs",
   "operator.report_org": "Organisation",
   "operator.report_story": "Histoire",
-  "operator.no_reports": "Aucun signalement."
+  "operator.no_reports": "Aucun signalement.",
+  "operator.restore": "Rétablir"
 }
