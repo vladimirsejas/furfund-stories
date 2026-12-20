@@ -104,7 +104,7 @@
   "story.local_help_veterinarians": "Veterinarians",
   "story.local_help_notice": "This is only a search. {site_name} does not list or recommend any location and receives no commission. Please coordinate with the organization before buying.",
   "demo.notice": "Demonstration site: every organisation and payment detail here is a fictional example. No real help can be given here.",
-  "register.legal_name": "Official legal name",
+  "register.legal_name": "Legal name of the organization",
   "register.country_rule": "Country registry",
   "register.generic_guidance": "Other country: enter the name of your official registry and its public lookup link.",
   "register.registry_name": "Official registry name",
