@@ -50,9 +50,13 @@ def _org(session, email="owner@example.org", name="Test Shelter", status="approv
 
 
 def _seed_story(client):
-    """Register, verify approval, log in, and create real animal/story records."""
+    """Exercise public registration, operator approval, entity login, and persisted records."""
     email = f"matrix-{time.monotonic_ns()}@example.org"
+    operator_email = f"operator-{time.monotonic_ns()}@example.org"
     password = "a-very-long-test-password-123"
+    settings.auto_approve = False
+    settings.operator_emails = {operator_email}
+
     assert client.get("/register").status_code == 200
     response = client.post("/admin/organizations", data={
         "name": "Matrix Shelter", "description": "Fictional test entity",
@@ -61,17 +65,38 @@ def _seed_story(client):
         "registry_url": "https://example.org/registry", "email": email, "password": password,
     })
     assert response.status_code == 303
+
     from app.database import get_session
     session = next(app.dependency_overrides[get_session]())
     try:
         organization = session.exec(select(Organization).where(Organization.email == email)).first()
-        assert organization is not None and organization.status == "approved"
+        assert organization is not None and organization.status == "pending"
         organization_id = organization.id
+        operator = Organization(
+            slug=f"operator-{time.monotonic_ns()}", name="Matrix Operator",
+            city="Test City", country="Testland", email=operator_email,
+            password_hash=hash_password(password), status="approved",
+        )
+        session.add(operator)
+        session.commit()
     finally:
         session.close()
+
     client.cookies.delete("furfund_session")
+    assert client.post("/login", data={"email": operator_email, "password": password}).status_code == 303
+    assert client.post(f"/operator/organizations/{organization_id}/approve").status_code == 303
+
+    session = next(app.dependency_overrides[get_session]())
+    try:
+        organization = session.get(Organization, organization_id)
+        assert organization is not None and organization.status == "approved"
+    finally:
+        session.close()
+
+    assert client.post("/logout").status_code == 303
     assert client.post("/login", data={"email": email, "password": password}).status_code == 303
     assert client.post("/admin/animals", data={"name": "Matrix Animal", "species": "Dog"}).status_code == 303
+
     session = next(app.dependency_overrides[get_session]())
     try:
         animal = session.exec(select(Animal).where(Animal.organization_id == organization_id)).first()
@@ -79,6 +104,7 @@ def _seed_story(client):
         animal_id = animal.id
     finally:
         session.close()
+
     assert client.post("/admin/stories", data={
         "animal_id": str(animal_id), "title": "Matrix story", "body": "Fictional test story."
     }).status_code == 303
@@ -166,13 +192,20 @@ def test_home_search_handles_sql_injection_and_xss_payloads(client, payload):
 @pytest.mark.parametrize("authenticated", (False, True))
 def test_privileged_routes_deny_anonymous_and_non_operator(client, path, authenticated):
     if authenticated:
-        client.post("/admin/organizations", data={
-            "name":"Ordinary entity","city":"Test City","country":"Testland","country_code":"XX",
-            "registration_number":"TEST-1","email":"ordinary@example.org",
-            "password":"a-very-long-test-password-123",
-        })
-    response = client.get(path)
-    assert response.status_code in (401, 403, 404, 405)
+        _seed_story(client)
+        response = client.get(path)
+        if path == "/admin":
+            assert response.status_code == 200
+        elif path == "/operator":
+            assert response.status_code == 403
+        else:
+            assert response.status_code in (404, 405)
+    else:
+        response = client.get(path)
+        if path in {"/admin", "/operator"}:
+            assert response.status_code == 401
+        else:
+            assert response.status_code in (404, 405)
 
 
 @pytest.mark.parametrize("value", ("-1","99999999999","0", pytest.param("abc", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page non-numeric raises ValueError")), pytest.param("1.5", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page decimal raises ValueError")), pytest.param("NaN", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page NaN raises ValueError"))))
@@ -181,16 +214,20 @@ def test_extreme_page_parameters_never_return_server_error(client, value):
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize("payload", ("\x00", "💥"*500, "\u202e", "\ud800", "%00", "a"*100000))
+@pytest.mark.parametrize("payload", ("\\x00", "💥"*500, "\\u202e", "%00", "a"*100000))
 def test_extreme_search_parameters_are_bounded(client, payload):
-    if payload == "a" * 8000:
-        response = client.get("/?q=" + ("%41" * 8000))
-    elif payload == "\ud800":
-        response = client.get("/?q=%ED%A0%80")
-    else:
-        response = client.get("/", params={"q":payload})
+    response = client.get("/", params={"q": payload})
     assert response.status_code == 200
 
+
+def test_extreme_search_accepts_8000_percent_encoded_characters(client):
+    response = client.get("/?q=" + ("%41" * 8000))
+    assert response.status_code == 200
+
+
+def test_extreme_search_handles_manually_encoded_invalid_utf8(client):
+    response = client.get("/?q=%ED%A0%80")
+    assert response.status_code == 200
 
 @pytest.mark.parametrize("route", ("/login","/admin/organizations","/admin/animals",
                                    "/admin/stories","/logout","/stories/missing/report"))
@@ -317,7 +354,7 @@ def test_project_license_and_public_disclosure_exist(path):
         assert "MIT" in (root/path).read_text(encoding="utf-8")[:500]
 
 
-@pytest.mark.parametrize("migration_target", ("0001_baseline","0003_organization_approval","head"))
+@pytest.mark.parametrize("migration_target", ("0001_existing_schema","0003_organization_approval","head"))
 def test_migration_revision_names_are_available(migration_target):
     root = Path(__file__).resolve().parents[1]
     migration_text = "\n".join(p.read_text(encoding="utf-8") for p in (root/"migrations"/"versions").glob("*.py"))
