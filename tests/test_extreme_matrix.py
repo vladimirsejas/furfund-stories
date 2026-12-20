@@ -192,13 +192,20 @@ def test_home_search_handles_sql_injection_and_xss_payloads(client, payload):
 @pytest.mark.parametrize("authenticated", (False, True))
 def test_privileged_routes_deny_anonymous_and_non_operator(client, path, authenticated):
     if authenticated:
-        client.post("/admin/organizations", data={
-            "name":"Ordinary entity","city":"Test City","country":"Testland","country_code":"XX",
-            "registration_number":"TEST-1","email":"ordinary@example.org",
-            "password":"a-very-long-test-password-123",
-        })
-    response = client.get(path)
-    assert response.status_code in (401, 403, 404, 405)
+        _seed_story(client)
+        response = client.get(path)
+        if path == "/admin":
+            assert response.status_code == 200
+        elif path == "/operator":
+            assert response.status_code == 403
+        else:
+            assert response.status_code in (404, 405)
+    else:
+        response = client.get(path)
+        if path in {"/admin", "/operator"}:
+            assert response.status_code == 401
+        else:
+            assert response.status_code in (404, 405)
 
 
 @pytest.mark.parametrize("value", ("-1","99999999999","0", pytest.param("abc", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page non-numeric raises ValueError")), pytest.param("1.5", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page decimal raises ValueError")), pytest.param("NaN", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page NaN raises ValueError"))))
@@ -347,7 +354,7 @@ def test_project_license_and_public_disclosure_exist(path):
         assert "MIT" in (root/path).read_text(encoding="utf-8")[:500]
 
 
-@pytest.mark.parametrize("migration_target", ("0001_baseline","0003_organization_approval","head"))
+@pytest.mark.parametrize("migration_target", ("0001_existing_schema","0003_organization_approval","head"))
 def test_migration_revision_names_are_available(migration_target):
     root = Path(__file__).resolve().parents[1]
     migration_text = "\n".join(p.read_text(encoding="utf-8") for p in (root/"migrations"/"versions").glob("*.py"))
