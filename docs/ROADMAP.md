@@ -59,10 +59,10 @@ The following are binding product principles. Their implementation is future wor
 - [ ] Require human approval before an entity can appear publicly.
 - [ ] Require a public proof-of-existence reference from each entity (website/page, social profile or document).
 - [ ] Display a clear warning on every help page: FurFund does not receive money; help goes directly to the entity; supporters must check the entity before helping and verify that the recipient name shown at payment matches the entity.
-- [ ] Display verification levels for each entity: **approved**, **public proof checked**, and **no recent update**.
+- [x] Display the **informed** and **checked** labels, including the date of human review.
 - [ ] Provide a simple accountability record separating what was requested from what was actually completed.
-- [ ] Add a visible report button.
-- [ ] Allow a reported entity to be suspended while the report is reviewed.
+- [x] Add a visible report button with three report reasons.
+- [x] Automatically place an entity under review after the configured number of distinct name-mismatch reports in 30 days; the operator can restore or suspend it.
 - [ ] Maintain a public record of entities removed from the platform.
 
 ### Animal waiting time and AI limitations
@@ -78,3 +78,12 @@ The following are binding product principles. Their implementation is future wor
 - [ ] Hosting at shelters and centers as a help type.
 - [ ] Audit history.
 - [ ] Rate limiting and further production hardening.
+
+
+### Implemented donor safeguards
+
+- Public donor warning and legal registration details on each published story.
+- Human-review label can be marked or cleared by the operator; the checked date is stored.
+- Append-only donor reports are visible in the operator area. Reporter identity is stored only as a keyed hash of network address and browser identifier, never as a raw IP address.
+- The default automatic-review threshold is three distinct reporter hashes in 30 days (minimum two); payment details are hidden while the organisation is under review.
+- Optional complaint links are read only from country data and remain empty unless an official destination has been confirmed.
