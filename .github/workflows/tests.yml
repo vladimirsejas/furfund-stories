@@ -19,6 +19,7 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,7 +35,7 @@ jobs:
           SECRET_KEY: test-secret-key-with-sufficient-length
           BOOTSTRAP_EMAIL: ""
           BOOTSTRAP_PASSWORD: ""
-        run: python -m pytest -q
+        run: python -m pytest --timeout=60 -v
 
   docker-smoke:
     runs-on: ubuntu-latest
