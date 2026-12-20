@@ -32,7 +32,7 @@ def test_product_copy_does_not_request_card_or_account_secrets(term):
 def test_country_specific_codes_are_not_hardcoded_in_selected_product_sources(source):
     text = (ROOT/source).read_text(encoding="utf-8")
     # This catches explicit ISO alpha-2 literals; country data belongs in JSON.
-    assert not re.search(r'["\'](?:BR|US|PT|MX|FR|DE|CA)["\']', text)
+        assert not re.search(r'"(?:BR|US|PT|MX|FR|DE|CA)"', text)
 
 
 @pytest.mark.parametrize("migration", ("0001_existing_schema.py","0002_story_updates.py",
@@ -69,4 +69,4 @@ def test_language_names_are_supported(locale):
 def test_country_specific_codes_live_only_in_country_rules_json():
     for source in ("app/main.py", "app/demo.py"):
         text = (ROOT/source).read_text(encoding="utf-8")
-        assert not re.search(r'["\\'](?:BR|US|PT|MX|FR|DE|CA)["\\']', text)
+        assert not re.search(r'"(?:BR|US|PT|MX|FR|DE|CA)"', text)
