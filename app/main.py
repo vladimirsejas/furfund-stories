@@ -25,7 +25,7 @@ from app.database import engine, get_session, init_db
 from app.i18n import (
     LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
 )
-from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, utcnow
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, utcnow
 from app.security import (
     hash_password, verify_password, make_session_token, read_session_token,
     login_is_blocked, record_login_failure, clear_login_failures,
@@ -322,6 +322,21 @@ def public_story(slug: str, request: Request, session: SessionDep):
     if not row:
         raise HTTPException(status_code=404, detail=t("err.story_not_found"))
     story, animal, organization = row
+    from datetime import timedelta
+    sponsorships = session.exec(select(Sponsorship).where(Sponsorship.animal_id == animal.id, Sponsorship.organization_id == organization.id, Sponsorship.withdrawn_at.is_(None)).order_by(Sponsorship.created_at.desc())).all()
+    for item in sponsorships:
+        created_at = item.created_at if item.created_at.tzinfo else item.created_at.replace(tzinfo=timezone.utc)
+        if item.status == "declared" and created_at <= utcnow() - timedelta(days=30):
+            item.status = "no_response"
+            session.add(item)
+    if sponsorships:
+        session.commit()
+    public_feedback = []
+    for item in sponsorships:
+        rating = session.exec(select(SponsorshipRating).where(SponsorshipRating.sponsorship_id == item.id, SponsorshipRating.is_public.is_(True), SponsorshipRating.withdrawn_at.is_(None))).first()
+        if rating and item.status == "confirmed":
+            reply = session.exec(select(SponsorshipReply).where(SponsorshipReply.rating_id == rating.id)).first()
+            public_feedback.append({"sponsorship": item, "rating": rating, "reply": reply})
     updates = session.exec(
         select(StoryUpdate)
         .where(StoryUpdate.story_id == story.id, StoryUpdate.organization_id == organization.id)
@@ -334,7 +349,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         complaint_url = ""
     return render_template(request, "story.html", {
         "story": story, "animal": animal, "organization": organization,
-        "updates": updates, "canonical_url": str(request.url),
+        "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "canonical_url": str(request.url),
         "local_help_links": _local_help_links(organization),
         "country_rule": country_rule, "complaint_url": complaint_url,
         "report_submitted": request.query_params.get("reported") == "1",
@@ -379,7 +394,13 @@ def logout():
 def admin_page(request: Request, session: SessionDep, organization: Annotated[Organization, Depends(current_organization)]):
     animals = session.exec(select(Animal).where(Animal.organization_id == organization.id)).all()
     stories = session.exec(select(Story).where(Story.organization_id == organization.id)).all()
-    return render_template(request, "dashboard.html", {"organization": organization, "animals": animals, "stories": stories})
+    sponsorships = session.exec(select(Sponsorship).where(Sponsorship.organization_id == organization.id, Sponsorship.withdrawn_at.is_(None))).all()
+    sponsorship_items = []
+    for item in sponsorships:
+        rating = session.exec(select(SponsorshipRating).where(SponsorshipRating.sponsorship_id == item.id, SponsorshipRating.withdrawn_at.is_(None))).first()
+        reply = session.exec(select(SponsorshipReply).where(SponsorshipReply.rating_id == rating.id)).first() if rating else None
+        sponsorship_items.append({"sponsorship": item, "rating": rating, "reply": reply})
+    return render_template(request, "dashboard.html", {"organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
 
 
 @app.post("/admin/organizations", dependencies=[Depends(validate_csrf)])
@@ -499,6 +520,177 @@ def operator_decision(organization_id: int, decision: str, session: SessionDep,
     record_audit(session, organization, action, operator.email, f"Status changed to {status}")
     session.commit()
     return RedirectResponse("/operator", status_code=303)
+
+
+@app.post("/stories/{slug}/sponsorships", dependencies=[Depends(validate_csrf)])
+def create_sponsorship(
+    slug: str, request: Request, session: SessionDep,
+    public_name: Annotated[str, Form()],
+    help_type: Annotated[str, Form()],
+):
+    row = session.exec(
+        select(Story, Animal, Organization)
+        .join(Animal, Animal.id == Story.animal_id)
+        .join(Organization, Organization.id == Story.organization_id)
+        .where(Story.slug == slug, Story.published.is_(True),
+               Organization.status == "approved", Animal.organization_id == Story.organization_id)
+    ).first()
+    if not row:
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
+    story, animal, organization = row
+    public_name = validate_text(public_name, t("sponsorship.public_name"), 40, minimum=2)
+    allowed_help = {"supplies", "care", "transport", "volunteer", "other"}
+    if help_type not in allowed_help:
+        raise HTTPException(status_code=400, detail=t("sponsorship.invalid_help"))
+    ip = request.client.host if request.client else "unknown"
+    ip_hash = hmac.new(settings.secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
+    from datetime import timedelta
+    since = utcnow() - timedelta(days=1)
+    # Only the keyed hash is retained; raw IP addresses are never stored.
+    recent = session.exec(select(Sponsorship).where(
+        Sponsorship.requester_hash == ip_hash, Sponsorship.created_at >= since,
+    )).all()
+    if len(recent) >= 5:
+        raise HTTPException(status_code=429, detail=t("sponsorship.rate_limited"))
+    token = secrets.token_urlsafe(32)
+    sponsorship = Sponsorship(
+        organization_id=organization.id, animal_id=animal.id, help_type=help_type,
+        public_name=public_name, token_hash=hashlib.sha256(token.encode()).hexdigest(), requester_hash=ip_hash,
+        status="declared",
+    )
+    session.add(sponsorship)
+    session.commit()
+    session.refresh(sponsorship)
+    return templates.TemplateResponse(request, "sponsorship_created.html", {
+        "sponsorship": sponsorship, "animal": animal,
+        "management_url": str(request.url_for("manage_sponsorship", token=token)),
+    })
+
+
+@app.get("/sponsorships/manage/{token}", response_class=HTMLResponse, name="manage_sponsorship")
+def manage_sponsorship(token: str, request: Request, session: SessionDep):
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    sponsorship = session.exec(select(Sponsorship).where(Sponsorship.token_hash == token_hash)).first()
+    if not sponsorship or sponsorship.withdrawn_at:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    from datetime import timedelta
+    created_at = sponsorship.created_at if sponsorship.created_at.tzinfo else sponsorship.created_at.replace(tzinfo=timezone.utc)
+    if sponsorship.status == "declared" and created_at <= utcnow() - timedelta(days=30):
+        sponsorship.status = "no_response"
+        session.add(sponsorship)
+        session.commit()
+    rating = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.sponsorship_id == sponsorship.id,
+    )).first()
+    reply = session.exec(select(SponsorshipReply).where(
+        SponsorshipReply.rating_id == rating.id,
+    )).first() if rating else None
+    return render_template(request, "sponsorship_manage.html", {
+        "sponsorship": sponsorship, "rating": rating, "reply": reply, "token": token,
+    })
+
+
+@app.post("/sponsorships/manage/{token}/rating", dependencies=[Depends(validate_csrf)])
+def rate_sponsorship(
+    token: str, session: SessionDep,
+    stars: Annotated[int, Form()], comment: Annotated[str, Form()] = "",
+    is_public: Annotated[bool, Form()] = False,
+):
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    sponsorship = session.exec(select(Sponsorship).where(Sponsorship.token_hash == token_hash)).first()
+    if not sponsorship or sponsorship.withdrawn_at:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    if sponsorship.status != "confirmed":
+        raise HTTPException(status_code=403, detail=t("sponsorship.rating_requires_confirmation"))
+    if not 1 <= stars <= 5:
+        raise HTTPException(status_code=400, detail=t("sponsorship.invalid_rating"))
+    comment = (comment or "").strip()
+    if len(comment) > 1000:
+        raise HTTPException(status_code=400, detail=t("sponsorship.comment_too_long"))
+    existing = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.sponsorship_id == sponsorship.id,
+    )).first()
+    if existing:
+        raise HTTPException(status_code=409, detail=t("sponsorship.rating_exists"))
+    session.add(SponsorshipRating(
+        sponsorship_id=sponsorship.id, stars=stars, comment=comment, is_public=is_public,
+    ))
+    session.commit()
+    return RedirectResponse(f"/sponsorships/manage/{token}", status_code=303)
+
+
+@app.post("/sponsorships/manage/{token}/withdraw", dependencies=[Depends(validate_csrf)])
+def withdraw_sponsorship(token: str, session: SessionDep):
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    sponsorship = session.exec(select(Sponsorship).where(Sponsorship.token_hash == token_hash)).first()
+    if not sponsorship or sponsorship.withdrawn_at:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    sponsorship.status = "withdrawn"
+    sponsorship.withdrawn_at = utcnow()
+    sponsorship.public_name = "Withdrawn"
+    sponsorship.token_hash = hashlib.sha256(secrets.token_urlsafe(32).encode()).hexdigest()
+    rating = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.sponsorship_id == sponsorship.id,
+    )).first()
+    if rating:
+        rating.is_public = False
+        rating.comment = ""
+        rating.withdrawn_at = utcnow()
+        session.add(rating)
+    session.add(sponsorship)
+    session.commit()
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/admin/sponsorships/{sponsorship_id}/{decision}", dependencies=[Depends(validate_csrf)])
+def update_sponsorship_status(
+    sponsorship_id: int, decision: str, session: SessionDep,
+    organization: ActiveOrganization,
+):
+    sponsorship = session.exec(select(Sponsorship).where(
+        Sponsorship.id == sponsorship_id,
+        Sponsorship.organization_id == organization.id,
+    )).first()
+    if not sponsorship or sponsorship.withdrawn_at:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    if decision not in {"confirm", "not_received"} or sponsorship.status != "declared":
+        raise HTTPException(status_code=400, detail=t("sponsorship.invalid_status"))
+    sponsorship.status = "confirmed" if decision == "confirm" else "not_received"
+    if decision == "confirm":
+        sponsorship.confirmed_at = utcnow()
+    session.add(sponsorship)
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/sponsorships/{sponsorship_id}/reply", dependencies=[Depends(validate_csrf)])
+def reply_to_sponsorship_rating(
+    sponsorship_id: int, session: SessionDep,
+    organization: ActiveOrganization, body: Annotated[str, Form()],
+):
+    sponsorship = session.exec(select(Sponsorship).where(
+        Sponsorship.id == sponsorship_id, Sponsorship.organization_id == organization.id,
+        Sponsorship.status == "confirmed", Sponsorship.withdrawn_at.is_(None),
+    )).first()
+    if not sponsorship:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    rating = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.sponsorship_id == sponsorship.id,
+        SponsorshipRating.withdrawn_at.is_(None), SponsorshipRating.is_public.is_(True),
+    )).first()
+    if not rating:
+        raise HTTPException(status_code=404, detail=t("sponsorship.rating_not_found"))
+    existing = session.exec(select(SponsorshipReply).where(
+        SponsorshipReply.rating_id == rating.id,
+    )).first()
+    if existing:
+        raise HTTPException(status_code=409, detail=t("sponsorship.reply_exists"))
+    body = validate_text(body, t("sponsorship.reply"), 1000)
+    session.add(SponsorshipReply(
+        rating_id=rating.id, organization_id=organization.id, body=body,
+    ))
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
 
 
 @app.post("/stories/{slug}/report", dependencies=[Depends(validate_csrf)])
