@@ -254,7 +254,7 @@ def test_operator_never_links_legacy_unsafe_registry_urls(client):
 def test_every_country_registry_url_is_https_or_empty():
     path = Path(__file__).resolve().parents[1] / "app" / "data" / "country_rules.json"
     rules = json.loads(path.read_text(encoding="utf-8"))
-    assert {rule["code"] for rule in rules} == {"BR", "US", "XX"}
+    assert {"BR", "US", "PT", "MX", "FR", "DE", "CA", "XX"} <= {rule["code"] for rule in rules}
     for rule in rules:
         if rule["registry_url"]:
             assert rule["registry_url"].lower().startswith("https://")
