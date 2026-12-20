@@ -21,7 +21,7 @@ Verified against the code and the automated tests in this repository:
 
 ## What does not exist yet
 
-- Sponsorship (including simulated sponsorship with several sponsors per animal), the report button, public removal record, accountability reports and verification badges beyond the stored level.
+- Sponsorship (including simulated sponsorship with several sponsors per animal), public removal record and accountability reports.
 - Any AI/ML model and any risk estimate on the site. No model code is in this repository.
 - Real payments (by design the platform will only ever show the organization's own help method), translation of organizations' own content, hosting at shelters.
 - A public deployment: it needs a host, domain, HTTPS and secrets that are not configured here.
@@ -124,3 +124,10 @@ Environment variables:
 ## Branding this site
 
 Set `SITE_NAME` (default `FurFund Stories`, trimmed and limited to 60 characters), optional `SITE_TAGLINE` (up to 120 characters), and `THEME` (`default`, `ocean`, `plum`, `petroleum`, or `indigo`). Optional `logo.svg` or `logo.png` and `favicon.ico` or `favicon.png` files belong in `app/static/brand/`. The software project's origin remains visible in the footer. Please preserve this attribution in deployments and derivatives.
+
+
+## Donor protection
+
+Every public story displays a donor warning, the organisation's legal name and registration number, and one of two human-review labels: **informed** (details supplied by the organisation) or **checked** (a person checked the public registry on the displayed date). A checked label records a human review; it is not a guarantee.
+
+Supporters can report a name mismatch, suspicious activity or another concern. Reports are visible only to the installation operator. No email or authority notification is sent; the platform cannot recover money or reverse a payment. Distinct name-mismatch reports can temporarily hide payment details while an organisation is under review. Reporter identity is stored only as a keyed hash; raw IP addresses are not stored.
