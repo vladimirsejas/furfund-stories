@@ -104,7 +104,7 @@
   "story.local_help_veterinarians": "Vétérinaires",
   "story.local_help_notice": "Il s’agit uniquement d’une recherche. {site_name} ne référence ni ne recommande aucun lieu et ne reçoit aucune commission. Contactez l’association avant tout achat.",
   "demo.notice": "Site de démonstration : toutes les organisations et les informations de paiement présentées ici sont des exemples fictifs. Aucune aide réelle ne peut être apportée ici.",
-  "register.legal_name": "Dénomination légale officielle",
+  "register.legal_name": "Dénomination légale de l’organisation",
   "register.country_rule": "Registre du pays",
   "register.generic_guidance": "Autre pays : indiquez le nom du registre officiel et le lien public permettant de le consulter.",
   "register.registry_name": "Nom du registre officiel",
