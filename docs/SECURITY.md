@@ -33,6 +33,7 @@ Last reviewed: 2026-12-19, on the finalization branch. Every control below is co
 6. **Approval is not certification.** "Approved" means an operator accepted the organization; the platform does not independently verify legal existence or bank details. The platform never handles money.
 7. **No account recovery and no e-mail verification.**
 8. **SQLite** is single-writer. It is appropriate for a small hosted site; back up the `furfund_data` volume.
+9. **Report review can be forced by many IP addresses.** A person or group controlling enough distinct IPs can still reach the name-mismatch threshold and force an organization into review. This effect is reversible: the operator can restore the organization with one click after checking the reports.
 
 ## Checklist for a deployment
 
