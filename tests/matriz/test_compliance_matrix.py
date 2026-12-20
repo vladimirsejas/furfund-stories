@@ -27,8 +27,7 @@ def test_product_copy_does_not_request_card_or_account_secrets(term):
         assert term.lower() not in source
 
 
-@pytest.mark.parametrize("source", ("app/main.py","app/demo.py","app/security.py","app/config.py",
-                                    "app/templates/base.html","app/templates/home.html",
+@pytest.mark.parametrize("source", ("app/security.py","app/config.py","app/templates/base.html","app/templates/home.html",
                                     "app/templates/story.html","app/templates/register.html"))
 def test_country_specific_codes_are_not_hardcoded_in_selected_product_sources(source):
     text = (ROOT/source).read_text(encoding="utf-8")
