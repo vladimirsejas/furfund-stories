@@ -64,3 +64,9 @@ def test_entity_model_exposes_expected_profile_fields(field):
 def test_language_names_are_supported(locale):
     source = (ROOT/"app"/"i18n.py").read_text(encoding="utf-8")
     assert f'"{locale}"' in source
+
+@pytest.mark.xfail(strict=True, reason="FALHA-003: códigos e nomes de países estão hardcoded em módulos Python")
+def test_country_specific_codes_live_only_in_country_rules_json():
+    for source in ("app/main.py", "app/demo.py"):
+        text = (ROOT/source).read_text(encoding="utf-8")
+        assert not re.search(r'["\\'](?:BR|US|PT|MX|FR|DE|CA)["\\']', text)
