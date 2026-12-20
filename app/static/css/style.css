@@ -37,3 +37,12 @@
 .touch-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0;color:var(--identity)!important;text-decoration:none}
 .site-header .brand.touch-link{color:var(--identity)!important}
 .site-footer a.touch-link{color:var(--identity)!important}
+
+
+.story-filters{display:flex;flex-wrap:wrap;align-items:end;gap:1rem;margin:1.5rem 0;padding:1rem;border:1px solid var(--line,#ddd);border-radius:1rem;min-width:0}
+.story-filters label{display:grid;gap:.35rem;flex:1 1 12rem;min-width:0}
+.story-filters input,.story-filters select{box-sizing:border-box;width:100%;max-width:100%;min-height:44px}
+.story-filters button{min-height:44px}
+.pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1rem;margin:2rem 0}
+.pagination .button{min-height:44px}
+@media(max-width:390px){.story-filters{display:grid;grid-template-columns:minmax(0,1fr)}.story-filters>*{min-width:0;max-width:100%}.pagination{gap:.5rem}}
