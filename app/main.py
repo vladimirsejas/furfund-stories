@@ -273,6 +273,8 @@ def home(request: Request, session: SessionDep):
     )
     if country:
         statement = statement.where(Organization.country == country)
+    if help_type in {"vaccination", "feeding", "neutering"}:
+        statement = statement.where(Story.body.ilike("%Help category: " + help_type + ".%"))
     if search:
         pattern = "%" + search.replace("%", "\\%").replace("_", "\\_") + "%"
         statement = statement.where(Animal.name.ilike(pattern))
