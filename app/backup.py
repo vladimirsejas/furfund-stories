@@ -4,15 +4,16 @@ import os
 import sqlite3
 import tempfile
 import zipfile
+from sqlalchemy.engine import make_url
 from pathlib import Path
 from app.config import BASE_DIR, settings
 
 
 def _database_path() -> Path:
-    url = settings.database_url
-    if not url.startswith("sqlite:///") or url.startswith("sqlite:////"):
+    url = make_url(settings.database_url)
+    if url.get_backend_name() != "sqlite" or not url.database:
         raise ValueError("Backup currently supports a local SQLite database only.")
-    return Path(url.removeprefix("sqlite:///")).resolve()
+    return Path(url.database).resolve()
 
 
 def export_backup(destination: str | Path) -> Path:
