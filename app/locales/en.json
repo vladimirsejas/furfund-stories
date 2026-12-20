@@ -174,5 +174,16 @@
   "operator.report_org": "Organisation",
   "operator.report_story": "Story",
   "operator.no_reports": "There are no reports.",
-  "operator.restore": "Restore"
+  "operator.restore": "Restore",
+  "home.filters": "Filters",
+  "home.search": "Search by animal name",
+  "home.country": "Country",
+  "home.all_countries": "All countries",
+  "home.filter": "Filter",
+  "home.page": "Page",
+  "home.previous": "Previous",
+  "home.next": "Next",
+  "home.pagination": "Pagination",
+  "species.dog": "Dog",
+  "species.cat": "Cat"
 }

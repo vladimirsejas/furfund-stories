@@ -72,6 +72,15 @@ The following are binding product principles. Their implementation is future wor
 - [ ] Disclose that the model learns from Malaysian data and must not be treated as ground truth for animals in other countries.
 - [ ] Preserve the entity's freedom to highlight whichever animal it considers a priority.
 
+### Home-page help filter
+
+- [ ] Rebuild the home-page help-type filter only after the real animal-need data model exists (the animal sponsorship batch). Do not infer needs from story text.
+
+### Optional infrastructure in the future
+
+- [ ] Optional external database for deployments that outgrow the single-instance SQLite setup.
+- [ ] Optional external photo/object storage for deployments that need durable shared media storage.
+
 ### Other future work
 
 - [ ] Preserve the entity-authored original story and clearly label entity-written versions and automatic translations in English, Portuguese, Spanish, French and German.

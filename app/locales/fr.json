@@ -174,5 +174,16 @@
   "operator.report_org": "Organisation",
   "operator.report_story": "Histoire",
   "operator.no_reports": "Aucun signalement.",
-  "operator.restore": "Rétablir"
+  "operator.restore": "Rétablir",
+  "home.filters": "Filtres",
+  "home.search": "Rechercher par nom de l’animal",
+  "home.country": "Pays",
+  "home.all_countries": "Tous les pays",
+  "home.filter": "Filtrer",
+  "home.page": "Page",
+  "home.previous": "Précédent",
+  "home.next": "Suivant",
+  "home.pagination": "Pagination",
+  "species.dog": "Chien",
+  "species.cat": "Chat"
 }

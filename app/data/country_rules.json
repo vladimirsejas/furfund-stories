@@ -22,6 +22,61 @@
     "complaint_url": ""
   },
   {
+    "code": "PT",
+    "name": "Portugal",
+    "registry_label": "",
+    "example": "",
+    "registry_url": "",
+    "bank_name_note": "",
+    "verified_on": "2026-12-20",
+    "complaint_label": "",
+    "complaint_url": ""
+  },
+  {
+    "code": "MX",
+    "name": "México",
+    "registry_label": "",
+    "example": "",
+    "registry_url": "",
+    "bank_name_note": "",
+    "verified_on": "2026-12-20",
+    "complaint_label": "",
+    "complaint_url": ""
+  },
+  {
+    "code": "FR",
+    "name": "France",
+    "registry_label": "",
+    "example": "",
+    "registry_url": "",
+    "bank_name_note": "",
+    "verified_on": "2026-12-20",
+    "complaint_label": "",
+    "complaint_url": ""
+  },
+  {
+    "code": "DE",
+    "name": "Germany",
+    "registry_label": "",
+    "example": "",
+    "registry_url": "",
+    "bank_name_note": "",
+    "verified_on": "2026-12-20",
+    "complaint_label": "",
+    "complaint_url": ""
+  },
+  {
+    "code": "CA",
+    "name": "Canada",
+    "registry_label": "",
+    "example": "",
+    "registry_url": "",
+    "bank_name_note": "",
+    "verified_on": "2026-12-20",
+    "complaint_label": "",
+    "complaint_url": ""
+  },
+  {
     "code": "XX",
     "name": "Other country",
     "registry_label": "",

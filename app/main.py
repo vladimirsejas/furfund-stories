@@ -41,6 +41,10 @@ async def lifespan(_: FastAPI):
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
     init_db()
+    if settings.demo_mode and settings.demo_seed:
+        from app.demo import seed_demo
+        with Session(engine) as session:
+            seed_demo(session, settings.upload_dir)
     if settings.bootstrap_email and settings.bootstrap_password:
         with Session(engine) as session:
             existing = session.exec(select(Organization).where(Organization.email == settings.bootstrap_email)).first()
@@ -256,16 +260,32 @@ def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> 
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: SessionDep):
+    page = max(1, min(int(request.query_params.get("page", "1") or 1), 100000))
+    country = request.query_params.get("country", "").strip()[:120]
+    search = request.query_params.get("q", "").strip()[:100]
     statement = (
         select(Story, Animal, Organization)
         .join(Animal, Animal.id == Story.animal_id)
         .join(Organization, Organization.id == Story.organization_id)
-        .where(Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status.in_({"approved", "under_review"}))
-        .order_by(Story.published_at.desc())
+        .where(Story.published.is_(True), Animal.organization_id == Story.organization_id,
+               Organization.status.in_({"approved", "under_review"}))
     )
-    rows = session.exec(statement).all()
+    if country:
+        statement = statement.where(Organization.country == country)
+    if search:
+        pattern = "%" + search.replace("%", "\\%").replace("_", "\\_") + "%"
+        statement = statement.where(Animal.name.ilike(pattern))
+    statement = statement.order_by(Story.published_at.desc(), Story.id.desc())
+    rows = session.exec(statement.offset((page - 1) * 12).limit(13)).all()
+    has_next = len(rows) > 12
+    rows = rows[:12]
     items = [{"story": story, "animal": animal, "organization": organization} for story, animal, organization in rows]
-    return render_template(request, "home.html", {"items": items})
+    country_names = {"BR": "Brazil", "US": "United States", "PT": "Portugal", "MX": "Mexico", "FR": "France", "DE": "Germany", "CA": "Canada"}
+    countries = sorted({country_names.get(code, country) for code, country in session.exec(select(Organization.country_code, Organization.country).where(Organization.status.in_({"approved", "under_review"})).distinct()).all()})
+    return render_template(request, "home.html", {
+        "items": items, "page": page, "has_next": has_next, "country": country,
+        "search": search, "countries": countries,
+    })
 
 
 @app.get("/lang/{code}")

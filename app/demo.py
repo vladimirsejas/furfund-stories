@@ -1,0 +1,79 @@
+"""Deterministic, explicitly fictional demonstration records."""
+from pathlib import Path
+import json
+from app.config import BASE_DIR
+from sqlmodel import Session, select
+from app.models import Organization, Animal, Story
+from app.security import hash_password
+
+COUNTRIES = [
+    item for item in json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
+    if item["code"] != "XX"
+][:6]
+NAMES = ["Luna", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca", "Max"]
+SPECIES = ["dog", "cat"]
+COUNTRY_NAMES_EN = {"BR": "Brazil", "US": "United States", "PT": "Portugal", "MX": "Mexico", "FR": "France", "DE": "Germany", "CA": "Canada"}
+
+
+def _illustration(path: Path, index: int) -> None:
+    """Create a tiny local SVG illustration; no external image or dataset."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    colors = ["#d9a66f", "#8db7a5", "#b49acb", "#d58d8d"]
+    color = colors[index % len(colors)]
+    path.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">'
+        f'<rect width="320" height="240" rx="20" fill="#f1eee6"/>'
+        f'<circle cx="160" cy="115" r="66" fill="{color}"/>'
+        f'<circle cx="137" cy="105" r="7" fill="#292929"/>'
+        f'<circle cx="183" cy="105" r="7" fill="#292929"/>'
+        f'<path d="M145 137 Q160 150 175 137" fill="none" stroke="#292929" stroke-width="5" stroke-linecap="round"/>'
+        f'<text x="160" y="215" text-anchor="middle" font-size="13" fill="#333">Fictional demo illustration</text>'
+        f'</svg>', encoding="utf-8"
+    )
+
+
+def seed_demo(session: Session, upload_dir: Path) -> int:
+    """Seed once, only when explicitly enabled by DEMO_SEED."""
+    if session.exec(select(Organization).where(Organization.slug == f"fictional-demo-{COUNTRIES[0]['code'].lower()}")).first():
+        return 0
+    created = 0
+    for org_index, rule in enumerate(COUNTRIES):
+        code, city = rule["code"], f"Demo city {org_index + 1}"
+        country = COUNTRY_NAMES_EN.get(code, rule["name"])
+        organization = Organization(
+            slug=f"fictional-demo-{code.lower()}", name=f"Fictional {country} Animal Friends",
+            legal_name=f"Fictional {country} Animal Friends Association",
+            description=f"Fictional demonstration organization in {city}. Not a real entity.",
+            city=city, country=country, country_code=code,
+            email=f"demo-{code.lower()}@example.invalid",
+            password_hash=hash_password("fictional-demo-account-disabled"),
+            status="under_review" if org_index == 2 else "approved",
+            verification_level="checked" if org_index % 2 else "informed",
+        )
+        session.add(organization)
+        session.flush()
+        count = 40 if org_index == 0 else (0 if org_index == 1 else 3)
+        for i in range(count):
+            name = NAMES[(i + org_index) % len(NAMES)]
+            animal = Animal(
+                organization_id=organization.id, slug=f"fictional-{code.lower()}-{i+1}",
+                name=f"{name} {i+1}" if count > 8 else name,
+                species=SPECIES[i % 2],
+            )
+            image_name = f"fictional-{code.lower()}-{i+1}.svg"
+            _illustration(upload_dir / image_name, i + org_index)
+            animal.photo_path = f"/uploads/{image_name}"
+            session.add(animal)
+            session.flush()
+            story = Story(
+                organization_id=organization.id, animal_id=animal.id,
+                slug=f"fictional-story-{code.lower()}-{i+1}",
+                title=f"Fictional story: {animal.name} needs a little care",
+                body=(f"This is a fictional demonstration story about {animal.name}. "
+                      f"The organization is fictional and this text is sample content only."),
+                published=True,
+            )
+            session.add(story)
+            created += 1
+    session.commit()
+    return created
