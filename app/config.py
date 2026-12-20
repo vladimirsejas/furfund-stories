@@ -43,6 +43,7 @@ class Settings:
         }
         self.auto_approve = os.getenv("AUTO_APPROVE", "false").strip().lower() == "true"
         self.demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
+        self.demo_seed = os.getenv("DEMO_SEED", "false").strip().lower() == "true"
         try:
             self.report_threshold = max(2, int(os.getenv("REPORT_THRESHOLD", "3")))
         except ValueError:
