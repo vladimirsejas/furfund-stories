@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: furfund-stories-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_SEED
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: AUTO_APPROVE
+        value: "false"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: BOOTSTRAP_EMAIL
+        sync: false
+      - key: BOOTSTRAP_PASSWORD
+        sync: false
+      - key: OPERATOR_EMAILS
+        sync: false
