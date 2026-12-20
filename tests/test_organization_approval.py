@@ -90,6 +90,20 @@ def test_operator_allowlist_and_approval_visibility(client):
         assert db.exec(select(AuditEvent).where(AuditEvent.organization_id == org_id)).all()
     finally:
         db.close()
+    client.post(f"/operator/organizations/{org_id}/check", data={"csrf_token": "test"}, cookies={"furfund_session": operator_token})
+    db = next(app.dependency_overrides[get_session]())
+    try:
+        org = db.get(Organization, org_id)
+        assert org.verification_level == "checked" and org.checked_at is not None
+    finally:
+        db.close()
+    client.post(f"/operator/organizations/{org_id}/uncheck", data={"csrf_token": "test"}, cookies={"furfund_session": operator_token})
+    db = next(app.dependency_overrides[get_session]())
+    try:
+        org = db.get(Organization, org_id)
+        assert org.verification_level == "informed" and org.checked_at is None
+    finally:
+        db.close()
     settings.operator_emails = set()
     settings.auto_approve = True
 
