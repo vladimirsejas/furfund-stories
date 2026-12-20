@@ -174,5 +174,19 @@
   "operator.report_org": "Entidade",
   "operator.report_story": "História",
   "operator.no_reports": "Não há denúncias.",
-  "operator.restore": "Restaurar"
+  "operator.restore": "Restaurar",
+  "home.filters": "Filtros",
+  "home.search": "Buscar pelo nome do animal",
+  "home.country": "País",
+  "home.all_countries": "Todos os países",
+  "home.help_type": "Tipo de ajuda",
+  "home.all_help": "Todos os tipos de ajuda",
+  "home.filter": "Filtrar",
+  "home.page": "Página",
+  "home.previous": "Anterior",
+  "home.next": "Próxima",
+  "home.pagination": "Paginação",
+  "home.help.vaccination": "Vacina",
+  "home.help.feeding": "Ração",
+  "home.help.neutering": "Castração"
 }
