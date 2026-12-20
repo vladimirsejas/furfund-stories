@@ -19,6 +19,10 @@ Verified against the code and the automated tests in this repository:
 - **Security controls:** see [docs/SECURITY.md](docs/SECURITY.md).
 - **Operations:** Alembic migrations (SQLite), Dockerfile (non-root, health check), `compose.yaml`, GitHub Actions (tests, static checks, dependency audit, migrations, Docker build).
 
+## Uso real
+
+> **AVISO: hospedagem gratuita é somente para demonstração. Nunca armazene dados reais de entidades, pessoas, animais ou pagamentos em uma hospedagem gratuita.** Ambientes gratuitos podem não oferecer disco persistente, backups confiáveis ou garantias adequadas de disponibilidade e privacidade. O site nunca recebe, guarda ou processa dinheiro.
+
 ## What does not exist yet
 
 - Sponsorship (including simulated sponsorship with several sponsors per animal), public removal record and accountability reports.
@@ -49,7 +53,7 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`. Set `OPERATOR_EMAILS` to a comma-separated list of organization account email addresses allowed to access `/operator`. `AUTO_APPROVE` defaults to `false`; set it to `true` only when new organizations should be approved automatically with the `informed` verification level. `DEMO_MODE` defaults to `false`; set it to `true` to display a fictional-data notice on every HTML page.
+Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`. Set `OPERATOR_EMAILS` to a comma-separated list of organization account email addresses allowed to access `/operator`. `AUTO_APPROVE` defaults to `false`; set it to `true` only when new organizations should be approved automatically with the `informed` verification level. `DEMO_MODE` defaults to `false`; set it to `true` to display a fictional-data notice on every HTML page. `DEMO_SEED` defaults to `false`; only when both flags are `true` are fictional demo entities and animals created automatically.
 
 With Docker (copy `.env.example` to `.env` and set a unique `SECRET_KEY` first): `docker compose up --build`. The container runs as a non-root user, applies `alembic upgrade head`, stores the database and uploads in the `furfund_data` volume and exposes a health check at `/health`.
 
@@ -132,3 +136,19 @@ Set `SITE_NAME` (default `FurFund Stories`, trimmed and limited to 60 characters
 Every public story displays a donor warning, the organisation's legal name and registration number, and one of two human-review labels: **informed** (details supplied by the organisation) or **checked** (a person checked the public registry on the displayed date). A checked label records a human review; it is not a guarantee.
 
 Supporters can report a name mismatch, suspicious activity or another concern. Reports are visible only to the installation operator. No email or authority notification is sent; the platform cannot recover money or reverse a payment. Distinct name-mismatch reports can temporarily hide payment details while an organisation is under review. Reporter identity is stored only as an HMAC-SHA256 keyed hash of the visitor IP address; raw IP addresses are not stored.
+
+
+## Demo installation and backups
+
+The Render blueprint in `render.yaml` is configured for a free demonstration deployment, with generated `SECRET_KEY`, fictional demo data, secure cookies, manual organization approval, and operator credentials requested during setup. **Whether Render's free plan supports this Dockerfile/runtime configuration is NOT CONFIRMED.** Treat free deployments as disposable demonstrations only.
+
+For a paid deployment, use a plan with a persistent disk mounted at `/app/data`, keep the SQLite database and uploads on that disk, and schedule encrypted off-platform backups. Configure `BOOTSTRAP_EMAIL`, `BOOTSTRAP_PASSWORD`, and `OPERATOR_EMAILS` as deployment secrets; never commit credentials.
+
+Create and restore a ZIP backup with:
+
+```bash
+python -m app.backup export furfund-backup.zip
+python -m app.backup import furfund-backup.zip
+```
+
+The archive contains the SQLite database and uploaded photos. Stop application writes during restore.
