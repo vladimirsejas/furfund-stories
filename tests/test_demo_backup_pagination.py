@@ -101,3 +101,19 @@ def test_home_300_stories_paginates_filters_and_searches(tmp_path, monkeypatch):
 
 
 from sqlmodel import select
+
+
+def test_home_filter_translation_keys_match_in_all_five_languages():
+    import json
+    from pathlib import Path
+    locales = Path(__file__).resolve().parents[1] / "app" / "locales"
+    required = {
+        "home.filters", "home.search", "home.country", "home.all_countries",
+        "home.help_type", "home.all_help", "home.filter", "home.page",
+        "home.previous", "home.next", "home.pagination",
+        "home.help.vaccination", "home.help.feeding", "home.help.neutering",
+    }
+    dictionaries = [json.loads((locales / f"{code}.json").read_text(encoding="utf-8"))
+                   for code in ("en", "pt", "es", "fr", "de")]
+    assert all(required <= set(dictionary) for dictionary in dictionaries)
+    assert all(set(dictionaries[0]) <= set(dictionary) for dictionary in dictionaries[1:])
