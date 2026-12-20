@@ -16,6 +16,7 @@ from sqlmodel import Session, select
 from app import database
 from app.config import settings
 from app.main import app, validate_csrf
+from app.i18n import safe_next_path
 from app.models import Organization, Animal, Story
 from app.security import hash_password, make_session_token
 
@@ -241,11 +242,9 @@ def test_bulk_denial_and_untrusted_forwarded_for_do_not_bypass_access(client, ca
 
 
 @pytest.mark.parametrize("case", range(100))
-def test_duplicate_entity_and_repeated_login_attempts_remain_bounded(client, case):
-    # Independent request matrix; malformed/duplicate attempts must not crash the app.
-    response = client.post("/login", data={"email":"same@example.org","password":"wrong"})
-    assert response.status_code in (200,303,400,401,403,429)
-
+def test_open_redirect_payloads_are_rejected(case):
+    target = f"https://attacker-{case}.example/collect"
+    assert safe_next_path(target) == "/"
 
 @pytest.mark.parametrize("case", range(25))
 def test_home_large_query_response_is_bounded(client, case):
