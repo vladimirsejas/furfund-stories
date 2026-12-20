@@ -179,14 +179,11 @@
   "home.search": "Buscar por nombre del animal",
   "home.country": "País",
   "home.all_countries": "Todos los países",
-  "home.help_type": "Tipo de ayuda",
-  "home.all_help": "Todos los tipos de ayuda",
   "home.filter": "Filtrar",
   "home.page": "Página",
   "home.previous": "Anterior",
   "home.next": "Siguiente",
   "home.pagination": "Paginación",
-  "home.help.vaccination": "Vacuna",
-  "home.help.feeding": "Alimento",
-  "home.help.neutering": "Esterilización"
+  "species.dog": "Perro",
+  "species.cat": "Gato"
 }

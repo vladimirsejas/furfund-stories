@@ -179,14 +179,11 @@
   "home.search": "Search by animal name",
   "home.country": "Country",
   "home.all_countries": "All countries",
-  "home.help_type": "Type of help",
-  "home.all_help": "All help types",
   "home.filter": "Filter",
   "home.page": "Page",
   "home.previous": "Previous",
   "home.next": "Next",
   "home.pagination": "Pagination",
-  "home.help.vaccination": "Vaccination",
-  "home.help.feeding": "Food",
-  "home.help.neutering": "Neutering"
+  "species.dog": "Dog",
+  "species.cat": "Cat"
 }

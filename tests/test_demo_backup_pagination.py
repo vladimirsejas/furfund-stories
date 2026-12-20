@@ -21,7 +21,11 @@ def test_demo_seed_is_idempotent_and_creates_fictional_animals(tmp_path):
         assert first >= 40
         assert second == 0
         assert len(session.exec(select(Organization)).all()) == 6
-        assert len(session.exec(select(Animal)).all()) >= 49
+        assert len(session.exec(select(Animal)).all()) == 49
+        organizations = session.exec(select(Organization).order_by(Organization.id)).all()
+        counts = [len(session.exec(select(Animal).where(Animal.organization_id == org.id)).all()) for org in organizations]
+        assert counts == [40, 0, 3, 3, 3, 3]
+        assert organizations[2].status == "under_review"
         assert any(org.status == "under_review" for org in session.exec(select(Organization)).all())
         assert any(not session.exec(select(Animal).where(Animal.organization_id == org.id)).all()
                    for org in session.exec(select(Organization)).all())
@@ -71,9 +75,8 @@ def test_home_300_stories_paginates_filters_and_searches(tmp_path, monkeypatch):
                             species="Dog", photo_path="/static/images/mel.svg")
             session.add(animal)
             session.flush()
-            category = ("vaccination", "feeding", "neutering")[i % 3]
             session.add(Story(organization_id=org.id, animal_id=animal.id, slug=f"bulk-story-{i}",
-                              title=f"Story {i}", body=f"Fictional test story. Help category: {category}.",
+                              title=f"Story {i}", body="Fictional test story.",
                               published=True))
         session.commit()
 
@@ -86,13 +89,11 @@ def test_home_300_stories_paginates_filters_and_searches(tmp_path, monkeypatch):
             first = client.get("/")
             second = client.get("/?page=2")
             country = client.get("/?country=Testland")
-            category = client.get("/?help_type=vaccination")
             search = client.get("/?q=TestAnimal299")
-            assert first.status_code == second.status_code == country.status_code == category.status_code == search.status_code == 200
+            assert first.status_code == second.status_code == country.status_code == search.status_code == 200
             assert first.text.count('class="story-card"') == 12
             assert second.text.count('class="story-card"') == 12
             assert "TestAnimal299" in search.text
-            assert category.text.count('class="story-card"') == 12
             assert "page=2" in first.text
             assert "Testland" in country.text
     finally:
@@ -109,9 +110,7 @@ def test_home_filter_translation_keys_match_in_all_five_languages():
     locales = Path(__file__).resolve().parents[1] / "app" / "locales"
     required = {
         "home.filters", "home.search", "home.country", "home.all_countries",
-        "home.help_type", "home.all_help", "home.filter", "home.page",
-        "home.previous", "home.next", "home.pagination",
-        "home.help.vaccination", "home.help.feeding", "home.help.neutering",
+        "home.filter", "home.page", "home.previous", "home.next", "home.pagination", "species.dog", "species.cat",
     }
     dictionaries = [json.loads((locales / f"{code}.json").read_text(encoding="utf-8"))
                    for code in ("en", "pt", "es", "fr", "de")]

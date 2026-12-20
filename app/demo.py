@@ -10,9 +10,9 @@ COUNTRIES = [
     item for item in json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
     if item["code"] != "XX"
 ][:6]
-NAMES = ["Luna", "Bento", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca"]
-SPECIES = ["Cão", "Gato"]
-HELP_TYPES = ["vaccination", "feeding", "neutering"]
+NAMES = ["Luna", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca", "Max"]
+SPECIES = ["dog", "cat"]
+COUNTRY_NAMES_EN = {"BR": "Brazil", "US": "United States", "PT": "Portugal", "MX": "Mexico", "FR": "France", "DE": "Germany", "CA": "Canada"}
 
 
 def _illustration(path: Path, index: int) -> None:
@@ -38,7 +38,8 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
         return 0
     created = 0
     for org_index, rule in enumerate(COUNTRIES):
-        country, code, city = rule["name"], rule["code"], f"Demo city {org_index + 1}"
+        code, city = rule["code"], f"Demo city {org_index + 1}"
+        country = COUNTRY_NAMES_EN.get(code, rule["name"])
         organization = Organization(
             slug=f"fictional-demo-{code.lower()}", name=f"Fictional {country} Animal Friends",
             legal_name=f"Fictional {country} Animal Friends Association",
@@ -46,12 +47,12 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
             city=city, country=country, country_code=code,
             email=f"demo-{code.lower()}@example.invalid",
             password_hash=hash_password("fictional-demo-account-disabled"),
-            status="under_review" if code == "FR" else "approved",
+            status="under_review" if org_index == 2 else "approved",
             verification_level="checked" if org_index % 2 else "informed",
         )
         session.add(organization)
         session.flush()
-        count = 40 if code == "BR" else (0 if code == "PT" else 3)
+        count = 40 if org_index == 0 else (0 if org_index == 1 else 3)
         for i in range(count):
             name = NAMES[(i + org_index) % len(NAMES)]
             animal = Animal(
@@ -69,8 +70,7 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
                 slug=f"fictional-story-{code.lower()}-{i+1}",
                 title=f"Fictional story: {animal.name} needs a little care",
                 body=(f"This is a fictional demonstration story about {animal.name}. "
-                      f"The organization is fictional and this text is sample content only. "
-                      f"Help category: {HELP_TYPES[i % len(HELP_TYPES)]}."),
+                      f"The organization is fictional and this text is sample content only."),
                 published=True,
             )
             session.add(story)

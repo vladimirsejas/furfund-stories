@@ -179,14 +179,11 @@
   "home.search": "Rechercher par nom de l’animal",
   "home.country": "Pays",
   "home.all_countries": "Tous les pays",
-  "home.help_type": "Type d’aide",
-  "home.all_help": "Tous les types d’aide",
   "home.filter": "Filtrer",
   "home.page": "Page",
   "home.previous": "Précédent",
   "home.next": "Suivant",
   "home.pagination": "Pagination",
-  "home.help.vaccination": "Vaccin",
-  "home.help.feeding": "Nourriture",
-  "home.help.neutering": "Stérilisation"
+  "species.dog": "Chien",
+  "species.cat": "Chat"
 }

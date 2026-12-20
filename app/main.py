@@ -262,7 +262,6 @@ def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> 
 def home(request: Request, session: SessionDep):
     page = max(1, min(int(request.query_params.get("page", "1") or 1), 100000))
     country = request.query_params.get("country", "").strip()[:120]
-    help_type = request.query_params.get("help_type", "").strip()
     search = request.query_params.get("q", "").strip()[:100]
     statement = (
         select(Story, Animal, Organization)
@@ -273,8 +272,6 @@ def home(request: Request, session: SessionDep):
     )
     if country:
         statement = statement.where(Organization.country == country)
-    if help_type in {"vaccination", "feeding", "neutering"}:
-        statement = statement.where(Story.body.ilike("%Help category: " + help_type + ".%"))
     if search:
         pattern = "%" + search.replace("%", "\\%").replace("_", "\\_") + "%"
         statement = statement.where(Animal.name.ilike(pattern))
@@ -283,10 +280,10 @@ def home(request: Request, session: SessionDep):
     has_next = len(rows) > 12
     rows = rows[:12]
     items = [{"story": story, "animal": animal, "organization": organization} for story, animal, organization in rows]
-    countries = session.exec(select(Organization.country).where(Organization.status.in_({"approved", "under_review"})).distinct().order_by(Organization.country)).all()
+    country_names = {"BR": "Brazil", "US": "United States", "PT": "Portugal", "MX": "Mexico", "FR": "France", "DE": "Germany", "CA": "Canada"}
+    countries = sorted({country_names.get(code, country) for code, country in session.exec(select(Organization.country_code, Organization.country).where(Organization.status.in_({"approved", "under_review"})).distinct()).all()})
     return render_template(request, "home.html", {
         "items": items, "page": page, "has_next": has_next, "country": country,
-        "help_type": help_type if help_type in {"vaccination", "feeding", "neutering"} else "",
         "search": search, "countries": countries,
     })
 

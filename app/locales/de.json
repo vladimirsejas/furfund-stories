@@ -179,14 +179,11 @@
   "home.search": "Nach Tiername suchen",
   "home.country": "Land",
   "home.all_countries": "Alle Länder",
-  "home.help_type": "Art der Hilfe",
-  "home.all_help": "Alle Hilfsarten",
   "home.filter": "Filtern",
   "home.page": "Seite",
   "home.previous": "Zurück",
   "home.next": "Weiter",
   "home.pagination": "Seitennavigation",
-  "home.help.vaccination": "Impfung",
-  "home.help.feeding": "Futter",
-  "home.help.neutering": "Kastration"
+  "species.dog": "Hund",
+  "species.cat": "Katze"
 }
