@@ -86,8 +86,22 @@ def test_operator_allowlist_and_approval_visibility(client):
     db = next(app.dependency_overrides[get_session]())
     try:
         org = db.get(Organization, org_id)
-        assert org.status == "approved" and org.verification_level == "checked" and org.checked_at
+        assert org.status == "approved" and org.verification_level == "informed" and org.checked_at is None
         assert db.exec(select(AuditEvent).where(AuditEvent.organization_id == org_id)).all()
+    finally:
+        db.close()
+    client.post(f"/operator/organizations/{org_id}/check", data={"csrf_token": "test"}, cookies={"furfund_session": operator_token})
+    db = next(app.dependency_overrides[get_session]())
+    try:
+        org = db.get(Organization, org_id)
+        assert org.verification_level == "checked" and org.checked_at is not None
+    finally:
+        db.close()
+    client.post(f"/operator/organizations/{org_id}/uncheck", data={"csrf_token": "test"}, cookies={"furfund_session": operator_token})
+    db = next(app.dependency_overrides[get_session]())
+    try:
+        org = db.get(Organization, org_id)
+        assert org.verification_level == "informed" and org.checked_at is None
     finally:
         db.close()
     settings.operator_emails = set()
@@ -135,7 +149,8 @@ def test_country_rules_file_has_required_fields_and_unique_codes():
     path = Path(__file__).resolve().parents[1] / "app" / "data" / "country_rules.json"
     rules = json.loads(path.read_text(encoding="utf-8"))
     required = {"code", "name", "registry_label", "example", "registry_url", "bank_name_note", "verified_on"}
-    assert rules and all(required == set(rule) for rule in rules)
+    optional = {"complaint_label", "complaint_url"}
+    assert rules and all(required.issubset(set(rule)) and set(rule).issubset(required | optional) for rule in rules)
     assert len({rule["code"] for rule in rules}) == len(rules)
     assert {"BR", "XX"}.issubset({rule["code"] for rule in rules})
 

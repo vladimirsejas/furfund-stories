@@ -8,10 +8,11 @@
 <p>{{ t('operator.registration') }}: {{ org.registry_name }} — {{ org.registration_number }}</p>
 <p>{{ t('operator.registry') }}: {% if org.registry_url and (org.registry_url|trim|lower)[:8] == 'https://' %}<a href="{{ org.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ org.registry_url }}</a>{% else %}{{ org.registry_url }}{% endif %}</p>
 <p>{{ t('operator.bank_name') }}: {{ org.bank_display_name }}</p><p>{{ t('operator.payment_info') }}: {{ org.payment_info }}</p>
-<p>{{ t('operator.verification') }}: {{ org.verification_level }} · {{ org.checked_at or '' }}</p><p>{{ org.description }}</p>
+<p>{{ t('operator.verification') }}: {{ t('verification.' ~ org.verification_level) }} · {{ org.checked_at or '' }}</p><p>{{ org.description }}</p>
 </div><div class="operator-actions">
-{% for action in ['approve','reject','suspend','reactivate'] %}<form method="post" action="/operator/organizations/{{ org.id }}/{{ action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button small" type="submit">{{ t('operator.' ~ action) }}</button></form>{% endfor %}
+{% for action in ['approve','reject','suspend','reactivate'] %}<form method="post" action="/operator/organizations/{{ org.id }}/{{ action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button small" type="submit">{{ t('operator.' ~ action) }}</button></form>{% endfor %}{% set verify_action = 'uncheck' if org.verification_level == 'checked' else 'check' %}<form method="post" action="/operator/organizations/{{ org.id }}/{{ verify_action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button small secondary" type="submit">{{ t('operator.' ~ verify_action) }}</button></form>
 </div></article>
 {% else %}<p>{{ t('operator.empty') }}</p>{% endfor %}
 </section>{% endfor %}
+<section class="form-card"><h2>{{ t('operator.reports') }}</h2>{% for report in reports %}<article class="animal-row"><div><strong>{{ t('report.' ~ report.reason) }}</strong><p>{{ t('operator.report_org') }} #{{ report.organization_id }} · {{ t('operator.report_story') }} #{{ report.story_id }}</p><p>{{ report.note }}</p><small>{{ report.created_at }}</small></div><div class="operator-actions">{% for action in ['restore','suspend'] %}<form method="post" action="/operator/reports/{{ report.id }}/{{ action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button small" type="submit">{{ t('operator.' ~ action) }}</button></form>{% endfor %}</div></article>{% else %}<p>{{ t('operator.no_reports') }}</p>{% endfor %}</section>
 {% endblock %}

@@ -4,7 +4,18 @@
   <div class="story-photo"><img src="{{ animal.photo_path }}" alt="{{ t('common.photo_alt', name=animal.name) }}"></div>
   <div class="story-content"><p class="eyebrow">{{ animal.species }} · {{ organization.city }}, {{ organization.country }}</p><h1>{{ animal.name }}</h1><h2>{{ story.title }}</h2><div class="story-text">{{ story.body }}</div>
   {% if updates %}<section class="story-updates"><h3>{{ t('story.updates_about', name=animal.name) }}</h3>{% for update in updates %}<article class="story-update"><p class="eyebrow">{{ t('story.update_n', id=update.id) }}</p><p>{{ update.body }}</p><time datetime="{{ update.created_at.isoformat() }}">{{ update.created_at.strftime(t('date.format')) }}</time></article>{% endfor %}</section>{% endif %}
-  <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p></section>
+  <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p>
+    <p class="verification-badge">{{ t('verification.' ~ organization.verification_level) }}{% if organization.verification_level == 'checked' and organization.checked_at %} · {{ t('verification.on_date', date=organization.checked_at.strftime(t('date.format'))) }}{% endif %}</p>
+    <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p></section>
+  <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3><p>{{ t('story.donor_warning', site_name=SITE_NAME) }}</p>
+  {% if organization.status == 'under_review' %}<aside class="status-banner" role="status">{{ t('report.under_review') }}</aside>{% else %}
+    <h4>{{ t('register.payment_info') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>
+    <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ country_rule.get('registry_label') or organization.registry_name }}: {{ organization.registration_number }}{% if organization.registry_url and (organization.registry_url|trim|lower)[:8] == 'https://' %} · <a class="touch-link" href="{{ organization.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ t('register.registry_url') }}</a>{% endif %}</p>
+    <p>{{ t('story.bank_name_prompt') }} <strong>{{ organization.bank_display_name }}</strong></p>
+    {% if complaint_url %}<p><a class="touch-link" href="{{ complaint_url }}" target="_blank" rel="noopener noreferrer">{{ t('story.complaint_link', label=country_rule.get('complaint_label') or t('story.complaint_default')) }}</a></p>{% endif %}
+  {% endif %}</section>
+  {% if report_submitted %}<p class="status-banner" role="status">{{ t('report.confirmation') }}</p>{% endif %}
+  <section class="report-box"><h3>{{ t('report.title') }}</h3><form method="post" action="/stories/{{ story.slug }}/report"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>{{ t('report.reason') }}<select name="reason" required><option value="name_mismatch">{{ t('report.name_mismatch') }}</option><option value="suspicious">{{ t('report.suspicious') }}</option><option value="other">{{ t('report.other') }}</option></select></label><label>{{ t('report.note') }}<textarea name="note" maxlength="500" rows="3"></textarea></label><button class="button secondary" type="submit">{{ t('report.submit') }}</button></form></section>
   {% if local_help_links %}
   <section class="local-help" aria-labelledby="local-help-title">
     <h3 id="local-help-title">{{ t('story.local_help_title') }}</h3>

@@ -6,7 +6,9 @@
     "example": "12.345.678/0001-90",
     "registry_url": "https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/",
     "bank_name_note": "Brazilian banks commonly show the recipient name and part of the CNPJ when confirming a PIX transfer.",
-    "verified_on": "2026-12-19"
+    "verified_on": "2026-12-19",
+    "complaint_label": "",
+    "complaint_url": ""
   },
   {
     "code": "US",
@@ -15,7 +17,9 @@
     "example": "12-3456789",
     "registry_url": "https://apps.irs.gov/app/eos/",
     "bank_name_note": "Recipient-name display varies by bank and payment method.",
-    "verified_on": "2026-12-19"
+    "verified_on": "2026-12-19",
+    "complaint_label": "",
+    "complaint_url": ""
   },
   {
     "code": "XX",
@@ -24,6 +28,8 @@
     "example": "",
     "registry_url": "",
     "bank_name_note": "",
-    "verified_on": ""
+    "verified_on": "",
+    "complaint_label": "",
+    "complaint_url": ""
   }
 ]

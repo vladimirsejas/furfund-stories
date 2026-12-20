@@ -1,4 +1,5 @@
 import hmac
+import hashlib
 import re
 import secrets
 import json
@@ -24,7 +25,7 @@ from app.database import engine, get_session, init_db
 from app.i18n import (
     LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
 )
-from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, utcnow
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, utcnow
 from app.security import (
     hash_password, verify_password, make_session_token, read_session_token,
     login_is_blocked, record_login_failure, clear_login_failures,
@@ -259,7 +260,7 @@ def home(request: Request, session: SessionDep):
         select(Story, Animal, Organization)
         .join(Animal, Animal.id == Story.animal_id)
         .join(Organization, Organization.id == Story.organization_id)
-        .where(Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status == "approved")
+        .where(Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status.in_({"approved", "under_review"}))
         .order_by(Story.published_at.desc())
     )
     rows = session.exec(statement).all()
@@ -295,7 +296,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         select(Story, Animal, Organization)
         .join(Animal, Animal.id == Story.animal_id)
         .join(Organization, Organization.id == Story.organization_id)
-        .where(Story.slug == slug, Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status == "approved")
+        .where(Story.slug == slug, Story.published.is_(True), Animal.organization_id == Story.organization_id, Organization.status.in_({"approved", "under_review"}))
     )
     row = session.exec(statement).first()
     if not row:
@@ -306,10 +307,17 @@ def public_story(slug: str, request: Request, session: SessionDep):
         .where(StoryUpdate.story_id == story.id, StoryUpdate.organization_id == organization.id)
         .order_by(StoryUpdate.created_at.desc(), StoryUpdate.id.desc())
     ).all()
+    rules = {item["code"]: item for item in country_rules()}
+    country_rule = rules.get(organization.country_code, rules.get("XX", {}))
+    complaint_url = (country_rule.get("complaint_url") or "").strip()
+    if not complaint_url.lower().startswith("https://"):
+        complaint_url = ""
     return render_template(request, "story.html", {
         "story": story, "animal": animal, "organization": organization,
         "updates": updates, "canonical_url": str(request.url),
         "local_help_links": _local_help_links(organization),
+        "country_rule": country_rule, "complaint_url": complaint_url,
+        "report_submitted": request.query_params.get("reported") == "1",
     })
 
 
@@ -438,7 +446,8 @@ def operator_page(request: Request, session: SessionDep,
                   organization: Annotated[Organization, Depends(current_organization)]):
     require_operator(organization)
     organizations = session.exec(select(Organization).order_by(Organization.status, Organization.created_at.desc())).all()
-    return render_template(request, "operator.html", {"organizations": organizations})
+    reports = session.exec(select(DonorReport).order_by(DonorReport.created_at.desc()).limit(200)).all()
+    return render_template(request, "operator.html", {"organizations": organizations, "reports": reports})
 
 
 @app.post("/operator/organizations/{organization_id}/{decision}", dependencies=[Depends(validate_csrf)])
@@ -453,16 +462,66 @@ def operator_decision(organization_id: int, decision: str, session: SessionDep,
         "reject": ("rejected", "rejection"),
         "suspend": ("suspended", "suspension"),
         "reactivate": ("approved", "reactivation"),
+        "restore": ("approved", "report_restoration"),
     }
-    if decision not in transitions:
+    if decision == "check":
+        organization.verification_level, organization.checked_at = "checked", utcnow()
+        status, action = organization.status, "organization_checked"
+    elif decision == "uncheck":
+        organization.verification_level, organization.checked_at = "informed", None
+        status, action = organization.status, "organization_unchecked"
+    elif decision in transitions:
+        status, action = transitions[decision]
+        organization.status = status
+    else:
         raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
-    status, action = transitions[decision]
-    organization.status = status
-    if decision == "approve":
-        organization.verification_level = "checked"
-        organization.checked_at = utcnow()
     session.add(organization)
     record_audit(session, organization, action, operator.email, f"Status changed to {status}")
+    session.commit()
+    return RedirectResponse("/operator", status_code=303)
+
+
+@app.post("/stories/{slug}/report", dependencies=[Depends(validate_csrf)])
+def report_story(slug: str, request: Request, session: SessionDep, reason: Annotated[str, Form()], note: Annotated[str, Form()] = ""):
+    row = session.exec(select(Story, Organization).join(Organization, Organization.id == Story.organization_id).where(Story.slug == slug, Story.published.is_(True))).first()
+    if not row:
+        raise HTTPException(status_code=404, detail=t("err.story_not_found"))
+    story, organization = row
+    if reason not in {"name_mismatch", "suspicious", "other"}:
+        raise HTTPException(status_code=400, detail=t("report.invalid_reason"))
+    note = (note or "").strip()
+    if len(note) > 500 or (reason == "other" and not note):
+        raise HTTPException(status_code=400, detail=t("report.note_required" if not note else "report.note_too_long"))
+    ip = request.client.host if request.client else "unknown"
+    client_hash = hmac.new(settings.secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
+    from datetime import timedelta
+    recent = session.exec(select(DonorReport).where(DonorReport.client_hash == client_hash, DonorReport.created_at >= utcnow() - timedelta(days=1))).all()
+    if len(recent) >= 5:
+        raise HTTPException(status_code=429, detail=t("report.rate_limited"))
+    session.add(DonorReport(organization_id=organization.id, story_id=story.id, reason=reason, note=note, client_hash=client_hash))
+    session.commit()
+    if reason == "name_mismatch" and organization.status == "approved":
+        hashes = session.exec(select(DonorReport.client_hash).where(DonorReport.organization_id == organization.id, DonorReport.reason == "name_mismatch", DonorReport.created_at >= utcnow() - timedelta(days=30)).distinct()).all()
+        if len(set(hashes)) >= settings.report_threshold:
+            organization.status = "under_review"
+            session.add(organization)
+            record_audit(session, organization, "automatic_review", "", "Distinct name-mismatch reports reached threshold")
+            session.commit()
+    return RedirectResponse(f"/stories/{slug}?reported=1", status_code=303)
+
+
+@app.post("/operator/reports/{report_id}/{decision}", dependencies=[Depends(validate_csrf)])
+def operator_report_decision(report_id: int, decision: str, session: SessionDep, operator: Annotated[Organization, Depends(current_organization)]):
+    require_operator(operator)
+    report = session.get(DonorReport, report_id)
+    if not report or decision not in {"restore", "suspend"}:
+        raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
+    organization = session.get(Organization, report.organization_id)
+    if not organization:
+        raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
+    organization.status = "approved" if decision == "restore" else "suspended"
+    session.add(organization)
+    record_audit(session, organization, f"report_{decision}", operator.email, f"Report #{report.id}")
     session.commit()
     return RedirectResponse("/operator", status_code=303)
 
