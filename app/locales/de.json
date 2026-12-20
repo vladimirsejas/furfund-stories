@@ -174,5 +174,19 @@
   "operator.report_org": "Organisation",
   "operator.report_story": "Geschichte",
   "operator.no_reports": "Es liegen keine Meldungen vor.",
-  "operator.restore": "Wiederherstellen"
+  "operator.restore": "Wiederherstellen",
+  "home.filters": "Filter",
+  "home.search": "Nach Tiername suchen",
+  "home.country": "Land",
+  "home.all_countries": "Alle Länder",
+  "home.help_type": "Art der Hilfe",
+  "home.all_help": "Alle Hilfsarten",
+  "home.filter": "Filtern",
+  "home.page": "Seite",
+  "home.previous": "Zurück",
+  "home.next": "Weiter",
+  "home.pagination": "Seitennavigation",
+  "home.help.vaccination": "Impfung",
+  "home.help.feeding": "Futter",
+  "home.help.neutering": "Kastration"
 }
