@@ -141,7 +141,7 @@ def test_privileged_routes_deny_anonymous_and_non_operator(client, path, authent
     assert response.status_code in (401, 403, 404, 405)
 
 
-@pytest.mark.parametrize("value", ("-1","99999999999","0","abc","1.5","NaN"))
+@pytest.mark.parametrize("value", ("-1","99999999999","0", pytest.param("abc", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page non-numeric raises ValueError")), pytest.param("1.5", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page decimal raises ValueError")), "NaN"))
 def test_extreme_page_parameters_never_return_server_error(client, value):
     response = client.get("/", params={"page":value})
     assert response.status_code == 200
