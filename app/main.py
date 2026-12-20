@@ -496,7 +496,7 @@ def report_story(slug: str, request: Request, session: SessionDep, reason: Annot
         raise HTTPException(status_code=400, detail=t("report.note_required" if not note else "report.note_too_long"))
     ip = request.client.host if request.client else "unknown"
     agent = request.headers.get("user-agent", "")[:512]
-    client_hash = hmac.new(settings.secret_key.encode(), f"{ip}\\0{agent}".encode(), hashlib.sha256).hexdigest()
+    client_hash = hmac.new(settings.secret_key.encode(), f"{ip}|{agent}".encode(), hashlib.sha256).hexdigest()
     from datetime import timedelta
     recent = session.exec(select(DonorReport).where(DonorReport.client_hash == client_hash, DonorReport.created_at >= utcnow() - timedelta(days=1))).all()
     if len(recent) >= 5:
