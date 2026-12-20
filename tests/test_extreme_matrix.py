@@ -50,13 +50,40 @@ def _org(session, email="owner@example.org", name="Test Shelter", status="approv
 
 
 def _seed_story(client):
-    client.post("/admin/organizations", data={
-        "name":"Matrix Shelter", "city":"Test City", "country":"Testland", "country_code":"XX",
-        "registration_number":"TEST-1", "email":"matrix@example.org",
-        "password":"a-very-long-test-password-123",
+    """Register, verify approval, log in, and create real animal/story records."""
+    email = f"matrix-{time.monotonic_ns()}@example.org"
+    password = "a-very-long-test-password-123"
+    response = client.post("/admin/organizations", data={
+        "name": "Matrix Shelter", "description": "Fictional test entity",
+        "city": "Test City", "country": "Testland", "country_code": "XX",
+        "registration_number": "TEST-1", "registry_name": "Test Registry",
+        "registry_url": "https://example.org/registry", "email": email, "password": password,
     })
-    client.post("/admin/animals", data={"name":"Matrix Animal","species":"Dog"})
-    client.post("/admin/stories", data={"animal_id":"1","title":"Matrix story","body":"Fictional test story."})
+    assert response.status_code == 303
+    from app.database import get_session
+    session = next(app.dependency_overrides[get_session]())
+    try:
+        organization = session.exec(select(Organization).where(Organization.email == email)).first()
+        assert organization is not None and organization.status == "approved"
+        organization_id = organization.id
+    finally:
+        session.close()
+    client.cookies.delete("furfund_session")
+    assert client.post("/login", data={"email": email, "password": password}).status_code == 303
+    assert client.post("/admin/animals", data={"name": "Matrix Animal", "species": "Dog"}).status_code == 303
+    session = next(app.dependency_overrides[get_session]())
+    try:
+        animal = session.exec(select(Animal).where(Animal.organization_id == organization_id)).first()
+        assert animal is not None
+        assert client.post("/admin/stories", data={
+            "animal_id": str(animal.id), "title": "Matrix story", "body": "Fictional test story."
+        }).status_code == 303
+        story = session.exec(select(Story).where(Story.animal_id == animal.id)).first()
+        assert story is not None
+        return {"organization_id": organization_id, "animal_id": animal.id,
+                "story_id": story.id, "story_slug": story.slug}
+    finally:
+        session.close()
 
 
 @pytest.mark.parametrize("language", LANGS)
@@ -88,8 +115,8 @@ def test_xss_payloads_in_text_fields_are_rejected_or_escaped(client, language, p
             "email":f"matrix-{abs(hash(payload))}@example.org",
             "password":"a-very-long-test-password-123"}
     if field == "story":
-        _seed_story(client)
-        response = client.post("/admin/stories/1/edit", data={"title":payload,"body":payload})
+        seeded = _seed_story(client)
+        response = client.post(f"/admin/stories/{seeded['story_id']}/edit", data={"title":payload,"body":payload})
     elif field == "note":
         response = client.post("/stories/no-such-story/report", data={"reason":"other","note":payload})
     else:
@@ -150,15 +177,22 @@ def test_extreme_page_parameters_never_return_server_error(client, value):
 
 @pytest.mark.parametrize("payload", ("\x00", "💥"*500, "\u202e", "\ud800", "%00", "a"*100000))
 def test_extreme_search_parameters_are_bounded(client, payload):
-    response = client.get("/", params={"q":payload})
+    if payload == "a" * 8000:
+        response = client.get("/?q=" + ("%41" * 8000))
+    elif payload == "\ud800":
+        response = client.get("/?q=%ED%A0%80")
+    else:
+        response = client.get("/", params={"q":payload})
     assert response.status_code == 200
 
 
 @pytest.mark.parametrize("route", ("/login","/admin/organizations","/admin/animals",
                                    "/admin/stories","/logout","/stories/missing/report"))
 def test_csrf_rejects_missing_token_on_every_post_route(client, route):
+    if route in {"/admin/animals", "/admin/stories"}:
+        _seed_story(client)
     app.dependency_overrides.pop(validate_csrf, None)
-    response = client.post(route, data={"email":"nobody@example.org","password":"bad"})
+    response = client.post(route, data={"email":"nobody@example.org","password":"bad", "name":"CSRF", "species":"Dog", "animal_id":"1", "title":"CSRF", "body":"CSRF"})
     assert response.status_code in (403, 404, 422)
 
 
@@ -171,8 +205,8 @@ def test_csrf_rejects_missing_token_on_every_post_route(client, route):
     ("fake.jpg", b"not a jpeg", "image/jpeg"),
 ))
 def test_upload_rejects_malformed_and_unsafe_files(client, filename, content, mime):
-    _seed_story(client)
-    response = client.post("/admin/animals/1/photo", files={"photo":(filename,content,mime)})
+    seeded = _seed_story(client)
+    response = client.post(f"/admin/animals/{seeded['animal_id']}/photo", files={"photo":(filename,content,mime)})
     assert response.status_code in (400, 403, 404, 413, 422)
 
 
@@ -191,6 +225,12 @@ def test_upload_path_traversal_does_not_expose_files(client, path):
 def test_security_headers_are_present(client, header, value):
     response = client.get("/")
     assert response.headers.get(header) == value
+
+
+@pytest.mark.xfail(strict=True, reason="FALHA-005: Content-Security-Policy ausente")
+def test_content_security_policy_header_is_present(client):
+    response = client.get("/")
+    assert response.headers.get("content-security-policy")
 
 
 @pytest.mark.parametrize("email", ("normal@example.org","UPPER@example.org","x+tag@example.org",
@@ -224,7 +264,8 @@ def test_security_headers_and_no_open_redirect_on_public_routes(client, route):
 def test_site_language_selector_sets_supported_language(client, language):
     response = client.get(f"/lang/{language}?next=/about")
     assert response.status_code == 303
-    assert client.cookies.get("furfund_lang") == language
+    from app.i18n import LANG_COOKIE
+    assert client.cookies.get(LANG_COOKIE) == language
 
 
 @pytest.mark.parametrize("payload", XSS * 4)
