@@ -261,5 +261,18 @@
   "rating.hidden_count.one": "Die Organisation hat {n} Kommentar ausgeblendet",
   "rating.hidden_count.other": "Die Organisation hat {n} Kommentare ausgeblendet",
   "rating.confirmed_of.one": "{confirmed} von {declared} Hilfe bestätigt",
-  "rating.confirmed_of.other": "{confirmed} von {declared} Hilfen bestätigt"
+  "rating.confirmed_of.other": "{confirmed} von {declared} Hilfen bestätigt",
+  "contact.title": "Öffentlicher Kontakt (optional)",
+  "contact.hint": "Optional. Sie entscheiden, was angezeigt wird. Unabhängige Tierschützer können es leer lassen.",
+  "contact.website": "Website (optional)",
+  "contact.phone": "Telefon der Organisation (optional)",
+  "contact.address": "Öffentliche Adresse (optional)",
+  "contact.save": "Kontaktdaten speichern",
+  "contact.website_invalid": "Geben Sie eine Webadresse mit http:// oder https:// an.",
+  "contact.phone_invalid": "Im Telefon nur Ziffern, Leerzeichen und + ( ) - . verwenden.",
+  "contact.informed_label": "Angabe der Organisation",
+  "contact.website_short": "Website",
+  "contact.phone_short": "Telefon",
+  "contact.address_short": "Adresse",
+  "contact.disclaimer": "Diese Angaben zu prüfen liegt bei Ihnen: das Projekt bestätigt sie nicht."
 }

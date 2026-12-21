@@ -54,3 +54,4 @@
 .button,button,input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:44px}
 .notice-steps{margin:8px 0;padding-left:1.4rem}.notice-steps li{margin:4px 0}
 @media(max-width:480px){.hero{padding:20px 0 16px}.hero h1{margin:.2em 0}.hero>p:not(.eyebrow){margin:.4em 0}.section-heading{margin-top:12px}}
+.contact-fields{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:7px}.contact-fields legend{font-weight:700;padding:0 6px}.field-hint{color:var(--muted);font-size:.9rem;margin:4px 0}.public-contact{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}

@@ -261,5 +261,18 @@
   "rating.hidden_count.one": "The organization hid {n} comment",
   "rating.hidden_count.other": "The organization hid {n} comments",
   "rating.confirmed_of.one": "{confirmed} of {declared} offer confirmed",
-  "rating.confirmed_of.other": "{confirmed} of {declared} offers confirmed"
+  "rating.confirmed_of.other": "{confirmed} of {declared} offers confirmed",
+  "contact.title": "Public contact (optional)",
+  "contact.hint": "Optional. You decide what to show. Independent rescuers may leave these blank.",
+  "contact.website": "Website (optional)",
+  "contact.phone": "Institutional phone (optional)",
+  "contact.address": "Public address (optional)",
+  "contact.save": "Save contact details",
+  "contact.website_invalid": "Enter a website address starting with http:// or https://.",
+  "contact.phone_invalid": "Use only digits, spaces and + ( ) - . in the phone number.",
+  "contact.informed_label": "Provided by the organization",
+  "contact.website_short": "Website",
+  "contact.phone_short": "Phone",
+  "contact.address_short": "Address",
+  "contact.disclaimer": "Checking these details is up to you: the project does not confirm them."
 }

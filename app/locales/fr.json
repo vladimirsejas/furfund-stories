@@ -261,5 +261,18 @@
   "rating.hidden_count.one": "L’organisation a masqué {n} commentaire",
   "rating.hidden_count.other": "L’organisation a masqué {n} commentaires",
   "rating.confirmed_of.one": "Aides confirmées : {confirmed} sur {declared}",
-  "rating.confirmed_of.other": "Aides confirmées : {confirmed} sur {declared}"
+  "rating.confirmed_of.other": "Aides confirmées : {confirmed} sur {declared}",
+  "contact.title": "Coordonnées publiques (facultatif)",
+  "contact.hint": "Facultatif. Vous décidez ce qui s’affiche. Les protecteurs indépendants peuvent laisser vide.",
+  "contact.website": "Site web (facultatif)",
+  "contact.phone": "Téléphone de l’organisation (facultatif)",
+  "contact.address": "Adresse publique (facultatif)",
+  "contact.save": "Enregistrer les coordonnées",
+  "contact.website_invalid": "Saisissez une adresse web commençant par http:// ou https://.",
+  "contact.phone_invalid": "Utilisez uniquement des chiffres, des espaces et + ( ) - . dans le téléphone.",
+  "contact.informed_label": "Renseigné par l’organisation",
+  "contact.website_short": "Site web",
+  "contact.phone_short": "Téléphone",
+  "contact.address_short": "Adresse",
+  "contact.disclaimer": "Contrôler ces informations vous revient : le projet ne les confirme pas."
 }

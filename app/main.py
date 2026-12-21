@@ -124,6 +124,19 @@ def record_audit(session: Session, organization: Organization, action: str, acto
     session.add(AuditEvent(organization_id=organization.id, actor_email=actor_email, action=action, detail=detail))
 
 
+def clean_contact(website: str, phone: str, address: str) -> tuple[str, str, str]:
+    """All three are optional. Empty stays empty; filled values are checked for shape only (never confirmed)."""
+    website, phone, address = (website or "").strip(), (phone or "").strip(), (address or "").strip()
+    if website:
+        parts = urlsplit(website)
+        if parts.scheme not in {"http", "https"} or not parts.netloc or len(website) > 200 or any(c.isspace() for c in website):
+            raise HTTPException(status_code=400, detail=t("contact.website_invalid"))
+    if phone and (len(phone) > 40 or not re.fullmatch(r"[0-9+()\-. ]{3,40}", phone)):
+        raise HTTPException(status_code=400, detail=t("contact.phone_invalid"))
+    address = validate_text(address, t("contact.address"), 300, minimum=0)
+    return website, phone, address
+
+
 def require_operator(organization: Organization) -> None:
     if organization.email.lower() not in settings.operator_emails:
         raise HTTPException(status_code=403, detail=t("err.forbidden"))
@@ -541,7 +554,10 @@ def create_organization(
     registration_number: Annotated[str, Form()] = "", registry_name: Annotated[str, Form()] = "",
     registry_url: Annotated[str, Form()] = "", bank_display_name: Annotated[str, Form()] = "",
     payment_info: Annotated[str, Form()] = "",
+    contact_website: Annotated[str, Form()] = "", contact_phone: Annotated[str, Form()] = "",
+    contact_address: Annotated[str, Form()] = "",
 ):
+    contact_website, contact_phone, contact_address = clean_contact(contact_website, contact_phone, contact_address)
     name = validate_text(name, t("field.name"), 160)
     city = validate_text(city, t("field.city"), 120)
     country = validate_text(country, t("field.country"), 120)
@@ -592,6 +608,7 @@ def create_organization(
         country_code=country_code, registration_number=registration_number,
         registry_name=registry_name, registry_url=registry_url,
         bank_display_name=bank_display_name, payment_info=payment_info,
+        contact_website=contact_website, contact_phone=contact_phone, contact_address=contact_address,
         status=status, verification_level="informed",
     )
     session.add(organization)
@@ -604,6 +621,20 @@ def create_organization(
                         secure=settings.cookie_secure, samesite="lax", max_age=43200, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
     return response
+
+
+@app.post("/admin/contact", dependencies=[Depends(validate_csrf)])
+def update_contact(
+    session: SessionDep, organization: ActiveOrganization,
+    contact_website: Annotated[str, Form()] = "", contact_phone: Annotated[str, Form()] = "",
+    contact_address: Annotated[str, Form()] = "",
+):
+    organization.contact_website, organization.contact_phone, organization.contact_address = clean_contact(
+        contact_website, contact_phone, contact_address)
+    session.add(organization)
+    record_audit(session, organization, "contact_updated", organization.email, "Public contact details changed")
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
 
 
 @app.get("/register", response_class=HTMLResponse)

@@ -6,7 +6,12 @@
   {% if updates %}<section class="story-updates"><h3>{{ t('story.updates_about', name=animal.name) }}</h3>{% for update in updates %}<article class="story-update"><p class="eyebrow">{{ t('story.update_n', id=update.id) }}</p><p>{{ update.body }}</p><time datetime="{{ update.created_at.isoformat() }}">{{ update.created_at.strftime(t('date.format')) }}</time></article>{% endfor %}</section>{% endif %}
   <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p>
     <p class="verification-badge">{{ t('verification.' ~ organization.verification_level) }}{% if organization.verification_level == 'checked' and organization.checked_at %} · {{ t('verification.on_date', date=organization.checked_at.strftime(t('date.format'))) }}{% endif %}</p>
-    <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p></section>
+    <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p>
+    {% if organization.contact_website or organization.contact_phone or organization.contact_address %}<div class="public-contact"><p class="contact-label"><strong>{{ t('contact.informed_label') }}</strong></p>
+      {% if organization.contact_website %}<p>{{ t('contact.website_short') }}: <a href="{{ organization.contact_website }}" target="_blank" rel="noopener noreferrer nofollow">{{ organization.contact_website }}</a></p>{% endif %}
+      {% if organization.contact_phone %}<p>{{ t('contact.phone_short') }}: {{ organization.contact_phone }}</p>{% endif %}
+      {% if organization.contact_address %}<p>{{ t('contact.address_short') }}: {{ organization.contact_address }}</p>{% endif %}
+      <p class="field-hint">{{ t('contact.disclaimer') }}</p></div>{% endif %}</section>
   <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3>{% include "_permanent_notice.html" %}
   {% if report_warning %}{% include "_report_warning.html" %}{% endif %}
     <h4>{{ t('register.payment_info') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>

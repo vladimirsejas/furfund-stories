@@ -261,5 +261,18 @@
   "rating.hidden_count.one": "La entidad ocultó {n} comentario",
   "rating.hidden_count.other": "La entidad ocultó {n} comentarios",
   "rating.confirmed_of.one": "{confirmed} de {declared} apoyo confirmado",
-  "rating.confirmed_of.other": "{confirmed} de {declared} apoyos confirmados"
+  "rating.confirmed_of.other": "{confirmed} de {declared} apoyos confirmados",
+  "contact.title": "Contacto público (opcional)",
+  "contact.hint": "Opcional. Usted decide qué mostrar. Los protectores independientes pueden dejarlo en blanco.",
+  "contact.website": "Sitio web (opcional)",
+  "contact.phone": "Teléfono institucional (opcional)",
+  "contact.address": "Dirección pública (opcional)",
+  "contact.save": "Guardar contacto",
+  "contact.website_invalid": "Introduzca una dirección web que empiece por http:// o https://.",
+  "contact.phone_invalid": "Use solo números, espacios y + ( ) - . en el teléfono.",
+  "contact.informed_label": "Informado por la organización",
+  "contact.website_short": "Sitio web",
+  "contact.phone_short": "Teléfono",
+  "contact.address_short": "Dirección",
+  "contact.disclaimer": "Comprobar estos datos depende de usted: el proyecto no los confirma."
 }
