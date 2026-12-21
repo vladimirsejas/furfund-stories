@@ -354,7 +354,7 @@ def test_project_license_and_public_disclosure_exist(path):
         assert "MIT" in (root/path).read_text(encoding="utf-8")[:500]
 
 
-@pytest.mark.parametrize("migration_target", ("0001_existing_schema","0003_organization_approval","head"))
+@pytest.mark.parametrize("migration_target", ("0001_baseline","0003_organization_approval","head"))
 def test_migration_revision_names_are_available(migration_target):
     root = Path(__file__).resolve().parents[1]
     migration_text = "\n".join(p.read_text(encoding="utf-8") for p in (root/"migrations"/"versions").glob("*.py"))

@@ -642,27 +642,6 @@ def withdraw_sponsorship(token: str, session: SessionDep):
     return RedirectResponse("/", status_code=303)
 
 
-@app.post("/admin/sponsorships/{sponsorship_id}/{decision}", dependencies=[Depends(validate_csrf)])
-def update_sponsorship_status(
-    sponsorship_id: int, decision: str, session: SessionDep,
-    organization: ActiveOrganization,
-):
-    sponsorship = session.exec(select(Sponsorship).where(
-        Sponsorship.id == sponsorship_id,
-        Sponsorship.organization_id == organization.id,
-    )).first()
-    if not sponsorship or sponsorship.withdrawn_at:
-        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
-    if decision not in {"confirm", "not_received"} or sponsorship.status != "declared":
-        raise HTTPException(status_code=400, detail=t("sponsorship.invalid_status"))
-    sponsorship.status = "confirmed" if decision == "confirm" else "not_received"
-    if decision == "confirm":
-        sponsorship.confirmed_at = utcnow()
-    session.add(sponsorship)
-    session.commit()
-    return RedirectResponse("/admin", status_code=303)
-
-
 @app.post("/admin/sponsorships/{sponsorship_id}/reply", dependencies=[Depends(validate_csrf)])
 def reply_to_sponsorship_rating(
     sponsorship_id: int, session: SessionDep,
@@ -689,6 +668,27 @@ def reply_to_sponsorship_rating(
     session.add(SponsorshipReply(
         rating_id=rating.id, organization_id=organization.id, body=body,
     ))
+    session.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/sponsorships/{sponsorship_id}/{decision}", dependencies=[Depends(validate_csrf)])
+def update_sponsorship_status(
+    sponsorship_id: int, decision: str, session: SessionDep,
+    organization: ActiveOrganization,
+):
+    sponsorship = session.exec(select(Sponsorship).where(
+        Sponsorship.id == sponsorship_id,
+        Sponsorship.organization_id == organization.id,
+    )).first()
+    if not sponsorship or sponsorship.withdrawn_at:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    if decision not in {"confirm", "not_received"} or sponsorship.status != "declared":
+        raise HTTPException(status_code=400, detail=t("sponsorship.invalid_status"))
+    sponsorship.status = "confirmed" if decision == "confirm" else "not_received"
+    if decision == "confirm":
+        sponsorship.confirmed_at = utcnow()
+    session.add(sponsorship)
     session.commit()
     return RedirectResponse("/admin", status_code=303)
 
