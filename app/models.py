@@ -83,3 +83,47 @@ class DonorReport(SQLModel, table=True):
     note: str = Field(default="", max_length=500)
     client_hash: str = Field(max_length=64, index=True)
     created_at: datetime = Field(default_factory=utcnow, index=True)
+
+class Sponsorship(SQLModel, table=True):
+    """A non-monetary support commitment. The management token is stored only as a hash."""
+
+    __tablename__ = "sponsorship"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    animal_id: int = Field(foreign_key="animal.id", index=True)
+    help_type: str = Field(max_length=30)
+    public_name: str = Field(max_length=40)
+    token_hash: str = Field(index=True, unique=True, max_length=64)
+    requester_hash: str = Field(index=True, max_length=64)
+    status: str = Field(default="declared", index=True, max_length=20)
+    created_at: datetime = Field(default_factory=utcnow, index=True)
+    confirmed_at: Optional[datetime] = Field(default=None)
+    withdrawn_at: Optional[datetime] = Field(default=None)
+
+
+class SponsorshipRating(SQLModel, table=True):
+    """One immutable rating per sponsorship; the author may withdraw it with its support."""
+
+    __tablename__ = "sponsorship_rating"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    sponsorship_id: int = Field(foreign_key="sponsorship.id", unique=True, index=True)
+    stars: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=1000)
+    is_public: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=utcnow)
+    withdrawn_at: Optional[datetime] = Field(default=None)
+
+
+class SponsorshipReply(SQLModel, table=True):
+    """A single public organization reply to a rating."""
+
+    __tablename__ = "sponsorship_reply"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    rating_id: int = Field(foreign_key="sponsorship_rating.id", unique=True, index=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    body: str = Field(max_length=1000)
+    created_at: datetime = Field(default_factory=utcnow)
+

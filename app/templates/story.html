@@ -14,6 +14,34 @@
     <p>{{ t('story.bank_name_prompt') }} <strong>{{ organization.bank_display_name }}</strong></p>
     {% if complaint_url %}<p><a class="touch-link" href="{{ complaint_url }}" target="_blank" rel="noopener noreferrer">{{ t('story.complaint_link', label=country_rule.get('complaint_label') or t('story.complaint_default')) }}</a></p>{% endif %}
   {% endif %}</section>
+  {% if organization.status == "approved" %}
+  <section class="form-card">
+    <h3>{{ t('sponsorship.title') }}</h3>
+    <p>{{ t('sponsorship.lead') }}</p>
+    <form method="post" action="/stories/{{ story.slug }}/sponsorships">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>{{ t('sponsorship.public_name') }}<input name="public_name" maxlength="40" minlength="2" required><small>{{ t('sponsorship.public_name_hint') }}</small></label>
+      <label>{{ t('sponsorship.help_type') }}<select name="help_type" required>
+        <option value="supplies">{{ t('sponsorship.supplies') }}</option>
+        <option value="care">{{ t('sponsorship.care') }}</option>
+        <option value="transport">{{ t('sponsorship.transport') }}</option>
+        <option value="volunteer">{{ t('sponsorship.volunteer') }}</option>
+        <option value="other">{{ t('sponsorship.other') }}</option>
+      </select></label>
+      <button class="button" type="submit">{{ t('sponsorship.submit') }}</button>
+    </form>
+    {% if sponsorships %}<ul>{% for item in sponsorships %}<li>{{ item.public_name }} — {{ t('sponsorship.status.' ~ item.status) }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  {% endif %}
+  <section class="form-card">
+    <h3>{{ t('sponsorship.reviews') }}</h3>
+    {% for item in public_feedback %}
+      <article class="story-update"><strong>{{ item.sponsorship.public_name }}</strong> · {{ item.rating.stars }}/5
+        {% if item.rating.comment %}<p>{{ item.rating.comment }}</p>{% endif %}
+        {% if item.reply %}<p><strong>{{ t('sponsorship.reply_label') }}:</strong> {{ item.reply.body }}</p>{% endif %}
+      </article>
+    {% else %}<p>{{ t('sponsorship.no_reviews') }}</p>{% endfor %}
+  </section>
   {% if report_submitted %}<p class="status-banner" role="status">{{ t('report.confirmation') }}</p>{% endif %}
   <section class="report-box"><h3>{{ t('report.title') }}</h3><form method="post" action="/stories/{{ story.slug }}/report"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>{{ t('report.reason') }}<select name="reason" required><option value="name_mismatch">{{ t('report.name_mismatch') }}</option><option value="suspicious">{{ t('report.suspicious') }}</option><option value="other">{{ t('report.other') }}</option></select></label><label>{{ t('report.note') }}<textarea name="note" maxlength="500" rows="3"></textarea></label><button class="button secondary" type="submit">{{ t('report.submit') }}</button></form></section>
   {% if local_help_links %}
