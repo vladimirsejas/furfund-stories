@@ -7,7 +7,8 @@ from sqlmodel import select
 from app.config import settings
 from app.database import get_session
 from app.i18n import LANGUAGES, TRANSLATIONS
-from app.main import app, valid_cnpj
+from app.main import app
+from app.validators import valid_cnpj
 from app.models import Organization, Story, Animal, AuditEvent
 from app.security import make_session_token
 
@@ -149,7 +150,7 @@ def test_country_rules_file_has_required_fields_and_unique_codes():
     path = Path(__file__).resolve().parents[1] / "app" / "data" / "country_rules.json"
     rules = json.loads(path.read_text(encoding="utf-8"))
     required = {"code", "name", "registry_label", "example", "registry_url", "bank_name_note", "verified_on"}
-    optional = {"complaint_label", "complaint_url", "name_en", "registration_check"}
+    optional = {"complaint_label", "complaint_url", "name_en", "registration_check", "payment_examples"}
     assert rules and all(required.issubset(set(rule)) and set(rule).issubset(required | optional) for rule in rules)
     assert len({rule["code"] for rule in rules}) == len(rules)
     assert {"BR", "XX"}.issubset({rule["code"] for rule in rules})
@@ -185,11 +186,11 @@ def test_approval_migration_preserves_existing_organizations_as_approved():
     assert 'with op.batch_alter_table("organization")' in source
 
 
-def test_locale_keys_match_and_cnpj_error_is_translated():
+def test_locale_keys_match_and_registration_error_is_translated():
     english = set(TRANSLATIONS["en"])
     for code in LANGUAGES:
         assert set(TRANSLATIONS[code]) == english
-        assert TRANSLATIONS[code]["err.cnpj_invalid"].strip()
+        assert TRANSLATIONS[code]["err.registration_invalid"].strip()
 
 
 @pytest.mark.parametrize("unsafe_url", [

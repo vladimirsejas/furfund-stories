@@ -21,6 +21,8 @@
     } else if (rule.registry_url) {
       const plain = document.createElement("p"); plain.textContent = rule.registry_url; guidance.append(plain);
     }
+    const hint = document.getElementById("payment-examples");
+    if (hint) hint.textContent = (rule.payment_examples && rule.payment_examples.length) ? data.payment_prefix + " " + rule.payment_examples.join(", ") : "";
     name.value = rule.registry_label || "";
     url.value = rule.registry_url || "";
   }

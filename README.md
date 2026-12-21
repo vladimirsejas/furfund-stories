@@ -4,13 +4,13 @@
 
 FurFund Stories is an open-source web application for the Kaggle PetFinder.my "AI Fur Good" competition. Animal welfare organizations tell the story of each animal, people choose how they want to help, and (planned) an AI model estimates which animals are at higher risk of waiting a long time for adoption.
 
-> **Status: release candidate for review, not a live service.** The web application described under "What exists today" is implemented and covered by automated tests. Sponsorship, the AI model, real payments and a public hosted deployment are **not** implemented or configured. Nothing here receives, holds or processes money or card data.
+> **Status: release candidate for review, not a live service.** The web application described under "What exists today" is implemented and covered by automated tests. Supporter offers and ratings (non-monetary) are implemented. The AI model, real payments and a public hosted deployment are **not** implemented or configured. Nothing here receives, holds or processes money or card data.
 
 ## What exists today
 
-Verified against the code and the automated tests in this repository:
+Checked against the code and the automated tests in this repository:
 
-- **Organizations:** registration with legal name, country, public registry link and direct-help description; status `pending`, `approved`, `rejected` or `suspended`; review by an operator at `/operator`; every decision recorded in an append-only `audit_event` table. Approval records a platform decision and is **not** a legal certification or independent verification.
+- **Organizations:** registration with legal name, country, public registry link and direct-help description; status `pending`, `approved`, `rejected` or `suspended`; review by an operator at `/operator`; every decision recorded in the `audit_event` table (the application only adds records; it never edits or deletes them). Approval records a platform decision and is **not** a legal certification or independent verification.
 - **Animals and stories:** animals belong to one organization; one story per animal; edit, unpublish and append-only story updates; only approved organizations' published stories are public. Story text is always shown exactly as the organization wrote it.
 - **Photos:** upload validated by real image content (Pillow), format allow-list, 5 MB and pixel limits, random file names.
 - **Five interface languages:** English, Português, Español, Français, Deutsch. A language bar on every page; choice stored in the `lang` cookie (one year), otherwise the browser's `Accept-Language`, otherwise English. Only fixed interface text is translated; organizations' content is not.
@@ -25,7 +25,7 @@ Verified against the code and the automated tests in this repository:
 
 ## What does not exist yet
 
-- Sponsorship (including simulated sponsorship with several sponsors per animal), public removal record and accountability reports.
+- A public removal record and accountability reports.
 - Any AI/ML model and any risk estimate on the site. No model code is in this repository.
 - Real payments (by design the platform will only ever show the organization's own help method), translation of organizations' own content, hosting at shelters.
 - A public deployment: it needs a host, domain, HTTPS and secrets that are not configured here.
@@ -116,7 +116,7 @@ These are product rules and roadmap commitments, not claims that the correspondi
 
 ## Organization registration and approval
 
-Organizations provide their official name, country registration details, public registry link, bank recipient display name and direct-help instructions. Country reference cards live in `app/data/country_rules.json`; maintainers can edit this data file without changing application code. The generic `XX` entry is used when no country card is available. Only Brazilian CNPJ check digits are validated locally; other registration identifiers are accepted as entered.
+Organizations provide their legal name, country registration details, public registry link, bank recipient display name and direct-help instructions. Country reference cards live in `app/data/country_rules.json`; maintainers can edit this data file without changing application code. The generic `XX` entry is used when no country card is available. Only Brazilian CNPJ check digits are validated locally; other registration identifiers are accepted as entered.
 
 New organizations are pending by default and can continue managing animals and stories in their private dashboard. Only approved organizations and their published stories are shown publicly. An operator account must be an organization account whose email is listed in `OPERATOR_EMAILS`. Operators review organizations at `/operator`; approval, rejection, suspension and reactivation decisions are recorded in the append-only `audit_event` table.
 

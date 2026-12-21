@@ -4,7 +4,7 @@
 
 Sponsorship records practical, non-monetary support commitments for one animal cared for by one organization. It does not process, receive, store, or transfer money. A story can have multiple supporters.
 
-Supported help types are supplies, care, transport, volunteer time, and other practical help. The supporter chooses a short public display name. The feature does not request an email address, payment amount, bank details, or a legal name.
+Supported help types are vaccination, food and castration (neutering). The supporter chooses a short public display name. The feature does not request an email address, payment amount, bank details, or a legal name.
 
 ## Lifecycle
 
@@ -18,7 +18,7 @@ The organization can confirm or mark an offer as not received only while it is d
 
 ## Private management link
 
-A cryptographically random token is created when the offer is recorded. Only its SHA-256 hash is stored. The raw token is shown once on the creation response and is required to view, rate, or withdraw the offer. Losing the link means the supporter cannot manage that offer. Withdrawal invalidates the link, hides the rating and reply, clears the comment, and retains a non-public audit record.
+A cryptographically random token is created when the offer is recorded. Only its SHA-256 hash is stored. The raw token is shown once on the creation response and is required to view, rate, or withdraw the offer. Losing the link means the supporter cannot manage that offer. Withdrawing the support invalidates the link, replaces the public name with "Withdrawn", sets `withdrawn_at` on the offer, hides its rating and clears the comment. The offer row stays in the database with its status and withdrawal date; no separate audit entry is written for it.
 
 ## Privacy and abuse controls
 

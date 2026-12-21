@@ -23,8 +23,9 @@ from sqlmodel import Session, select
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
 from app.i18n import (
-    LANGUAGES, LANG_COOKIE, validate_required_notices, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
+    LANGUAGES, LANG_COOKIE, validate_required_notices, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t, tp,
 )
+from app.validators import check_registration
 from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, utcnow
 from app.security import (
     hash_password, verify_password, make_session_token, read_session_token,
@@ -60,6 +61,9 @@ async def lifespan(_: FastAPI):
     yield
 
 
+from app import logging_filters
+
+logging_filters.install()
 app = FastAPI(title=settings.site_name, version="0.1.0", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
 app.add_middleware(LanguageMiddleware)
@@ -114,18 +118,6 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 def country_rules() -> list[dict]:
     return json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
-
-
-def valid_cnpj(value: str) -> bool:
-    digits = re.sub(r"\D", "", value or "")
-    if len(digits) != 14 or len(set(digits)) == 1:
-        return False
-    def digit(base: str, weights: list[int]) -> str:
-        remainder = sum(int(n) * w for n, w in zip(base, weights)) % 11
-        return str(0 if remainder < 2 else 11 - remainder)
-    first = digit(digits[:12], [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-    second = digit(digits[:12] + first, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-    return digits[-2:] == first + second
 
 
 def record_audit(session: Session, organization: Organization, action: str, actor_email: str = "", detail: str = "") -> None:
@@ -265,6 +257,7 @@ def thumb_url(photo_path: str) -> str:
 
 
 templates.env.globals["thumb_url"] = thumb_url
+templates.env.globals["tp"] = tp
 
 
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
@@ -559,10 +552,10 @@ def create_organization(
     if country_code not in rules:
         country_code = "XX"
     registration_number = validate_text(registration_number, t("register.registration_number"), 64)
-    if rules[country_code].get("registration_check") == "cnpj":
-        if not valid_cnpj(registration_number):
-            raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
-        registration_number = re.sub(r"\D", "", registration_number)
+    checked = check_registration(rules[country_code].get("registration_check"), registration_number)
+    if checked is None:
+        raise HTTPException(status_code=400, detail=t("err.registration_invalid", document=rules[country_code].get("registry_label", "")))
+    registration_number = checked
     registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
     registry_url = (registry_url or rules[country_code].get("registry_url", "")).strip()
     try:

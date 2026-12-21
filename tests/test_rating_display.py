@@ -112,9 +112,9 @@ def test_declared_confirmed_supporters_and_age_are_always_shown(client):
     result = _reputation(org_id)
     assert (result["declared"], result["confirmed"], result["supporters"]) == (5, 3, 2)
     page = client.get(f"/stories/{slug}", cookies={"lang": "en"}).text
-    assert "2 supporter(s)" in page and "3 of 5 offers confirmed" in page and "on the site for 5 month(s)" in page
+    assert "2 supporters" in page and "3 of 5 offers confirmed" in page and "on the site for 5 months" in page
     pt = client.get(f"/stories/{slug}", cookies={"lang": "pt"}).text
-    assert "3 de 5 apoios confirmados" in pt and "no site há 5 mês(es)" in pt and "4,7/5" in pt
+    assert "3 de 5 apoios confirmados" in pt and "no site há 5 meses" in pt and "4,7/5" in pt
 
 
 def test_hidden_comment_counter_and_labels(client):
@@ -122,7 +122,7 @@ def test_hidden_comment_counter_and_labels(client):
     _fill(org_id, [5, 4, 5], days_apart=20, hidden_by_entity=2)
     assert _reputation(org_id)["hidden_comments"] == 2
     page = client.get(f"/stories/{slug}", cookies={"lang": "en"}).text
-    assert "The organization hid 2 comment(s)" in page
+    assert "The organization hid 2 comments" in page
     assert page.count("Comment hidden by the organization") == 2
 
 
@@ -139,8 +139,9 @@ def test_stars_are_amber_outlined_with_number_and_notice_stays(client):
 
 def test_rating_keys_exist_with_same_names_in_all_languages():
     keys = {k for k in json.loads((ROOT / "app/locales/en.json").read_text(encoding="utf-8")) if k.startswith("rating.")}
-    assert {"rating.few", "rating.seal_uniform", "rating.hidden_count", "rating.confirmed_of", "rating.supporters",
-            "rating.on_site_days", "rating.on_site_months", "rating.on_site_years", "rating.average_label"} <= keys
+    assert {"rating.few", "rating.seal_uniform", "rating.hidden_count.one", "rating.hidden_count.other",
+            "rating.confirmed_of.one", "rating.confirmed_of.other", "rating.supporters.one", "rating.supporters.other",
+            "rating.on_site_days.one", "rating.on_site_months.other", "rating.on_site_years.one", "rating.average_label"} <= keys
     for code in LANGUAGES:
         data = json.loads((ROOT / "app" / "locales" / f"{code}.json").read_text(encoding="utf-8"))
         assert {k for k in data if k.startswith("rating.")} == keys, code
@@ -154,3 +155,21 @@ def test_story_page_has_no_raw_rating_keys(client, code):
     assert "rating." not in page.replace("rating.", "", 0) or "rating.few" not in page
     for key in ("rating.few", "rating.supporters", "rating.confirmed_of", "rating.seal_uniform", "rating.hidden_count", "rating.on_site"):
         assert key not in page
+
+
+def test_plurals_are_real_words_not_s_in_parentheses():
+    import re
+    from app.i18n import tp, TRANSLATIONS
+    for code in LANGUAGES:
+        for key, value in TRANSLATIONS[code].items():
+            assert not re.search(r"\w\((?:s|es|en|e|n|ões)\)", value), (code, key)
+    from app import i18n
+    token = i18n._current_lang.set("en")
+    try:
+        assert tp("rating.supporters", 1) == "1 supporter" and tp("rating.supporters", 12) == "12 supporters"
+        i18n._current_lang.set("pt")
+        assert tp("rating.supporters", 0) == "0 apoiador" and tp("rating.supporters", 2) == "2 apoiadores"
+        i18n._current_lang.set("de")
+        assert tp("rating.on_site_days", 1) == "seit 1 Tag auf der Website" and tp("rating.on_site_days", 3) == "seit 3 Tagen auf der Website"
+    finally:
+        i18n._current_lang.reset(token)

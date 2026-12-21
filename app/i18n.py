@@ -90,6 +90,13 @@ def t(key: str, **values) -> str:
     return text
 
 
+def tp(key: str, count: int, **values) -> str:
+    """Pluralised text: looks up `<key>.one` or `<key>.other` using the rule of the current language."""
+    lang = current_language()
+    singular = count < 2 if lang in ("pt", "fr") else count == 1
+    return t(f"{key}.{'one' if singular else 'other'}", **{"n": count, **values})
+
+
 def safe_next_path(value: str | None) -> str:
     """Accept only internal absolute paths; anything else becomes '/'."""
     if not value or not value.startswith("/") or value.startswith("//") or "\\" in value:

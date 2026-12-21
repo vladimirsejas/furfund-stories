@@ -13,7 +13,7 @@ Last reviewed: 2026-12-19, on the finalization branch. Every control below is co
 | Tenant isolation | Every query and write is filtered by the logged-in organization; other organizations' records return 404 | test_app, test_security_regressions, test_story_updates |
 | Organization states | `pending` organizations may prepare content (hidden from the public); `rejected` and `suspended` ones cannot change anything (403); only `approved` organizations' stories are public | test_organization_approval, test_finalization |
 | Operators | Allow-list by e-mail (`OPERATOR_EMAILS`); that e-mail cannot be registered publicly (create the operator with `BOOTSTRAP_EMAIL`); every decision is written to `audit_event` | test_organization_approval, test_finalization |
-| Uploads | Real content checked with Pillow; JPEG/PNG/WebP only; 5 MB, 25 MP; declared type must match; random 128-bit file names; decompression bombs rejected | test_security_regressions, test_finalization |
+| Uploads | Real content checked with Pillow; JPEG/PNG/WebP only; 5 MB, 25 MP; declared type must match its content (`application/octet-stream` is also accepted, because the real content is decided by Pillow and not by the declared type); random 128-bit file names; decompression bombs rejected | test_security_regressions, test_finalization |
 | Injection | SQLModel/SQLAlchemy parameterized queries; Jinja2 auto-escaping (no `|safe`); registry links must be `https` | test_finalization |
 | Redirects | The language route only redirects to internal paths | test_i18n |
 | Traversal | Static/upload paths with `..` return 400/404 | test_finalization |

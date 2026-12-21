@@ -6,7 +6,7 @@ Demonstration images and videos were generated with AI (Gemini). When shown on t
 
 ## PetFinder.my AI Fur Good (Kaggle)
 
-The PetFinder.my AI Fur Good competition dataset hosted on Kaggle is not redistributed in this repository. Only model numbers/parameters produced by training are published here; the competition data and source images are not included.
+No data, images or model weights from the PetFinder.my AI Fur Good competition are in this repository. When a model exists, only the training code and aggregate metrics will be published; weights will be published only if compliance with the competition rules is confirmed.
 
 ## Third-party dependencies
 

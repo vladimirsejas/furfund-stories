@@ -14,7 +14,7 @@ You help keep this website orderly and safe. Before approving an organization, r
 
 ## Reports
 
-Read the reason and note. An organization under review remains visible, but payment details are hidden. Restore or suspend only after reviewing the facts. The website does not notify authorities or recover payments.
+Read the reason and note. Reports from several different visitors in the last 30 days show a notice on the organization's page: yellow ("recent reports") and, with twice as many, red. The notice never hides payment details and the page stays online. Choose **Archive reports** if the concern is resolved (the notice disappears) or **Suspend** only after reviewing the facts. The value `under_review` is a legacy status from earlier versions; migration 0006 turned it back into `approved`. The website does not notify authorities or recover payments.
 
 ## Demonstration
 
