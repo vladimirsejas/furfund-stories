@@ -74,28 +74,3 @@ jobs:
         env:
           SECRET_KEY: test-secret-key-with-sufficient-length
         run: touch .env && docker compose config -q
-
-  diagnose-files:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Full suite with annotations
-        env:
-          SECRET_KEY: test-secret-key-with-sufficient-length
-          BOOTSTRAP_EMAIL: ""
-          BOOTSTRAP_PASSWORD: ""
-        run: |
-          set +e
-          timeout 420 python -m pytest tests --timeout=60 -v -p no:cacheprovider > out.log 2>&1
-          code=$?
-          echo "exit=$code"
-          echo "::error::exit=$code lines=$(wc -l < out.log)"
-          grep -E "(FAILED|ERROR)" out.log | cut -c1-300 | head -15 | while IFS= read -r l; do echo "::error::$l"; done
-          tail -6 out.log | cut -c1-300 | while IFS= read -r l; do echo "::error::TAIL $l"; done
-          exit 0
