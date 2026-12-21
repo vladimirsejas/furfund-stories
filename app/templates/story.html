@@ -53,18 +53,9 @@
     <small>{{ t('story.local_help_notice') }}</small>
   </section>
   {% endif %}
-  <button class="button" type="button" onclick="shareStory()">{{ t('story.share') }}</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+  <button class="button" type="button" id="share-button">{{ t('story.share') }}</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
   </div>
 </article>
-<script>
-async function shareStory() {
-  const data = {title: document.title, text: {{ t('story.share_text', name=animal.name)|tojson }}, url: window.location.href};
-  const feedback = document.getElementById("share-feedback");
-  try {
-    if (navigator.share) { await navigator.share(data); }
-    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(data.url); feedback.textContent = {{ t('story.link_copied')|tojson }}; }
-    else { window.prompt({{ t('story.copy_prompt')|tojson }}, data.url); }
-  } catch (error) { if (error.name !== "AbortError") feedback.textContent = {{ t('story.share_failed')|tojson }}; }
-}
-</script>
+<script type="application/json" id="share-data">{{ {"text": t('story.share_text', name=animal.name), "copied": t('story.link_copied'), "prompt": t('story.copy_prompt'), "failed": t('story.share_failed')}|tojson }}</script>
+<script src="/static/js/share.js" defer></script>
 {% endblock %}

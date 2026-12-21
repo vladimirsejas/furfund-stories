@@ -72,6 +72,7 @@ class SecurityHeadersMiddleware:
         (b"x-frame-options", b"DENY"),
         (b"referrer-policy", b"strict-origin-when-cross-origin"),
         (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+        (b"content-security-policy", b"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"),
     )
 
     def __init__(self, app):
@@ -133,6 +134,31 @@ def require_operator(organization: Organization) -> None:
     if organization.email.lower() not in settings.operator_emails:
         raise HTTPException(status_code=403, detail=t("err.forbidden"))
 
+
+
+def parse_page(raw: str) -> int:
+    """Page numbers are positive integers; anything else (abc, 1.5, empty, negative) means page 1."""
+    raw = (raw or "").strip()
+    if not raw.isascii() or not raw.isdigit():
+        return 1
+    return max(1, min(int(raw), 100000))
+
+
+def client_ip(request: Request) -> str:
+    """Address used for throttling and report limits.
+
+    TRUSTED_PROXY_HOPS=0 (default): the TCP peer address; X-Forwarded-For is ignored.
+    TRUSTED_PROXY_HOPS=N: the entry N places from the RIGHT of X-Forwarded-For, i.e. the one
+    appended by our own N-th proxy. Entries further left can be forged by the client and are never used.
+    """
+    peer = request.client.host if request.client else "unknown"
+    hops = settings.trusted_proxy_hops
+    if hops <= 0:
+        return peer
+    entries = [item.strip() for item in request.headers.get("x-forwarded-for", "").split(",") if item.strip()]
+    if len(entries) < hops:
+        return peer
+    return entries[-hops]
 
 
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
@@ -260,7 +286,7 @@ def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> 
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: SessionDep):
-    page = max(1, min(int(request.query_params.get("page", "1") or 1), 100000))
+    page = parse_page(request.query_params.get("page", ""))
     country = request.query_params.get("country", "").strip()[:120]
     search = request.query_params.get("q", "").strip()[:100]
     statement = (
@@ -364,7 +390,7 @@ def login_page(request: Request):
 @app.post("/login", dependencies=[Depends(validate_csrf)])
 def login(request: Request, email: Annotated[str, Form()], password: Annotated[str, Form()], session: SessionDep):
     normalized_email = email.strip().lower()
-    address = request.client.host if request.client else "unknown"
+    address = client_ip(request)
     if login_is_blocked(normalized_email, address):
         return RedirectResponse("/login?error=1", status_code=303)
     organization = session.exec(select(Organization).where(Organization.email == normalized_email)).first()
@@ -542,7 +568,7 @@ def create_sponsorship(
     allowed_help = {"supplies", "care", "transport", "volunteer", "other"}
     if help_type not in allowed_help:
         raise HTTPException(status_code=400, detail=t("sponsorship.invalid_help"))
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     ip_hash = hmac.new(settings.secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
     from datetime import timedelta
     since = utcnow() - timedelta(days=1)
@@ -704,7 +730,7 @@ def report_story(slug: str, request: Request, session: SessionDep, reason: Annot
     note = (note or "").strip()
     if len(note) > 500 or (reason == "other" and not note):
         raise HTTPException(status_code=400, detail=t("report.note_required" if not note else "report.note_too_long"))
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     client_hash = hmac.new(settings.secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
     from datetime import timedelta
     recent = session.exec(select(DonorReport).where(DonorReport.client_hash == client_hash, DonorReport.created_at >= utcnow() - timedelta(days=1))).all()

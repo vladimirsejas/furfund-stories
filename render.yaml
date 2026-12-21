@@ -15,8 +15,8 @@ services:
         value: "true"
       - key: AUTO_APPROVE
         value: "false"
-      - key: FORWARDED_ALLOW_IPS
-        value: "*"
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
       - key: BOOTSTRAP_EMAIL
         sync: false
       - key: BOOTSTRAP_PASSWORD

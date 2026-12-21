@@ -208,7 +208,7 @@ def test_privileged_routes_deny_anonymous_and_non_operator(client, path, authent
             assert response.status_code in (404, 405)
 
 
-@pytest.mark.parametrize("value", ("-1","99999999999","0", pytest.param("abc", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page non-numeric raises ValueError")), pytest.param("1.5", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page decimal raises ValueError")), pytest.param("NaN", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page NaN raises ValueError"))))
+@pytest.mark.parametrize("value", ("-1","99999999999","0", "abc", "1.5", "NaN"))
 def test_extreme_page_parameters_never_return_server_error(client, value):
     response = client.get("/", params={"page":value})
     assert response.status_code == 200
@@ -272,7 +272,6 @@ def test_security_headers_are_present(client, header, value):
     assert response.headers.get(header) == value
 
 
-@pytest.mark.xfail(strict=True, reason="FALHA-005: Content-Security-Policy ausente")
 def test_content_security_policy_header_is_present(client):
     response = client.get("/")
     assert response.headers.get("content-security-policy")

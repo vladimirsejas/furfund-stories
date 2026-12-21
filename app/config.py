@@ -45,6 +45,10 @@ class Settings:
         self.demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
         self.demo_seed = os.getenv("DEMO_SEED", "false").strip().lower() == "true"
         try:
+            self.trusted_proxy_hops = max(0, min(10, int(os.getenv("TRUSTED_PROXY_HOPS", "0"))))
+        except ValueError:
+            self.trusted_proxy_hops = 0
+        try:
             self.report_threshold = max(2, int(os.getenv("REPORT_THRESHOLD", "3")))
         except ValueError:
             self.report_threshold = 3
