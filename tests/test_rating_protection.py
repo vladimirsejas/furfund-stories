@@ -96,7 +96,7 @@ def test_migration_installs_the_same_triggers():
 
 def test_only_the_author_can_withdraw_a_rating_and_it_stops_counting(client):
     org_id, slug, token, _, rating_id = _rated(client)
-    assert "Average 4.0/5" in client.get(f"/stories/{slug}", cookies={"lang": "en"}).text
+    assert "4/5" in client.get(f"/stories/{slug}", cookies={"lang": "en"}).text
     # No route lets an entity or operator withdraw/delete a rating.
     paths = {(r.path, m) for r in app.routes for m in getattr(r, "methods", set())}
     assert not [p for p, m in paths if "rating" in p and m in {"DELETE", "PUT", "PATCH"}]
@@ -138,7 +138,7 @@ def test_comment_can_be_hidden_but_stars_keep_counting(client, who):
         expected, state = "Comment hidden by the operator", "hidden_by_operator"
     page = client.get(f"/stories/{slug}", cookies={"lang": "en"}).text
     assert "Secret opinion" not in page and expected in page
-    assert "4/5" in page and "Average 4.0/5 from 1" in page
+    assert "4/5" in page and "Still few ratings" in page
     session = _db()
     try:
         rating = session.get(SponsorshipRating, rating_id)

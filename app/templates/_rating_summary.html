@@ -1,0 +1,7 @@
+<div class="rating-summary">
+{% if rating_summary.enough %}<p class="rating-score">{% with value=rating_summary.average_value|round(0, 'common')|int %}<span class="stars" role="img" aria-label="{{ t('rating.average_label') }} {{ rating_summary.average }}/5"><span class="star-icons" aria-hidden="true">{% for n in range(1,6) %}<span class="star {{ 'on' if n <= value else 'off' }}">&#9733;</span>{% endfor %}</span> <strong class="star-number">{{ rating_summary.average }}/5</strong></span>{% endwith %}</p>
+{% else %}<p class="rating-few">{{ t('rating.few') }}</p>{% endif %}
+<p class="rating-facts">{{ t('rating.supporters', n=rating_summary.supporters) }} · {{ t('rating.confirmed_of', confirmed=rating_summary.confirmed, declared=rating_summary.declared) }} · {{ t(rating_summary.age_key, n=rating_summary.age_n) }}</p>
+{% if rating_summary.uniform %}<p class="rating-seal">{{ t('rating.seal_uniform') }}</p>{% endif %}
+{% if rating_summary.hidden_comments %}<p class="rating-hidden-count">{{ t('rating.hidden_count', n=rating_summary.hidden_comments) }}</p>{% endif %}
+</div>

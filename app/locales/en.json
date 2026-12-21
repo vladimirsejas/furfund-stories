@@ -239,7 +239,15 @@
   "rating.hidden_by_entity": "Comment hidden by the organization",
   "rating.hidden_by_operator": "Comment hidden by the operator",
   "rating.cannot_hide": "This comment cannot be hidden.",
-  "rating.summary": "Average {average}/5 from {count} rating(s). Ratings with a hidden comment still count.",
   "rating.operator_title": "Rating comments",
-  "rating.operator_empty": "No visible comments."
+  "rating.operator_empty": "No visible comments.",
+  "rating.few": "Still few ratings",
+  "rating.average_label": "Average rating",
+  "rating.supporters": "{n} supporter(s)",
+  "rating.confirmed_of": "{confirmed} of {declared} offers confirmed",
+  "rating.on_site_days": "on the site for {n} day(s)",
+  "rating.on_site_months": "on the site for {n} month(s)",
+  "rating.on_site_years": "on the site for {n} year(s)",
+  "rating.seal_uniform": "few variations in the ratings",
+  "rating.hidden_count": "The organization hid {n} comment(s)"
 }

@@ -239,7 +239,15 @@
   "rating.hidden_by_entity": "Commentaire masqué par l’organisation",
   "rating.hidden_by_operator": "Commentaire masqué par l’opérateur",
   "rating.cannot_hide": "Ce commentaire ne peut pas être masqué.",
-  "rating.summary": "Moyenne {average}/5 sur {count} évaluation(s). Les évaluations dont le commentaire est masqué comptent toujours.",
   "rating.operator_title": "Commentaires d’évaluations",
-  "rating.operator_empty": "Aucun commentaire visible."
+  "rating.operator_empty": "Aucun commentaire visible.",
+  "rating.few": "Encore peu d’évaluations",
+  "rating.average_label": "Note moyenne",
+  "rating.supporters": "{n} soutien(s)",
+  "rating.confirmed_of": "{confirmed} sur {declared} aides confirmées",
+  "rating.on_site_days": "sur le site depuis {n} jour(s)",
+  "rating.on_site_months": "sur le site depuis {n} mois",
+  "rating.on_site_years": "sur le site depuis {n} an(s)",
+  "rating.seal_uniform": "peu de variations dans les notes",
+  "rating.hidden_count": "L’organisation a masqué {n} commentaire(s)"
 }

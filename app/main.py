@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlmodel import Session, select
 
 from app.config import BASE_DIR, settings
@@ -148,6 +148,52 @@ def brand_assets() -> dict:
         "icon": first("logo-icone.png"),                    # small icon shown next to the name
         "illustration": first("logo-ilustracao.png"),       # picture on the About page
         "favicon": first("favicon.ico", "favicon.png"),
+    }
+
+
+MIN_RATINGS_TO_SHOW = 3
+MIN_DAYS_BETWEEN_RATINGS = 14
+UNIFORM_SEAL_MIN_RATINGS = 20
+
+
+def _aware(moment):
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def organization_reputation(session: Session, organization: Organization) -> dict:
+    """Public numbers about an organization's supporters. The average is shown only with enough history."""
+    offers = session.exec(select(Sponsorship).where(
+        Sponsorship.organization_id == organization.id, Sponsorship.withdrawn_at.is_(None))).all()
+    confirmed = [o for o in offers if o.status == "confirmed"]
+    ratings = session.exec(select(SponsorshipRating).join(Sponsorship, Sponsorship.id == SponsorshipRating.sponsorship_id).where(
+        Sponsorship.organization_id == organization.id, Sponsorship.status == "confirmed",
+        Sponsorship.withdrawn_at.is_(None), SponsorshipRating.is_public.is_(True),
+        SponsorshipRating.withdrawn_at.is_(None))).all()  # withdrawn ratings never count
+    hidden = session.exec(select(SponsorshipRating).join(Sponsorship, Sponsorship.id == SponsorshipRating.sponsorship_id).where(
+        Sponsorship.organization_id == organization.id, SponsorshipRating.withdrawn_at.is_(None),
+        SponsorshipRating.comment_visibility == "hidden_by_entity")).all()
+    days_on_site = max(0, (utcnow() - _aware(organization.created_at)).days)
+    if days_on_site >= 365:
+        age_key, age_n = "rating.on_site_years", days_on_site // 365
+    elif days_on_site >= 30:
+        age_key, age_n = "rating.on_site_months", days_on_site // 30
+    else:
+        age_key, age_n = "rating.on_site_days", days_on_site
+    span_days = (max(_aware(r.created_at) for r in ratings) - min(_aware(r.created_at) for r in ratings)).days if ratings else 0
+    enough = len(ratings) >= MIN_RATINGS_TO_SHOW and span_days >= MIN_DAYS_BETWEEN_RATINGS
+    average = None
+    if enough:
+        average = f"{sum(r.stars for r in ratings) / len(ratings):.1f}"
+        if current_language() != "en":
+            average = average.replace(".", ",")
+    return {
+        "enough": enough, "average": average, "average_value": float(average.replace(",", ".")) if average else 0,
+        "count": len(ratings),
+        "supporters": len({o.requester_hash for o in confirmed}),
+        "declared": len(offers), "confirmed": len(confirmed),
+        "age_key": age_key, "age_n": age_n,
+        "uniform": len(ratings) >= UNIFORM_SEAL_MIN_RATINGS and all(r.stars == 5 for r in ratings),
+        "hidden_comments": len(hidden),
     }
 
 
@@ -401,9 +447,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         if rating and item.status == "confirmed":
             reply = session.exec(select(SponsorshipReply).where(SponsorshipReply.rating_id == rating.id)).first()
             public_feedback.append({"sponsorship": item, "rating": rating, "reply": reply})
-    rating_summary = None
-    if public_feedback:
-        rating_summary = {"count": len(public_feedback), "average": f"{sum(i['rating'].stars for i in public_feedback) / len(public_feedback):.1f}"}
+    rating_summary = organization_reputation(session, organization)
     updates = session.exec(
         select(StoryUpdate)
         .where(StoryUpdate.story_id == story.id, StoryUpdate.organization_id == organization.id)
@@ -881,6 +925,17 @@ def create_animal(
     return RedirectResponse("/admin", status_code=303)
 
 
+def clean_photo(content: bytes) -> bytes:
+    """Re-encode an uploaded photo: orientation applied, all metadata (EXIF, GPS) dropped, RGB, max 1600 px, JPEG 82."""
+    with Image.open(BytesIO(content)) as source:
+        image = ImageOps.exif_transpose(source)  # applies the rotation, then the tag is gone
+        image = image.convert("RGB")             # also flattens palette/alpha
+    image.thumbnail((1600, 1600))
+    out = BytesIO()
+    image.save(out, format="JPEG", quality=82)   # no exif= argument: nothing is carried over
+    return out.getvalue()
+
+
 @app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])
 async def upload_animal_photo(
     animal_id: int, session: SessionDep,
@@ -907,7 +962,11 @@ async def upload_animal_photo(
     expected_mime, extension = ALLOWED_IMAGE_FORMATS[image_format]
     if photo.content_type not in {expected_mime, "application/octet-stream"}:
         raise HTTPException(status_code=400, detail=t("err.image_mime"))
-    filename = f"{secrets.token_hex(16)}{extension}"
+    try:
+        content = clean_photo(content)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(status_code=400, detail=t("err.image_invalid"))
+    filename = f"{secrets.token_hex(16)}.jpg"
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (settings.upload_dir / filename).write_bytes(content)
     animal.photo_path = f"/uploads/{filename}"

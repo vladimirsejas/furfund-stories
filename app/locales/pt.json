@@ -239,7 +239,15 @@
   "rating.hidden_by_entity": "Comentário ocultado pela entidade",
   "rating.hidden_by_operator": "Comentário ocultado pelo operador",
   "rating.cannot_hide": "Este comentário não pode ser ocultado.",
-  "rating.summary": "Média {average}/5 em {count} avaliação(ões). Avaliações com comentário oculto continuam contando.",
   "rating.operator_title": "Comentários de avaliações",
-  "rating.operator_empty": "Nenhum comentário visível."
+  "rating.operator_empty": "Nenhum comentário visível.",
+  "rating.few": "Ainda poucas avaliações",
+  "rating.average_label": "Nota média",
+  "rating.supporters": "{n} apoiador(es)",
+  "rating.confirmed_of": "{confirmed} de {declared} apoios confirmados",
+  "rating.on_site_days": "no site há {n} dia(s)",
+  "rating.on_site_months": "no site há {n} mês(es)",
+  "rating.on_site_years": "no site há {n} ano(s)",
+  "rating.seal_uniform": "poucas variações nas notas",
+  "rating.hidden_count": "A entidade ocultou {n} comentário(s)"
 }
