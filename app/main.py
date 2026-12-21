@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlmodel import Session, select
 
 from app.config import BASE_DIR, settings
@@ -881,6 +881,17 @@ def create_animal(
     return RedirectResponse("/admin", status_code=303)
 
 
+def clean_photo(content: bytes) -> bytes:
+    """Re-encode an uploaded photo: orientation applied, all metadata (EXIF, GPS) dropped, RGB, max 1600 px, JPEG 82."""
+    with Image.open(BytesIO(content)) as source:
+        image = ImageOps.exif_transpose(source)  # applies the rotation, then the tag is gone
+        image = image.convert("RGB")             # also flattens palette/alpha
+    image.thumbnail((1600, 1600))
+    out = BytesIO()
+    image.save(out, format="JPEG", quality=82)   # no exif= argument: nothing is carried over
+    return out.getvalue()
+
+
 @app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])
 async def upload_animal_photo(
     animal_id: int, session: SessionDep,
@@ -907,7 +918,11 @@ async def upload_animal_photo(
     expected_mime, extension = ALLOWED_IMAGE_FORMATS[image_format]
     if photo.content_type not in {expected_mime, "application/octet-stream"}:
         raise HTTPException(status_code=400, detail=t("err.image_mime"))
-    filename = f"{secrets.token_hex(16)}{extension}"
+    try:
+        content = clean_photo(content)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(status_code=400, detail=t("err.image_invalid"))
+    filename = f"{secrets.token_hex(16)}.jpg"
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (settings.upload_dir / filename).write_bytes(content)
     animal.photo_path = f"/uploads/{filename}"

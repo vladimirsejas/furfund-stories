@@ -87,9 +87,12 @@ The suite (159 tests at the time of writing) covers authentication, CSRF, organi
 - Photos and stories require appropriate authorization.
 - Any AI-generated image used in a demonstration must carry the caption "illustrative AI-generated image".
 
-## License
+## Licenses
 
-[MIT](LICENSE).
+- **Code:** [MIT](LICENSE).
+- **Documents** in `docs/` and the explanatory texts of this README: [CC BY 4.0](LICENSE-DOCS.md).
+- **Name and logo:** see [TRADEMARK.md](TRADEMARK.md). The MIT License covers the code, not the brand.
+- **Data:** the data of the PetFinder.my competition is **not** part of this repository and is not redistributed here. The demonstration data are fictional.
 
 
 ## Product rules: free access and direct help
