@@ -185,7 +185,9 @@ def test_home_has_translated_social_preview_metadata(client):
     assert '<meta property="og:title" content="Histórias de animais que esperam por ajuda — FurFund Stories">' in response.text
     assert '<meta property="og:description" content="Histórias de animais que esperam por ajuda">' in response.text
     assert '<meta property="og:type" content="website">' in response.text
-    assert '<meta name="twitter:card" content="summary">' in response.text
+    # The home page carries the brand illustration as its preview image.
+    assert '<meta property="og:image" content="http://testserver/static/brand/logo-ilustracao.png">' in response.text
+    assert '<meta name="twitter:card" content="summary_large_image">' in response.text
 
 
 
