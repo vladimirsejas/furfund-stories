@@ -275,5 +275,16 @@
   "contact.show_address": "Ich möchte diese Adresse öffentlich anzeigen",
   "contact.address_warning": "Veröffentlichen Sie nur die Adresse eines für die Öffentlichkeit geöffneten Sitzes. Leben die Tiere in einem Haus, vereinbaren Sie den Besuch lieber per Nachricht und nennen die Adresse erst danach. Aus Misshandlung gerettete Tiere können vom früheren Besitzer gesucht werden.",
   "contact.visits_arranged": "Besuche werden mit der Organisation vereinbart",
-  "home.hero_alt": "Welpe, der in einer Muschel schläft"
+  "home.hero_alt": "Welpe, der in einer Muschel schläft",
+  "kind.label": "Art",
+  "kind.registered": "Organisation mit Registrierung",
+  "kind.independent": "Unabhängiger Tierschützer, ohne formelle Registrierung",
+  "kind.independent_hint": "Nur für unabhängige Tierschützer: Die Registriernummer wird nicht benötigt, aber eine Referenz, die Spender prüfen können, ist Pflicht.",
+  "kind.reference_url": "Referenzlink (https), zum Beispiel eine Tierarztpraxis, die Ihre Arbeit kennt, oder eine öffentliche Seite mit Ihrer Rettungsgeschichte",
+  "kind.reference_note": "Wie arbeiten Sie mit den Tieren? (mindestens 40 Zeichen)",
+  "kind.badge": "Ohne formelle Registrierung",
+  "kind.reference_label": "Von der Person angegebene Referenz",
+  "err.reference_url_invalid": "Geben Sie einen Referenzlink an, der mit https:// beginnt (ohne Leerzeichen, höchstens 300 Zeichen).",
+  "err.reference_note_invalid": "Beschreiben Sie in 40 bis 500 Zeichen, wie Sie mit den Tieren arbeiten.",
+  "notice.independent": "Diese Person hat keine formelle Registrierung, daher gibt es kein öffentliches Register zum Prüfen. Öffnen Sie die angegebene Referenz und bitten Sie um Fotos und Neuigkeiten des Tieres, bevor Sie erneut helfen."
 }

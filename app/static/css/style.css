@@ -60,3 +60,4 @@ label.check-row{display:flex!important;flex-direction:row;align-items:center;gap
 .hero-with-art{display:flex;flex-direction:column;gap:12px;max-width:none}.hero-art{width:100%;max-width:220px;height:auto;align-self:flex-start;border-radius:8px}.hero-text{max-width:720px}
 @media(min-width:760px){.hero-with-art{flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:32px}.hero-with-art .hero-art{align-self:center;flex:0 0 220px}}
 .brand-icon{height:32px;width:32px}
+.kind-badge{display:inline-block;margin:0 0 0 6px;padding:3px 10px;border:2px solid #A94F16;border-radius:999px;background:#FFFEFA;color:#232629;font-weight:700;font-size:.85rem;vertical-align:middle}.story-card .kind-badge{margin:4px 0}.notice-independent{padding:8px 10px;border-left:5px solid #A94F16;background:#F5F5F0}.operator-independent{padding:8px 12px;border:2px solid #A94F16;border-radius:6px;margin:6px 0}

@@ -275,5 +275,16 @@
   "contact.show_address": "Je veux afficher cette adresse publiquement",
   "contact.address_warning": "Ne publiez que l’adresse d’un siège ouvert au public. Si les animaux vivent dans une maison, convenez plutôt de la visite par message et ne donnez l’adresse qu’ensuite. Les animaux sauvés de la maltraitance peuvent être recherchés par leur ancien propriétaire.",
   "contact.visits_arranged": "Les visites se conviennent avec l’organisation",
-  "home.hero_alt": "Petit chien qui dort dans une coquille"
+  "home.hero_alt": "Petit chien qui dort dans une coquille",
+  "kind.label": "Type",
+  "kind.registered": "Organisation enregistrée",
+  "kind.independent": "Protecteur indépendant, sans enregistrement formel",
+  "kind.independent_hint": "Uniquement pour les protecteurs indépendants : le numéro d’enregistrement n’est pas nécessaire, mais une référence que les donateurs peuvent consulter est obligatoire.",
+  "kind.reference_url": "Lien de référence (https), par exemple une clinique vétérinaire qui connaît votre travail ou une page publique avec l’historique des sauvetages",
+  "kind.reference_note": "Comment travaillez-vous avec les animaux ? (au moins 40 caractères)",
+  "kind.badge": "Sans enregistrement formel",
+  "kind.reference_label": "Référence indiquée par la personne",
+  "err.reference_url_invalid": "Saisissez un lien de référence commençant par https:// (sans espaces, 300 caractères au plus).",
+  "err.reference_note_invalid": "Décrivez votre façon de travailler avec les animaux en 40 à 500 caractères.",
+  "notice.independent": "Cette personne n’a pas d’enregistrement formel, il n’y a donc pas de registre public à consulter. Ouvrez la référence indiquée et demandez des photos et des nouvelles de l’animal avant d’aider à nouveau."
 }

@@ -155,3 +155,7 @@ python -m app.backup import furfund-backup.zip
 ```
 
 The archive contains the SQLite database and uploaded photos. Stop application writes during restore.
+
+## Two trust levels
+
+Registration offers two kinds of entity. An **organization with a registration** gives a registration number and a public register link, and the document check of its country runs. An **independent protector, no formal registration** gives instead an https reference link that a donor can check (for example a veterinary clinic that knows the work, or a public page with the rescue history) and a short text about how they work with the animals (at least 40 characters). Independent protectors always wait for an operator, even with `AUTO_APPROVE=true`, which only applies to organizations with a registration. Public pages show the badge "No formal registration" and an extra sentence in the donor notice. The badge is information for the donor, not a defect and not a certification.

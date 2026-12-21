@@ -24,6 +24,9 @@ class Organization(SQLModel, table=True):
     registry_url: str = Field(default="", max_length=300)
     bank_display_name: str = Field(default="", max_length=160)
     payment_info: str = Field(default="", max_length=1000)
+    registration_kind: str = Field(default="registered", max_length=12)  # registered | independent
+    reference_url: str = Field(default="", max_length=300)
+    reference_note: str = Field(default="", max_length=500)
     contact_website: str = Field(default="", max_length=200)
     contact_address: str = Field(default="", max_length=300)
     contact_address_public: bool = Field(default=False)  # the address stays hidden unless the organization ticks the box

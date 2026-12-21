@@ -138,6 +138,19 @@ def clean_contact(website: str, address: str, show_address: bool = False) -> tup
     return website, address, bool(show_address and address)
 
 
+def clean_https_link(value: str, error_key: str) -> str:
+    """A link of up to 300 characters, https only, without spaces."""
+    value = (value or "").strip()
+    try:
+        parts = urlsplit(value)
+        ok = parts.scheme == "https" and bool(parts.netloc) and len(value) <= 300 and not any(c.isspace() for c in value)
+    except ValueError:
+        ok = False
+    if not ok:
+        raise HTTPException(status_code=400, detail=t(error_key))
+    return value
+
+
 def require_operator(organization: Organization) -> None:
     if organization.email.lower() not in settings.operator_emails:
         raise HTTPException(status_code=403, detail=t("err.forbidden"))
@@ -567,7 +580,11 @@ def create_organization(
     payment_info: Annotated[str, Form()] = "",
     contact_website: Annotated[str, Form()] = "", contact_address: Annotated[str, Form()] = "",
     contact_address_public: Annotated[bool, Form()] = False,
+    registration_kind: Annotated[str, Form()] = "registered",
+    reference_url: Annotated[str, Form()] = "", reference_note: Annotated[str, Form()] = "",
 ):
+    independent = registration_kind == "independent"
+    registration_kind = "independent" if independent else "registered"
     contact_website, contact_address, contact_address_public = clean_contact(contact_website, contact_address, contact_address_public)
     name = validate_text(name, t("field.name"), 160)
     city = validate_text(city, t("field.city"), 120)
@@ -578,25 +595,35 @@ def create_organization(
     rules = {item["code"]: item for item in country_rules()}
     if country_code not in rules:
         country_code = "XX"
-    registration_number = validate_text(registration_number, t("register.registration_number"), 64)
-    checked = check_registration(rules[country_code].get("registration_check"), registration_number)
-    if checked is None:
-        raise HTTPException(status_code=400, detail=t("err.registration_invalid", document=rules[country_code].get("registry_label", "")))
-    registration_number = checked
-    registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
-    registry_url = (registry_url or rules[country_code].get("registry_url", "")).strip()
-    try:
-        parsed_registry_url = urlsplit(registry_url)
-        valid_registry_url = (
-            parsed_registry_url.scheme.lower() == "https"
-            and bool(parsed_registry_url.netloc)
-            and len(registry_url) <= 300
-            and not any(character.isspace() for character in registry_url)
-        )
-    except ValueError:
-        valid_registry_url = False
-    if not valid_registry_url:
-        raise HTTPException(status_code=400, detail=t("err.registry_url_invalid"))
+    if independent:
+        # No registration exists to check: a donor-checkable reference link and a short description replace it.
+        registration_number, registry_name, registry_url = "", "", ""
+        reference_url = clean_https_link(reference_url, "err.reference_url_invalid")
+        reference_note = (reference_note or "").strip()
+        if len(reference_note) < 40 or len(reference_note) > 500:
+            raise HTTPException(status_code=400, detail=t("err.reference_note_invalid"))
+    else:
+        reference_url, reference_note = "", ""
+    if not independent:
+        registration_number = validate_text(registration_number, t("register.registration_number"), 64)
+        checked = check_registration(rules[country_code].get("registration_check"), registration_number)
+        if checked is None:
+            raise HTTPException(status_code=400, detail=t("err.registration_invalid", document=rules[country_code].get("registry_label", "")))
+        registration_number = checked
+        registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
+        registry_url = (registry_url or rules[country_code].get("registry_url", "")).strip()
+        try:
+            parsed_registry_url = urlsplit(registry_url)
+            valid_registry_url = (
+                parsed_registry_url.scheme.lower() == "https"
+                and bool(parsed_registry_url.netloc)
+                and len(registry_url) <= 300
+                and not any(character.isspace() for character in registry_url)
+            )
+        except ValueError:
+            valid_registry_url = False
+        if not valid_registry_url:
+            raise HTTPException(status_code=400, detail=t("err.registry_url_invalid"))
     bank_display_name = validate_text(bank_display_name, t("register.bank_display_name"), 160, minimum=0)
     payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
     email = email.strip().lower()
@@ -612,7 +639,8 @@ def create_organization(
     slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
-    status = "approved" if settings.auto_approve else "pending"
+    # AUTO_APPROVE is for demonstrations with registered organizations; an independent protector always waits for an operator.
+    status = "approved" if settings.auto_approve and not independent else "pending"
     organization = Organization(
         slug=slug, name=name, description=description, city=city, country=country,
         email=email, password_hash=hash_password(password), legal_name=legal_name,
@@ -620,6 +648,7 @@ def create_organization(
         registry_name=registry_name, registry_url=registry_url,
         bank_display_name=bank_display_name, payment_info=payment_info,
         contact_website=contact_website, contact_address=contact_address, contact_address_public=contact_address_public,
+        registration_kind=registration_kind, reference_url=reference_url, reference_note=reference_note,
         status=status, verification_level="informed",
     )
     session.add(organization)
