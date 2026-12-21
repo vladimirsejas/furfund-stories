@@ -31,6 +31,14 @@ Last reviewed: 2026-12-19, on the finalization branch. Every control below is co
 - Uvicorn starts with `--no-server-header`, so responses do not announce the server software.
 - Covered by `tests/test_proxy_csp_page.py` (forged headers) and `tests/test_donor_protection.py`.
 
+## Public contact, visit address and supporters' data
+
+- An organization may add an optional contact link (HTTPS only; a wa.me link is accepted) and an optional address for adoption visits. There is **no phone field**.
+- The address is **hidden by default**. It appears on the public story page only when the organization ticks "I want to show this address publicly" and the address is not empty. The form shows a warning next to the box (only publish the address of a headquarters open to the public; if animals live in a home, arrange visits by message; animals rescued from abuse may be sought by their former owner). A test checks that an unticked address is in no public page and not in the HTML.
+- Only the organization's address exists. Individual animals have no address field. The location shown for everything else stays city and country.
+- Shown contact details carry the label "Provided by the organization" and the text that checking them is up to the reader; the project does not confirm them.
+- **The project collects no contact data from supporters.** A supporter gives only a short public nickname: no e-mail, phone or address. Rate limiting uses a keyed hash of the connection address, never the address itself.
+
 ## Known limits (residual risks)
 
 1. **Sessions are stateless.** Logging out deletes the cookie in the browser, but a copied cookie stays valid until it expires (12 hours). Fixing it needs server-side session storage (a schema change), which was out of scope. Use HTTPS and `COOKIE_SECURE=true` so cookies are hard to copy.
