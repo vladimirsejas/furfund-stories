@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}{{ t('sponsorship.manage') }} — {{ SITE_NAME }}{% endblock %}{% block content %}
+<section class="form-card narrow">
+  <h1>{{ t('sponsorship.manage') }}</h1>
+  <p>{{ t('sponsorship.status.' ~ sponsorship.status) }}</p>
+  {% if rating and not rating.withdrawn_at %}
+    <h2>{{ t('sponsorship.rating_title') }}</h2>
+    <p>{{ rating.stars }} / 5</p>
+    {% if rating.comment %}<p>{{ rating.comment }}</p>{% endif %}
+    {% if reply %}<h3>{{ t('sponsorship.reply_label') }}</h3><p>{{ reply.body }}</p>{% endif %}
+  {% elif sponsorship.status == 'confirmed' %}
+    <h2>{{ t('sponsorship.rating_title') }}</h2>
+    <form method="post" action="/sponsorships/manage/{{ token }}/rating">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>{{ t('sponsorship.stars') }}<select name="stars" required>{% for value in range(1,6) %}<option value="{{ value }}">{{ value }}</option>{% endfor %}</select></label>
+      <label>{{ t('sponsorship.comment') }}<textarea name="comment" maxlength="1000" rows="4"></textarea></label>
+      <label><input type="checkbox" name="is_public" value="true"> {{ t('sponsorship.public') }}</label>
+      <button class="button" type="submit">{{ t('sponsorship.save_rating') }}</button>
+    </form>
+  {% else %}
+    <p>{{ t('sponsorship.rating_requires_confirmation') }}</p>
+  {% endif %}
+  <form method="post" action="/sponsorships/manage/{{ token }}/withdraw">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="button secondary" type="submit">{{ t('sponsorship.status.withdrawn') }}</button>
+  </form>
+</section>
+{% endblock %}
