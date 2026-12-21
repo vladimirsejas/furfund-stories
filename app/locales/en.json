@@ -163,7 +163,6 @@
   "report.note": "Note (required for Other; up to 500 characters)",
   "report.submit": "Submit report",
   "report.confirmation": "Your report was sent to this site's operator. No email or authority notification is sent. This site cannot recover money or reverse a payment.",
-  "report.under_review": "This organisation is under review. Payment information is temporarily hidden while the operator reviews the reports.",
   "report.invalid_reason": "Choose a valid report reason.",
   "report.note_too_long": "The note must be 500 characters or fewer.",
   "report.note_required": "Add a short note for this reason.",
@@ -174,7 +173,6 @@
   "operator.report_org": "Organisation",
   "operator.report_story": "Story",
   "operator.no_reports": "There are no reports.",
-  "operator.restore": "Restore",
   "home.filters": "Filters",
   "home.search": "Search by animal name",
   "home.country": "Country",
@@ -225,5 +223,9 @@
   "sponsorship.reviews": "Support feedback",
   "sponsorship.no_reviews": "No public feedback yet.",
   "sponsorship.reply_label": "Public reply",
-  "sponsorship.public_name_hint": "Use a nickname or short display name, not your full name."
+  "sponsorship.public_name_hint": "Use a nickname or short display name, not your full name.",
+  "report.warning_yellow": "Attention: recent reports",
+  "report.warning_red": "Alert: many recent reports",
+  "report.warning_note": "Reports come from visitors and nobody has decided on them yet. Check the organisation yourself before you help.",
+  "operator.archive": "Archive reports"
 }

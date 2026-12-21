@@ -163,7 +163,6 @@
   "report.note": "Observação (obrigatória para Outro; até 500 caracteres)",
   "report.submit": "Enviar denúncia",
   "report.confirmation": "Sua denúncia foi enviada ao operador deste site. Não é enviado e-mail nem aviso às autoridades. Este site não recupera dinheiro nem reverte pagamentos.",
-  "report.under_review": "Esta entidade está em análise. As informações de pagamento estão temporariamente ocultas enquanto o operador analisa as denúncias.",
   "report.invalid_reason": "Escolha um motivo válido para a denúncia.",
   "report.note_too_long": "A observação deve ter no máximo 500 caracteres.",
   "report.note_required": "Inclua uma breve observação para este motivo.",
@@ -174,7 +173,6 @@
   "operator.report_org": "Entidade",
   "operator.report_story": "História",
   "operator.no_reports": "Não há denúncias.",
-  "operator.restore": "Restaurar",
   "home.filters": "Filtros",
   "home.search": "Buscar pelo nome do animal",
   "home.country": "País",
@@ -225,5 +223,9 @@
   "sponsorship.reviews": "Retornos sobre a ajuda",
   "sponsorship.no_reviews": "Ainda não há avaliações públicas.",
   "sponsorship.reply_label": "Resposta pública",
-  "sponsorship.public_name_hint": "Use um apelido ou nome curto de exibição, não seu nome completo."
+  "sponsorship.public_name_hint": "Use um apelido ou nome curto de exibição, não seu nome completo.",
+  "report.warning_yellow": "Atenção: denúncias recentes",
+  "report.warning_red": "Alerta: muitas denúncias recentes",
+  "report.warning_note": "As denúncias vêm de visitantes e ninguém decidiu sobre elas ainda. Confira a entidade por conta própria antes de ajudar.",
+  "operator.archive": "Arquivar denúncias"
 }

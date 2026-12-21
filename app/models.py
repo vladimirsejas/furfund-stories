@@ -83,6 +83,8 @@ class DonorReport(SQLModel, table=True):
     note: str = Field(default="", max_length=500)
     client_hash: str = Field(max_length=64, index=True)
     created_at: datetime = Field(default_factory=utcnow, index=True)
+    archived_at: Optional[datetime] = Field(default=None)
+
 
 class Sponsorship(SQLModel, table=True):
     """A non-monetary support commitment. The management token is stored only as a hash."""

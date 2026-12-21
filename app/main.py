@@ -52,7 +52,7 @@ async def lifespan(_: FastAPI):
                 session.add(Organization(
                     slug="organizacao-demo", name="Demo organization",
                     description="Organização demonstrativa para testar a publicação.",
-                    city="Rio Claro", country="Brasil", email=settings.bootstrap_email,
+                    city="Demo city", country="Demo country", email=settings.bootstrap_email,
                     password_hash=hash_password(settings.bootstrap_password),
                 ))
                 session.commit()
@@ -159,6 +159,25 @@ def client_ip(request: Request) -> str:
     if len(entries) < hops:
         return peer
     return entries[-hops]
+
+
+def report_warning_level(session: Session, organization_id: int) -> str | None:
+    """Public warning from recent reports. Reports never hide payment details or take a page offline.
+
+    Counts distinct reporter hashes (one person = one) in the last 30 days, ignoring archived reports.
+    threshold -> "yellow"; twice the threshold -> "red". The numbers themselves are never shown.
+    """
+    from datetime import timedelta
+    hashes = session.exec(select(DonorReport.client_hash).where(
+        DonorReport.organization_id == organization_id, DonorReport.archived_at.is_(None),
+        DonorReport.created_at >= utcnow() - timedelta(days=30),
+    ).distinct()).all()
+    count = len(set(hashes))
+    if count >= 2 * settings.report_threshold:
+        return "red"
+    if count >= settings.report_threshold:
+        return "yellow"
+    return None
 
 
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
@@ -306,7 +325,7 @@ def home(request: Request, session: SessionDep):
     has_next = len(rows) > 12
     rows = rows[:12]
     items = [{"story": story, "animal": animal, "organization": organization} for story, animal, organization in rows]
-    country_names = {"BR": "Brazil", "US": "United States", "PT": "Portugal", "MX": "Mexico", "FR": "France", "DE": "Germany", "CA": "Canada"}
+    country_names = {rule["code"]: rule.get("name_en") or rule["name"] for rule in country_rules()}
     countries = sorted({country_names.get(code, country) for code, country in session.exec(select(Organization.country_code, Organization.country).where(Organization.status.in_({"approved", "under_review"})).distinct()).all()})
     return render_template(request, "home.html", {
         "items": items, "page": page, "has_next": has_next, "country": country,
@@ -379,6 +398,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         "local_help_links": _local_help_links(organization),
         "country_rule": country_rule, "complaint_url": complaint_url,
         "report_submitted": request.query_params.get("reported") == "1",
+        "report_warning": report_warning_level(session, organization.id),
     })
 
 
@@ -449,7 +469,7 @@ def create_organization(
     if country_code not in rules:
         country_code = "XX"
     registration_number = validate_text(registration_number, t("register.registration_number"), 64)
-    if country_code == "BR":
+    if rules[country_code].get("registration_check") == "cnpj":
         if not valid_cnpj(registration_number):
             raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
         registration_number = re.sub(r"\D", "", registration_number)
@@ -738,13 +758,6 @@ def report_story(slug: str, request: Request, session: SessionDep, reason: Annot
         raise HTTPException(status_code=429, detail=t("report.rate_limited"))
     session.add(DonorReport(organization_id=organization.id, story_id=story.id, reason=reason, note=note, client_hash=client_hash))
     session.commit()
-    if reason == "name_mismatch" and organization.status == "approved":
-        hashes = session.exec(select(DonorReport.client_hash).where(DonorReport.organization_id == organization.id, DonorReport.reason == "name_mismatch", DonorReport.created_at >= utcnow() - timedelta(days=30)).distinct()).all()
-        if len(set(hashes)) >= settings.report_threshold:
-            organization.status = "under_review"
-            session.add(organization)
-            record_audit(session, organization, "automatic_review", "", "Distinct name-mismatch reports reached threshold")
-            session.commit()
     return RedirectResponse(f"/stories/{slug}?reported=1", status_code=303)
 
 
@@ -752,13 +765,25 @@ def report_story(slug: str, request: Request, session: SessionDep, reason: Annot
 def operator_report_decision(report_id: int, decision: str, session: SessionDep, operator: Annotated[Organization, Depends(current_organization)]):
     require_operator(operator)
     report = session.get(DonorReport, report_id)
-    if not report or decision not in {"restore", "suspend"}:
+    if not report or decision not in {"archive", "restore", "suspend"}:
         raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
     organization = session.get(Organization, report.organization_id)
     if not organization:
         raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
-    organization.status = "approved" if decision == "restore" else "suspended"
-    session.add(organization)
+    if decision == "suspend":
+        organization.status = "suspended"
+        session.add(organization)
+    else:
+        # Archiving clears the public warning: every open report about this organization stops counting.
+        now = utcnow()
+        for open_report in session.exec(select(DonorReport).where(
+            DonorReport.organization_id == organization.id, DonorReport.archived_at.is_(None))).all():
+            open_report.archived_at = now
+            session.add(open_report)
+        if organization.status == "under_review":  # legacy value from before reports became warnings
+            organization.status = "approved"
+            session.add(organization)
+        decision = "archive"
     record_audit(session, organization, f"report_{decision}", operator.email, f"Report #{report.id}")
     session.commit()
     return RedirectResponse("/operator", status_code=303)

@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app import database
 from app.config import settings
-from app.main import app
+from app.main import app, report_warning_level
 from app.models import Organization, Animal, Story
 from app.demo import seed_demo
 from app.backup import export_backup, import_backup
@@ -25,8 +25,10 @@ def test_demo_seed_is_idempotent_and_creates_fictional_animals(tmp_path):
         organizations = session.exec(select(Organization).order_by(Organization.id)).all()
         counts = [len(session.exec(select(Animal).where(Animal.organization_id == org.id)).all()) for org in organizations]
         assert counts == [40, 0, 3, 3, 3, 3]
-        assert organizations[2].status == "under_review"
-        assert any(org.status == "under_review" for org in session.exec(select(Organization)).all())
+        assert all(org.status == "approved" for org in organizations)
+        assert report_warning_level(session, organizations[2].id) == "yellow"
+        assert report_warning_level(session, organizations[3].id) == "red"
+        assert report_warning_level(session, organizations[0].id) is None
         assert any(not session.exec(select(Animal).where(Animal.organization_id == org.id)).all()
                    for org in session.exec(select(Organization)).all())
         assert all("fictional" in story.body.lower() for story in session.exec(select(Story)).all())

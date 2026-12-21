@@ -163,7 +163,6 @@
   "report.note": "Note (obligatoire pour Autre ; 500 caractères maximum)",
   "report.submit": "Envoyer le signalement",
   "report.confirmation": "Votre signalement a été transmis à l’opérateur de ce site. Aucun e-mail ni signalement aux autorités n’est envoyé. Ce site ne peut pas récupérer l’argent ni annuler un paiement.",
-  "report.under_review": "Cette organisation fait l’objet d’un examen. Les informations de paiement sont temporairement masquées pendant l’examen des signalements.",
   "report.invalid_reason": "Choisissez un motif valide.",
   "report.note_too_long": "La note ne peut pas dépasser 500 caractères.",
   "report.note_required": "Ajoutez une courte note pour ce motif.",
@@ -174,7 +173,6 @@
   "operator.report_org": "Organisation",
   "operator.report_story": "Histoire",
   "operator.no_reports": "Aucun signalement.",
-  "operator.restore": "Rétablir",
   "home.filters": "Filtres",
   "home.search": "Rechercher par nom de l’animal",
   "home.country": "Pays",
@@ -225,5 +223,9 @@
   "sponsorship.reviews": "Retours sur l'aide",
   "sponsorship.no_reviews": "Aucun retour public pour le moment.",
   "sponsorship.reply_label": "Réponse publique",
-  "sponsorship.public_name_hint": "Utilisez un pseudonyme ou un nom court, pas votre nom complet."
+  "sponsorship.public_name_hint": "Utilisez un pseudonyme ou un nom court, pas votre nom complet.",
+  "report.warning_yellow": "Attention : signalements récents",
+  "report.warning_red": "Alerte : de nombreux signalements récents",
+  "report.warning_note": "Les signalements viennent de visiteurs et personne n’a encore tranché. Renseignez-vous vous-même sur l’association avant d’aider.",
+  "operator.archive": "Archiver les signalements"
 }
