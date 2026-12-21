@@ -51,7 +51,7 @@ def test_site_works_without_brand_files_and_uses_them_when_present(client, monke
     import app.main as main
     empty = tmp_path / "app" / "static" / "brand"
     monkeypatch.setattr(main, "BASE_DIR", tmp_path)
-    assert brand_assets() == {"logo": None, "icon": None, "illustration": None, "favicon": None}
+    assert brand_assets() == {"logo": None, "icon": None, "illustration": None, "favicon": None, "illustration_size": None}
     empty.mkdir(parents=True)
     (empty / "logo-ilustracao.png").write_bytes(b"x")
     (empty / "favicon.png").write_bytes(b"x")
