@@ -7,7 +7,7 @@
   <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p>
     <p class="verification-badge">{{ t('verification.' ~ organization.verification_level) }}{% if organization.verification_level == 'checked' and organization.checked_at %} · {{ t('verification.on_date', date=organization.checked_at.strftime(t('date.format'))) }}{% endif %}</p>
     <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p></section>
-  <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3><p>{{ t('story.donor_warning', site_name=SITE_NAME) }}</p>
+  <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3>{% include "_permanent_notice.html" %}
   {% if report_warning %}{% include "_report_warning.html" %}{% endif %}
     <h4>{{ t('register.payment_info') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>
     <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ country_rule.get('registry_label') or organization.registry_name }}: {{ organization.registration_number }}{% if organization.registry_url and (organization.registry_url|trim|lower)[:8] == 'https://' %} · <a class="touch-link" href="{{ organization.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ t('register.registry_url') }}</a>{% endif %}</p>

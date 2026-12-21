@@ -106,8 +106,8 @@
   "demo.notice": "Site de démonstration : toutes les organisations et les informations de paiement présentées ici sont des exemples fictifs. Aucune aide réelle ne peut être apportée ici.",
   "register.legal_name": "Dénomination légale de l’organisation",
   "register.country_rule": "Registre du pays",
-  "register.generic_guidance": "Autre pays : indiquez le nom du registre officiel et le lien public permettant de le consulter.",
-  "register.registry_name": "Nom du registre officiel",
+  "register.generic_guidance": "Autre pays : indiquez le nom du registre public et le lien public permettant de le consulter.",
+  "register.registry_name": "Nom du registre public",
   "register.registration_number": "Numéro d’enregistrement",
   "register.registry_url": "Lien vers le registre public",
   "register.bank_display_name": "Nom du bénéficiaire affiché par la banque",
@@ -147,7 +147,7 @@
   "err.organization_inactive": "Cette association n’est pas active et ne peut pas faire de modifications. Contactez les personnes qui examinent les associations.",
   "register.other_country": "Autre pays",
   "story.safe_help_title": "Comment aider en toute sécurité",
-  "story.donor_warning": "Avant de payer : {site_name} ne touche jamais à l’argent. Vous payez directement l’organisation et nous ne pouvons pas la garantir. Premièrement, vérifiez le nom et le numéro d’enregistrement dans le registre public de votre pays. Deuxièmement, au moment du paiement, assurez-vous que le nom affiché par votre banque est identique. Troisièmement, si aucun nom n’apparaît ou s’il est différent, ne payez pas et signalez-le ici. La plupart des paiements ne peuvent pas être annulés. Si vous avez été trompé, appelez immédiatement votre banque.",
+  "story.donor_warning": "Avant de payer : {site_name} ne touche jamais à l’argent. Vous payez directement l’organisation et nous n’en sommes pas responsables. Premièrement, vérifiez le nom et le numéro d’enregistrement dans le registre public de votre pays. Deuxièmement, au moment du paiement, assurez-vous que le nom affiché par votre banque est identique. Troisièmement, si aucun nom n’apparaît ou s’il est différent, ne payez pas et signalez-le ici. La plupart des paiements ne peuvent pas être annulés. Si vous avez été trompé, appelez immédiatement votre banque.",
   "story.no_payment_info": "Cette organisation n’a pas encore indiqué comment elle reçoit l’aide.",
   "story.bank_name_prompt": "Le nom que votre banque doit afficher lors du paiement :",
   "story.complaint_link": "Où déposer une réclamation : {label}",
@@ -227,5 +227,8 @@
   "report.warning_yellow": "Attention : signalements récents",
   "report.warning_red": "Alerte : de nombreux signalements récents",
   "report.warning_note": "Les signalements viennent de visiteurs et personne n’a encore tranché. Renseignez-vous vous-même sur l’association avant d’aider.",
-  "operator.archive": "Archiver les signalements"
+  "operator.archive": "Archiver les signalements",
+  "notice.title": "À lire avant d’aider",
+  "notice.open_source": "Ce site utilise un logiciel libre. Le projet {project_name} n’exploite aucune installation et ne recommande aucune association. C’est le donateur qui décide à qui faire confiance.",
+  "about.ai_illustration": "Illustration créée avec l’aide de l’IA"
 }

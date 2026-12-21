@@ -106,8 +106,8 @@
   "demo.notice": "Demonstrationsseite: Alle Organisationen und Zahlungsangaben hier sind fiktive Beispiele. Hier kann keine echte Hilfe geleistet werden.",
   "register.legal_name": "Rechtlicher Name der Organisation",
   "register.country_rule": "Landesregister",
-  "register.generic_guidance": "Anderes Land: Gib den Namen des offiziellen Registers und den öffentlichen Abfragelink deines Landes ein.",
-  "register.registry_name": "Name des offiziellen Registers",
+  "register.generic_guidance": "Anderes Land: Gib den Namen des öffentlichen Registers und den öffentlichen Abfragelink deines Landes ein.",
+  "register.registry_name": "Name des öffentlichen Registers",
   "register.registration_number": "Registrierungsnummer",
   "register.registry_url": "Link zum öffentlichen Register",
   "register.bank_display_name": "Vom Zahlungsdienstleister angezeigter Empfängername",
@@ -147,7 +147,7 @@
   "err.organization_inactive": "Diese Organisation ist nicht aktiv und kann keine Änderungen vornehmen. Bitte wende dich an die Personen, die Organisationen prüfen.",
   "register.other_country": "Anderes Land",
   "story.safe_help_title": "So können Sie sicher helfen",
-  "story.donor_warning": "Bevor Sie zahlen: {site_name} berührt das Geld niemals. Sie zahlen direkt an die Organisation; wir können sie nicht garantieren. Prüfen Sie zuerst den Namen und die Registrierungsnummer im öffentlichen Register Ihres Landes. Achten Sie zweitens bei der Zahlung darauf, dass der von Ihrer Bank angezeigte Name übereinstimmt. Wenn kein Name angezeigt wird oder er abweicht, zahlen Sie nicht und melden Sie es hier. Die meisten Zahlungen lassen sich nicht rückgängig machen. Wenn Sie betrogen wurden, rufen Sie sofort Ihre Bank an.",
+  "story.donor_warning": "Bevor Sie zahlen: {site_name} berührt das Geld niemals. Sie zahlen direkt an die Organisation; wir stehen nicht für sie ein. Prüfen Sie zuerst den Namen und die Registrierungsnummer im öffentlichen Register Ihres Landes. Achten Sie zweitens bei der Zahlung darauf, dass der von Ihrer Bank angezeigte Name übereinstimmt. Wenn kein Name angezeigt wird oder er abweicht, zahlen Sie nicht und melden Sie es hier. Die meisten Zahlungen lassen sich nicht rückgängig machen. Wenn Sie betrogen wurden, rufen Sie sofort Ihre Bank an.",
   "story.no_payment_info": "Diese Organisation hat noch nicht angegeben, wie sie Hilfe erhält.",
   "story.bank_name_prompt": "Der Name, den Ihre Bank bei der Zahlung anzeigen sollte:",
   "story.complaint_link": "Wo Sie sich beschweren können: {label}",
@@ -227,5 +227,8 @@
   "report.warning_yellow": "Achtung: aktuelle Meldungen",
   "report.warning_red": "Warnung: viele aktuelle Meldungen",
   "report.warning_note": "Die Meldungen stammen von Besuchern, entschieden hat noch niemand. Prüfe die Organisation selbst, bevor du hilfst.",
-  "operator.archive": "Meldungen archivieren"
+  "operator.archive": "Meldungen archivieren",
+  "notice.title": "Bitte vor dem Helfen lesen",
+  "notice.open_source": "Diese Website nutzt Open-Source-Software. Das Projekt {project_name} betreibt keine Installation davon und steht für keine Organisation ein. Wer spendet, entscheidet selbst, wem er vertraut.",
+  "about.ai_illustration": "Illustration mit Hilfe von KI erstellt"
 }

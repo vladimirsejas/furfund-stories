@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% block title %}{{ t('register.title') }}{% endblock %}{% block content %}
+{% include "_permanent_notice.html" %}
 <section class="form-card narrow"><p class="eyebrow">{{ t('register.eyebrow') }}</p><h1>{{ t('register.heading') }}</h1><p>{{ t('register.lead') }}</p>
 <form method="post" action="/admin/organizations"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label>{{ t('register.name') }}<input name="name" maxlength="160" required></label>

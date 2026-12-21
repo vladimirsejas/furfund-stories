@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% block title %}{{ t('operator.title') }}{% endblock %}{% block content %}
+{% include "_permanent_notice.html" %}
 <section class="dashboard-head"><div><p class="eyebrow">{{ t('operator.eyebrow') }}</p><h1>{{ t('operator.heading') }}</h1></div></section>
 {% for status in ['pending','under_review','approved','suspended','rejected'] %}
 <section class="form-card"><h2>{{ t('status.' ~ status) }}</h2>

@@ -23,7 +23,7 @@ from sqlmodel import Session, select
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
 from app.i18n import (
-    LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
+    LANGUAGES, LANG_COOKIE, validate_required_notices, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
 )
 from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, utcnow
 from app.security import (
@@ -38,6 +38,7 @@ ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    validate_required_notices()
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
     init_db()
@@ -97,9 +98,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 templates.env.globals["SITE_NAME"] = settings.site_name
 templates.env.globals["SITE_TAGLINE"] = settings.site_tagline
 templates.env.globals["THEME"] = settings.theme
-templates.env.globals["BRAND_LOGO"] = next((p for p in ("/static/brand/logo.svg", "/static/brand/logo.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
-templates.env.globals["BRAND_FAVICON"] = next((p for p in ("/static/brand/favicon.ico", "/static/brand/favicon.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
 templates.env.globals["t"] = t
+templates.env.globals["brand_assets"] = lambda: brand_assets()
 templates.env.globals["current_language"] = current_language
 templates.env.globals["LANGUAGES"] = LANGUAGES
 templates.env.globals["DEMO_MODE"] = settings.demo_mode
@@ -134,6 +134,21 @@ def require_operator(organization: Organization) -> None:
     if organization.email.lower() not in settings.operator_emails:
         raise HTTPException(status_code=403, detail=t("err.forbidden"))
 
+
+
+def brand_assets() -> dict:
+    """Optional logo files in app/static/brand/. Any missing file simply means text only."""
+    folder = BASE_DIR / "app" / "static" / "brand"
+
+    def first(*names: str) -> str | None:
+        return next((f"/static/brand/{name}" for name in names if (folder / name).is_file()), None)
+
+    return {
+        "logo": first("logo.svg", "logo.png"),            # an installation's own full logo replaces the name
+        "icon": first("logo-icone.png"),                    # small icon shown next to the name
+        "illustration": first("logo-ilustracao.png"),       # picture on the About page
+        "favicon": first("favicon.ico", "favicon.png"),
+    }
 
 
 def parse_page(raw: str) -> int:

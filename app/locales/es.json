@@ -106,8 +106,8 @@
   "demo.notice": "Sitio de demostración: todas las organizaciones y los datos de pago aquí son ejemplos ficticios. Aquí no se puede ofrecer ayuda real.",
   "register.legal_name": "Nombre legal de la entidad",
   "register.country_rule": "Registro del país",
-  "register.generic_guidance": "Otro país: introduce el nombre del registro oficial y el enlace público de consulta de tu país.",
-  "register.registry_name": "Nombre del registro oficial",
+  "register.generic_guidance": "Otro país: introduce el nombre del registro público y el enlace público de consulta de tu país.",
+  "register.registry_name": "Nombre del registro público",
   "register.registration_number": "Número de registro",
   "register.registry_url": "Enlace al registro público",
   "register.bank_display_name": "Nombre del beneficiario que muestra el banco",
@@ -147,7 +147,7 @@
   "err.organization_inactive": "Esta organización no está activa y no puede hacer cambios. Ponte en contacto con quienes revisan las organizaciones.",
   "register.other_country": "Otro país",
   "story.safe_help_title": "Cómo ayudar de forma segura",
-  "story.donor_warning": "Antes de pagar: {site_name} nunca toca el dinero. Usted paga directamente a la organización y no podemos garantizarla. Primero, compruebe el nombre y el número de registro en el registro público de su país. Segundo, al pagar, asegúrese de que el nombre que muestra su banco sea el mismo. Tercero, si no aparece ningún nombre o es diferente, no pague y denúncielo aquí. La mayoría de los pagos no se pueden revertir. Si le han engañado, llame a su banco de inmediato.",
+  "story.donor_warning": "Antes de pagar: {site_name} nunca toca el dinero. Usted paga directamente a la organización y no respondemos por ella. Primero, compruebe el nombre y el número de registro en el registro público de su país. Segundo, al pagar, asegúrese de que el nombre que muestra su banco sea el mismo. Tercero, si no aparece ningún nombre o es diferente, no pague y denúncielo aquí. La mayoría de los pagos no se pueden revertir. Si le han engañado, llame a su banco de inmediato.",
   "story.no_payment_info": "Esta organización aún no ha indicado cómo recibe ayuda.",
   "story.bank_name_prompt": "El nombre que su banco debería mostrar al pagar:",
   "story.complaint_link": "Dónde reclamar: {label}",
@@ -227,5 +227,8 @@
   "report.warning_yellow": "Atención: denuncias recientes",
   "report.warning_red": "Alerta: muchas denuncias recientes",
   "report.warning_note": "Las denuncias las envían visitantes y nadie ha decidido sobre ellas todavía. Comprueba la entidad por tu cuenta antes de ayudar.",
-  "operator.archive": "Archivar denuncias"
+  "operator.archive": "Archivar denuncias",
+  "notice.title": "Lee esto antes de ayudar",
+  "notice.open_source": "Este sitio usa software de código abierto. El proyecto {project_name} no opera ninguna instalación y no responde por ninguna entidad. Quien dona decide en quién confiar.",
+  "about.ai_illustration": "Ilustración creada con ayuda de IA"
 }
