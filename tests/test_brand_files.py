@@ -40,3 +40,13 @@ def test_home_works_without_the_illustration(client):
     if not (BRAND / "logo-ilustracao.png").exists():
         page = client.get("/").text
         assert "hero-art" not in page and client.get("/").status_code == 200
+
+
+def test_real_brand_files_are_light_and_the_hero_uses_the_illustration(client):
+    for name, limit in (("logo-icone.png", 60_000), ("favicon.png", 30_000), ("logo-ilustracao.png", 120_000)):
+        assert (BRAND / name).is_file() and (BRAND / name).stat().st_size < limit, name
+        assert client.get(f"/static/brand/{name}").status_code == 200
+    page = client.get("/", cookies={"lang": "pt"}).text
+    assert 'class="hero-art" src="/static/brand/logo-ilustracao.png" width="220" height="220"' in page
+    assert 'alt="Cachorrinho dormindo dentro de uma concha"' in page
+    assert 'property="og:image" content="http://testserver/static/brand/logo-ilustracao.png"' in page

@@ -21,6 +21,8 @@ def test_hsts_only_when_cookie_secure_and_without_subdomains_or_preload(client, 
 
 
 def test_og_image_on_home_only_with_logo_and_site_url_is_used(client, monkeypatch, tmp_path):
+    no_brand = {"logo": None, "icon": None, "illustration": None, "favicon": None, "illustration_size": None}
+    monkeypatch.setattr(main, "brand_assets", lambda: no_brand)
     assert "og:image" not in client.get("/").text
     monkeypatch.setattr(main, "brand_assets", lambda: {"logo": "/static/brand/logo.png", "icon": None, "illustration": None, "favicon": None})
     assert 'property="og:image" content="http://testserver/static/brand/logo.png"' in client.get("/").text
