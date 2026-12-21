@@ -19,3 +19,7 @@ Read the reason and note. Reports from several different visitors in the last 30
 ## Demonstration
 
 All demonstration organizations and stories are fictional. Never accept payments or real data in the demonstration. The website never receives or stores money.
+
+## Independent protectors (no formal registration)
+
+These always stay pending until you approve them, even when `AUTO_APPROVE=true`. The review screen shows the type, the reference link and the text about how they work, highlighted. Before approving: open the reference link; look for a public history of rescues and for follow-up photos of animals; confirm the description matches. Approval is not an on-site inspection and not a certification: the public page says so by showing "No formal registration" and asking donors to check the reference themselves.

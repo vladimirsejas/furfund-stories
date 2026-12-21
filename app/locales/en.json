@@ -275,5 +275,16 @@
   "contact.show_address": "I want to show this address publicly",
   "contact.address_warning": "Only publish the address of a headquarters open to the public. If the animals stay in a home, prefer to arrange the visit by message and give the address only afterwards. Animals rescued from abuse may be sought by their former owner.",
   "contact.visits_arranged": "Visits are arranged with the organization",
-  "home.hero_alt": "Puppy sleeping inside a shell"
+  "home.hero_alt": "Puppy sleeping inside a shell",
+  "kind.label": "Type",
+  "kind.registered": "Organization with a registration",
+  "kind.independent": "Independent protector, no formal registration",
+  "kind.independent_hint": "Only for independent protectors: the registration number is not needed, but a reference that donors can check is required.",
+  "kind.reference_url": "Reference link (https), for example a veterinary clinic that knows your work or a public page with your rescue history",
+  "kind.reference_note": "How do you work with the animals? (at least 40 characters)",
+  "kind.badge": "No formal registration",
+  "kind.reference_label": "Reference provided by the person",
+  "err.reference_url_invalid": "Enter a reference link starting with https:// (no spaces, up to 300 characters).",
+  "err.reference_note_invalid": "Describe how you work with the animals in 40 to 500 characters.",
+  "notice.independent": "This person has no formal registration, so there is no public register to check. Open the reference provided and ask for photos and news of the animal before helping again."
 }

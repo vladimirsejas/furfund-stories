@@ -57,3 +57,7 @@ Last reviewed: 2026-12-19, on the finalization branch. Every control below is co
 - `AUTO_APPROVE=false`; create the operator through `BOOTSTRAP_EMAIL` / `BOOTSTRAP_PASSWORD`, then set `OPERATOR_EMAILS` and clear the bootstrap password from the environment.
 - One application process; back up the data volume.
 - Never commit `.env`. If a secret is ever committed, treat it as exposed and replace it.
+
+## Two trust levels
+
+`registration_kind` is `registered` (default for every existing organization) or `independent`. An independent protector has no registration number to check, so the site requires an https reference link and a description of the work, always needs operator approval (`AUTO_APPROVE` never applies to it), and is shown with the badge "No formal registration" plus an extra donor-notice sentence that cannot be turned off. The reference link is shown as informed by the person and is never confirmed by the project. Money rules are unchanged: help goes directly to the entity.

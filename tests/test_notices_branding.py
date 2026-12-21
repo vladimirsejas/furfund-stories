@@ -28,7 +28,10 @@ def test_permanent_notice_is_on_every_page_with_payment_or_donor_data(client, co
 
 def test_notice_cannot_be_turned_off_by_settings_or_routes():
     source = (ROOT / "app" / "templates" / "_permanent_notice.html").read_text(encoding="utf-8")
-    assert "{% if" not in source and "{% set" not in source
+    # The only condition allowed ADDS the extra sentence for independent protectors; nothing hides the notice.
+    base = re.sub(r"\{% if organization is defined.*?\{% endif %\}", "", source, flags=re.S)
+    assert "{% if" not in base and "{% set" not in base and "{% else" not in base
+    assert "notice.open_source" in base and "story.donor_warning" in base and "notice.irreversible" in base
     from app.config import settings
     assert not [name for name in vars(settings) if "notice" in name.lower()]
     assert not [r.path for r in app.routes if "notice" in getattr(r, "path", "").lower()]

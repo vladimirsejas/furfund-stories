@@ -275,5 +275,16 @@
   "contact.show_address": "Quero mostrar este endereço publicamente",
   "contact.address_warning": "Só publique o endereço de uma sede aberta ao público. Se os animais ficam em uma casa, prefira combinar a visita por mensagem e passar o endereço só depois. Animais resgatados de maus-tratos podem ser procurados pelo antigo dono.",
   "contact.visits_arranged": "Visitas são combinadas com a organização",
-  "home.hero_alt": "Cachorrinho dormindo dentro de uma concha"
+  "home.hero_alt": "Cachorrinho dormindo dentro de uma concha",
+  "kind.label": "Tipo",
+  "kind.registered": "Organização com registro",
+  "kind.independent": "Protetor independente, sem registro formal",
+  "kind.independent_hint": "Só para protetores independentes: o número de registro não é necessário, mas é obrigatório uma referência que um doador possa conferir.",
+  "kind.reference_url": "Link de referência (https), por exemplo uma clínica veterinária que conhece seu trabalho ou uma página pública com o histórico dos resgates",
+  "kind.reference_note": "Como você trabalha com os animais? (mínimo de 40 caracteres)",
+  "kind.badge": "Sem registro formal",
+  "kind.reference_label": "Referência informada pela pessoa",
+  "err.reference_url_invalid": "Informe um link de referência que comece com https:// (sem espaços, até 300 caracteres).",
+  "err.reference_note_invalid": "Descreva como você trabalha com os animais em 40 a 500 caracteres.",
+  "notice.independent": "Esta pessoa não tem registro formal, então não há registro público para conferir. Abra a referência informada e peça fotos e notícias do animal antes de ajudar de novo."
 }

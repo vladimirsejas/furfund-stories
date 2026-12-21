@@ -19,3 +19,7 @@ Leia o motivo e a observação. Denúncias de várias pessoas diferentes nos úl
 ## Demonstração
 
 Todas as entidades e histórias da demonstração são fictícias. Não aceite pagamentos nem dados reais na demonstração. O site nunca recebe ou guarda dinheiro.
+
+## Protetores independentes (sem registro formal)
+
+Ficam sempre pendentes até você aprovar, mesmo com `AUTO_APPROVE=true`. A tela de revisão mostra o tipo, o link de referência e o texto de como a pessoa trabalha, em destaque. Antes de aprovar: abra o link de referência; procure um histórico público de resgates e fotos de acompanhamento dos animais; veja se a descrição combina. A aprovação não é vistoria presencial nem certificação: a página pública mostra "Sem registro formal" e pede que o doador confira a referência por conta própria.
