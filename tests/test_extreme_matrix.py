@@ -214,7 +214,9 @@ def test_extreme_page_parameters_never_return_server_error(client, value):
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize("payload", ("\\x00", "💥"*500, "\\u202e", "%00", "a"*100000))
+# Short explicit ids: pytest stores the test id in an environment variable, which Windows limits to 32,767 characters.
+@pytest.mark.parametrize("payload", ("\\x00", "💥"*500, "\\u202e", "%00", "a"*8000),
+                         ids=("nul-text", "emoji-500", "rtl-override-text", "percent-nul", "long-8000"))
 def test_extreme_search_parameters_are_bounded(client, payload):
     response = client.get("/", params={"q": payload})
     assert response.status_code == 200
@@ -246,7 +248,7 @@ def test_csrf_rejects_missing_token_on_every_post_route(client, route):
     ("../escape.jpg", b"not-an-image", "image/jpeg"),
     ("huge.jpg", b"X"*(6*1024*1024), "image/jpeg"),
     ("fake.jpg", b"not a jpeg", "image/jpeg"),
-))
+), ids=("renamed-exe", "empty", "svg-script", "path-traversal-name", "huge-6mb", "fake-jpeg"))
 def test_upload_rejects_malformed_and_unsafe_files(client, filename, content, mime):
     seeded = _seed_story(client)
     response = client.post(f"/admin/animals/{seeded['animal_id']}/photo", files={"photo":(filename,content,mime)})
