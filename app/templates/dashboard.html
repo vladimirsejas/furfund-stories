@@ -1,5 +1,21 @@
 {% extends "base.html" %}{% block title %}{{ t('dashboard.title') }}{% endblock %}{% block content %}
 <p class="status-banner status-{{ organization.status }}">{{ t("status." ~ organization.status) }}</p><section class="dashboard-head"><div><p class="eyebrow">{{ t('dashboard.eyebrow') }}</p><h1>{{ organization.name }}</h1><p>{{ organization.city }}, {{ organization.country }}</p></div><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary" type="submit">{{ t('dashboard.logout') }}</button></form></section>
+<section class="form-card" id="credibility"><h2>{{ t('proof.title') }}</h2><p class="field-hint">{{ t('proof.hint') }}</p>
+{% if proof_registry_url %}<p><a class="touch-link" href="{{ proof_registry_url }}" target="_blank" rel="noopener noreferrer">{{ t('proof.registry_hint') }}</a></p>{% endif %}
+{% for proof in proofs %}<form method="post" action="/admin/proofs/{{ proof.id }}" class="proof-row"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>{{ t('proof.kind') }}<select name="kind">{% for k in proof_kinds %}<option value="{{ k }}"{% if k == proof.kind %} selected{% endif %}>{{ t('proof.kind.' ~ k) }}</option>{% endfor %}</select></label>
+<label>{{ t('proof.label') }}<input name="label" maxlength="80" required value="{{ proof.label }}"></label>
+<label>{{ t('proof.url') }}<input type="url" name="url" maxlength="300" required value="{{ proof.url }}"></label>
+<label>{{ t('proof.note') }}<input name="note" maxlength="200" value="{{ proof.note }}"></label>
+<button class="button small" type="submit">{{ t('proof.save') }}</button></form>
+<form method="post" action="/admin/proofs/{{ proof.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button small" type="submit">{{ t('proof.delete') }}</button></form><hr>
+{% else %}<p>{{ t('proof.empty') }}</p>{% endfor %}
+{% if proofs|length < max_proofs %}<h3>{{ t('proof.add') }}</h3><form method="post" action="/admin/proofs"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>{{ t('proof.kind') }}<select name="kind">{% for k in proof_kinds %}<option value="{{ k }}">{{ t('proof.kind.' ~ k) }}</option>{% endfor %}</select></label>
+<label>{{ t('proof.label') }}<input name="label" maxlength="80" required></label>
+<label>{{ t('proof.url') }}<input type="url" name="url" maxlength="300" required placeholder="https://"></label>
+<label>{{ t('proof.note') }}<input name="note" maxlength="200"></label>
+<button class="button" type="submit">{{ t('proof.add') }}</button></form>{% else %}<p>{{ t('proof.limit_reached') }}</p>{% endif %}</section>
 <div class="dashboard-grid"><section class="form-card"><h2>{{ t('contact.title') }}</h2><p class="field-hint">{{ t('contact.hint') }}</p><form method="post" action="/admin/contact"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>{{ t('contact.website') }}<input type="url" name="contact_website" maxlength="200" placeholder="https://" value="{{ organization.contact_website }}"></label>
 <label>{{ t('contact.address') }}<input name="contact_address" maxlength="300" value="{{ organization.contact_address }}"></label>
 <label class="check-row"><input type="checkbox" name="contact_address_public" value="true"{% if organization.contact_address_public %} checked{% endif %}> {{ t('contact.show_address') }}</label>

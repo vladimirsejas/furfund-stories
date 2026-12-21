@@ -5,7 +5,7 @@ import secrets
 import json
 import unicodedata
 from datetime import datetime, timezone
-from urllib.parse import quote_plus, urlsplit
+from urllib.parse import quote, quote_plus, urlsplit
 from contextlib import asynccontextmanager
 from io import BytesIO
 from typing import Annotated
@@ -26,7 +26,7 @@ from app.i18n import (
     LANGUAGES, LANG_COOKIE, validate_required_notices, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t, tp,
 )
 from app.validators import check_registration
-from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, utcnow
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, OrganizationProof, utcnow
 from app.security import (
     hash_password, verify_password, make_session_token, read_session_token,
     login_is_blocked, record_login_failure, clear_login_failures,
@@ -226,6 +226,66 @@ def organization_reputation(session: Session, organization: Organization) -> dic
         "uniform": len(ratings) >= UNIFORM_SEAL_MIN_RATINGS and all(r.stars == 5 for r in ratings),
         "hidden_comments": len(hidden),
     }
+
+
+PROOF_KINDS = ("registry_entry", "tax_status", "local_license", "vet_reference", "press", "partnership", "rescue_history", "other")
+MAX_PROOFS = 8
+URL_SHORTENERS = {
+    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rebrand.ly", "cutt.ly",
+    "shorturl.at", "t.ly", "rb.gy", "tiny.cc", "lnkd.in", "s.id", "v.gd", "shorte.st", "bl.ink",
+}
+templates.env.globals["PROOF_KINDS"] = PROOF_KINDS
+
+
+def clean_proof_url(value: str) -> str:
+    value = clean_https_link(value, "err.proof_url_invalid")
+    host = (urlsplit(value).hostname or "").lower()
+    if any(host == short or host.endswith("." + short) for short in URL_SHORTENERS):
+        raise HTTPException(status_code=400, detail=t("err.proof_url_invalid"))
+    return value
+
+
+def ordered_proof_kinds(country_rule: dict) -> list[str]:
+    """Standard order, with the kinds a country rule highlights moved to the front (data only)."""
+    first = [k for k in (country_rule.get("proof_kinds_first") or []) if k in PROOF_KINDS]
+    return first + [k for k in PROOF_KINDS if k not in first]
+
+
+def map_links(organization: Organization) -> list[dict]:
+    """External map links, only when the address is public. No embedded map and nothing is sent by this site."""
+    if not (organization.contact_address and organization.contact_address_public):
+        return []
+    query = quote(", ".join(p for p in (organization.contact_address, organization.city, organization.country) if p), safe="")
+    return [
+        {"key": "map.google", "url": f"https://www.google.com/maps/search/?api=1&query={query}"},
+        {"key": "map.osm", "url": f"https://www.openstreetmap.org/search?query={query}"},
+    ]
+
+
+templates.env.globals["map_links"] = map_links
+
+
+def site_history(session: Session, organization: Organization, reputation: dict) -> dict:
+    """Facts the site itself computes; the entity cannot edit them. Zero values are left out."""
+    approved = session.exec(select(AuditEvent).where(
+        AuditEvent.organization_id == organization.id, AuditEvent.action == "approval").order_by(AuditEvent.created_at)).first()
+    since = _aware(approved.created_at if approved else organization.created_at)
+    days = max(0, (utcnow() - since).days)
+    if days >= 365:
+        age = ("history.approved_years", days // 365)
+    elif days >= 30:
+        age = ("history.approved_months", days // 30)
+    else:
+        age = ("history.approved_days", days)
+    updates = len(session.exec(select(StoryUpdate.id).where(StoryUpdate.organization_id == organization.id)).all())
+    facts = []
+    if age[1] > 0:
+        facts.append(age)
+    if updates:
+        facts.append(("history.updates", updates))
+    if reputation["confirmed"]:
+        facts.append(("history.confirmed", reputation["confirmed"]))
+    return {"facts": facts, "average": reputation["average"] if reputation["enough"] else None, "count": reputation["count"]}
 
 
 HELP_TYPES = ("vaccination", "food", "castration")
@@ -519,6 +579,8 @@ def public_story(slug: str, request: Request, session: SessionDep):
         "country_rule": country_rule, "complaint_url": complaint_url,
         "report_submitted": request.query_params.get("reported") == "1",
         "report_warning": report_warning_level(session, organization.id),
+        "proofs": session.exec(select(OrganizationProof).where(OrganizationProof.organization_id == organization.id).order_by(OrganizationProof.id)).all(),
+        "site_history": site_history(session, organization, rating_summary),
     })
 
 
@@ -566,7 +628,13 @@ def admin_page(request: Request, session: SessionDep, organization: Annotated[Or
         rating = session.exec(select(SponsorshipRating).where(SponsorshipRating.sponsorship_id == item.id, SponsorshipRating.withdrawn_at.is_(None))).first()
         reply = session.exec(select(SponsorshipReply).where(SponsorshipReply.rating_id == rating.id)).first() if rating else None
         sponsorship_items.append({"sponsorship": item, "rating": rating, "reply": reply})
-    return render_template(request, "dashboard.html", {"organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
+    proofs = session.exec(select(OrganizationProof).where(OrganizationProof.organization_id == organization.id).order_by(OrganizationProof.id)).all()
+    rules = {item["code"]: item for item in country_rules()}
+    country_rule = rules.get(organization.country_code, rules.get("XX", {}))
+    registry_link = (country_rule.get("registry_url") or "").strip()
+    if not registry_link.lower().startswith("https://"):
+        registry_link = ""
+    return render_template(request, "dashboard.html", {"proofs": proofs, "proof_kinds": ordered_proof_kinds(country_rule), "proof_registry_url": registry_link, "max_proofs": MAX_PROOFS, "organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
 
 
 @app.post("/admin/organizations", dependencies=[Depends(validate_csrf)])
@@ -675,6 +743,62 @@ def update_contact(
     record_audit(session, organization, "contact_updated", organization.email, "Public contact details changed")
     session.commit()
     return RedirectResponse("/admin", status_code=303)
+
+
+def _clean_proof_form(kind: str, label: str, url: str, note: str) -> tuple[str, str, str, str]:
+    if kind not in PROOF_KINDS:
+        raise HTTPException(status_code=400, detail=t("err.proof_kind_invalid"))
+    label = validate_text(label, t("proof.label"), 80)
+    note = validate_text(note, t("proof.note"), 200, minimum=0)
+    return kind, label, clean_proof_url(url), note
+
+
+def _own_proof(session: Session, organization: Organization, proof_id: int) -> OrganizationProof:
+    proof = session.get(OrganizationProof, proof_id)
+    if not proof or proof.organization_id != organization.id:
+        raise HTTPException(status_code=404)
+    return proof
+
+
+@app.post("/admin/proofs", dependencies=[Depends(validate_csrf)])
+def add_proof(
+    session: SessionDep, organization: ActiveOrganization,
+    kind: Annotated[str, Form()] = "", label: Annotated[str, Form()] = "",
+    url: Annotated[str, Form()] = "", note: Annotated[str, Form()] = "",
+):
+    kind, label, url, note = _clean_proof_form(kind, label, url, note)
+    count = len(session.exec(select(OrganizationProof.id).where(OrganizationProof.organization_id == organization.id)).all())
+    if count >= MAX_PROOFS:
+        raise HTTPException(status_code=400, detail=t("err.proof_limit", n=MAX_PROOFS))
+    proof = OrganizationProof(organization_id=organization.id, kind=kind, label=label, url=url, note=note)
+    session.add(proof)
+    session.flush()
+    record_audit(session, organization, "proof_added", organization.email, f"Proof #{proof.id} ({kind}) added")
+    session.commit()
+    return RedirectResponse("/admin#credibility", status_code=303)
+
+
+@app.post("/admin/proofs/{proof_id}", dependencies=[Depends(validate_csrf)])
+def edit_proof(
+    proof_id: int, session: SessionDep, organization: ActiveOrganization,
+    kind: Annotated[str, Form()] = "", label: Annotated[str, Form()] = "",
+    url: Annotated[str, Form()] = "", note: Annotated[str, Form()] = "",
+):
+    proof = _own_proof(session, organization, proof_id)
+    proof.kind, proof.label, proof.url, proof.note = _clean_proof_form(kind, label, url, note)
+    session.add(proof)
+    record_audit(session, organization, "proof_edited", organization.email, f"Proof #{proof.id} ({proof.kind}) edited")
+    session.commit()
+    return RedirectResponse("/admin#credibility", status_code=303)
+
+
+@app.post("/admin/proofs/{proof_id}/delete", dependencies=[Depends(validate_csrf)])
+def delete_proof(proof_id: int, session: SessionDep, organization: ActiveOrganization):
+    proof = _own_proof(session, organization, proof_id)
+    record_audit(session, organization, "proof_removed", organization.email, f"Proof #{proof.id} ({proof.kind}) removed")
+    session.delete(proof)  # really deleted: nothing is kept
+    session.commit()
+    return RedirectResponse("/admin#credibility", status_code=303)
 
 
 @app.get("/register", response_class=HTMLResponse)

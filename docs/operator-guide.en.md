@@ -23,3 +23,7 @@ All demonstration organizations and stories are fictional. Never accept payments
 ## Independent protectors (no formal registration)
 
 These always stay pending until you approve them, even when `AUTO_APPROVE=true`. The review screen shows the type, the reference link and the text about how they work, highlighted. Before approving: open the reference link; look for a public history of rescues and for follow-up photos of animals; confirm the description matches. Approval is not an on-site inspection and not a certification: the public page says so by showing "No formal registration" and asking donors to check the reference themselves.
+
+## Looking at the proofs before approving
+
+Open the entity's proofs (the Credibility area) and the links they point to. Remember that they are informed by the entity itself: the project does not confirm them and shows no check mark. Use them as clues (does the register link match the name? does the clinic page mention the work?), not as a certificate.
