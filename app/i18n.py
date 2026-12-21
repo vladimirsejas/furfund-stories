@@ -12,7 +12,7 @@ LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 DEFAULT_LANG = "en"
 PROJECT_NAME = "FurFund Stories"
 # Keys that every language must provide; the application refuses to start otherwise.
-REQUIRED_NOTICE_KEYS = ("notice.open_source", "story.donor_warning")
+REQUIRED_NOTICE_KEYS = ("notice.open_source", "story.donor_warning", "notice.step1", "notice.step2", "notice.step3", "notice.irreversible")
 LANG_COOKIE = "lang"
 LANG_COOKIE_MAX_AGE = 365 * 24 * 3600
 # Language names are always written in their own language.
@@ -88,6 +88,13 @@ def t(key: str, **values) -> str:
     for name, value in values.items():
         text = text.replace("{" + name + "}", str(value))
     return text
+
+
+def tp(key: str, count: int, **values) -> str:
+    """Pluralised text: looks up `<key>.one` or `<key>.other` using the rule of the current language."""
+    lang = current_language()
+    singular = count < 2 if lang in ("pt", "fr") else count == 1
+    return t(f"{key}.{'one' if singular else 'other'}", **{"n": count, **values})
 
 
 def safe_next_path(value: str | None) -> str:

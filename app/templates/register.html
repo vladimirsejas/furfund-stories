@@ -13,9 +13,14 @@
 <label>{{ t('register.registry_url') }}<input type="url" name="registry_url" id="registry-url" maxlength="300"></label>
 <label>{{ t('register.bank_display_name') }}<input name="bank_display_name" maxlength="160"></label>
 <label>{{ t('register.payment_info') }}<textarea name="payment_info" maxlength="1000" placeholder="{{ t('register.payment_hint') }}"></textarea></label>
+<p id="payment-examples" class="field-hint" aria-live="polite"></p>
+<fieldset class="contact-fields"><legend>{{ t('contact.title') }}</legend><p class="field-hint">{{ t('contact.hint') }}</p>
+<label>{{ t('contact.website') }}<input type="url" name="contact_website" maxlength="200"></label>
+<label>{{ t('contact.phone') }}<input type="tel" name="contact_phone" maxlength="40"></label>
+<label>{{ t('contact.address') }}<input name="contact_address" maxlength="300"></label></fieldset>
 <label>{{ t('common.email') }}<input type="email" name="email" maxlength="254" required autocomplete="email"></label>
 <label>{{ t('register.password') }}<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
 <button class="button" type="submit">{{ t('register.submit') }}</button></form></section>
-<script type="application/json" id="register-data">{{ {"rules": country_rules, "generic": t('register.generic_guidance'), "example": t('register.example')}|tojson }}</script>
+<script type="application/json" id="register-data">{{ {"rules": country_rules, "generic": t('register.generic_guidance'), "example": t('register.example'), "payment_prefix": t('register.payment_examples_prefix')}|tojson }}</script>
 <script src="/static/js/register.js" defer></script>
 {% endblock %}

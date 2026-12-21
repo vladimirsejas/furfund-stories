@@ -14,7 +14,7 @@ Você ajuda a manter este site organizado e seguro. Antes de aprovar uma entidad
 
 ## Denúncias
 
-Leia o motivo e a observação. Uma entidade em análise continua visível, mas os dados de pagamento ficam ocultos. Restaure ou suspenda somente depois de revisar os fatos. O site não envia denúncias às autoridades nem recupera pagamentos.
+Leia o motivo e a observação. Denúncias de várias pessoas diferentes nos últimos 30 dias mostram um aviso na página da entidade: amarelo ("denúncias recentes") e, com o dobro, vermelho. O aviso nunca esconde os dados de pagamento e a página continua no ar. Escolha **Arquivar denúncias** se o caso foi resolvido (o aviso some) ou **Suspender** somente depois de revisar os fatos. O valor `under_review` é um estado antigo de versões anteriores; a migração 0006 o converteu de volta para `approved`. O site não envia denúncias às autoridades nem recupera pagamentos.
 
 ## Demonstração
 

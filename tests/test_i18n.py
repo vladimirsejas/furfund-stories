@@ -34,7 +34,7 @@ def test_home_opens_in_each_language_via_cookie(client, code):
 def test_selector_with_five_names_on_every_page(client, path):
     text = client.get(path).text
     for name in NAMES:
-        assert f">{name}</a>" in text
+        assert f'aria-label="{name}"' in text
     assert f"/lang/de?next={path}" in text
 
 
