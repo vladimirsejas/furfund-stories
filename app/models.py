@@ -25,8 +25,8 @@ class Organization(SQLModel, table=True):
     bank_display_name: str = Field(default="", max_length=160)
     payment_info: str = Field(default="", max_length=1000)
     contact_website: str = Field(default="", max_length=200)
-    contact_phone: str = Field(default="", max_length=40)
     contact_address: str = Field(default="", max_length=300)
+    contact_address_public: bool = Field(default=False)  # the address stays hidden unless the organization ticks the box
     status: str = Field(default="pending", max_length=20, index=True)
     verification_level: str = Field(default="informed", max_length=20)
     checked_at: Optional[datetime] = Field(default=None)
