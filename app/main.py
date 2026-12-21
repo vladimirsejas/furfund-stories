@@ -151,7 +151,17 @@ def brand_assets() -> dict:
     def first(*names: str) -> str | None:
         return next((f"/static/brand/{name}" for name in names if (folder / name).is_file()), None)
 
+    illustration = first("logo-ilustracao.png")
+    size = None
+    if illustration:
+        try:
+            with Image.open(folder / "logo-ilustracao.png") as picture:
+                width, height = picture.size
+            size = (220, max(1, round(220 * height / width))) if width > 0 else None  # shown at most 220 px wide
+        except (OSError, ValueError, UnidentifiedImageError):
+            size = None
     return {
+        "illustration_size": size,
         "logo": first("logo.svg", "logo.png"),            # an installation's own full logo replaces the name
         "icon": first("logo-icone.png"),                    # small icon shown next to the name
         "illustration": first("logo-ilustracao.png"),       # picture on the About page
@@ -425,7 +435,7 @@ def home(request: Request, session: SessionDep):
     return render_template(request, "home.html", {
         "items": items, "page": page, "has_next": has_next, "country": country,
         "search": search, "countries": countries,
-        "og_image": brand_assets()["logo"] or brand_assets()["icon"],
+        "og_image": next((a[k] for a in [brand_assets()] for k in ("illustration", "logo") if a.get(k)), None),
     })
 
 

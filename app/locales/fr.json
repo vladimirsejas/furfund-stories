@@ -274,5 +274,6 @@
   "contact.disclaimer": "Contrôler ces informations vous revient : le projet ne les confirme pas.",
   "contact.show_address": "Je veux afficher cette adresse publiquement",
   "contact.address_warning": "Ne publiez que l’adresse d’un siège ouvert au public. Si les animaux vivent dans une maison, convenez plutôt de la visite par message et ne donnez l’adresse qu’ensuite. Les animaux sauvés de la maltraitance peuvent être recherchés par leur ancien propriétaire.",
-  "contact.visits_arranged": "Les visites se conviennent avec l’organisation"
+  "contact.visits_arranged": "Les visites se conviennent avec l’organisation",
+  "home.hero_alt": "Petit chien qui dort dans une coquille"
 }
