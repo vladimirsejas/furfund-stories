@@ -147,7 +147,7 @@
   "err.organization_inactive": "Diese Organisation ist nicht aktiv und kann keine Änderungen vornehmen. Bitte wende dich an die Personen, die Organisationen prüfen.",
   "register.other_country": "Anderes Land",
   "story.safe_help_title": "So können Sie sicher helfen",
-  "story.donor_warning": "Bevor Sie zahlen: {site_name} berührt das Geld niemals. Sie zahlen direkt an die Organisation; wir stehen nicht für sie ein. Prüfen Sie zuerst den Namen und die Registrierungsnummer im öffentlichen Register Ihres Landes. Achten Sie zweitens bei der Zahlung darauf, dass der von Ihrer Bank angezeigte Name übereinstimmt. Wenn kein Name angezeigt wird oder er abweicht, zahlen Sie nicht und melden Sie es hier. Die meisten Zahlungen lassen sich nicht rückgängig machen. Wenn Sie betrogen wurden, rufen Sie sofort Ihre Bank an.",
+  "story.donor_warning": "Bevor Sie zahlen: {site_name} berührt das Geld niemals. Sie zahlen direkt an die Organisation, und wir bürgen für keine Organisation. Bitte befolgen Sie diese drei Schritte.",
   "story.no_payment_info": "Diese Organisation hat noch nicht angegeben, wie sie Hilfe erhält.",
   "story.bank_name_prompt": "Der Name, den Ihre Bank bei der Zahlung anzeigen sollte:",
   "story.complaint_link": "Wo Sie sich beschweren können: {label}",
@@ -224,7 +224,7 @@
   "report.warning_note": "Die Meldungen stammen von Besuchern, entschieden hat noch niemand. Prüfe die Organisation selbst, bevor du hilfst.",
   "operator.archive": "Meldungen archivieren",
   "notice.title": "Bitte vor dem Helfen lesen",
-  "notice.open_source": "Diese Website nutzt Open-Source-Software. Das Projekt {project_name} betreibt keine Installation davon und steht für keine Organisation ein. Wer spendet, entscheidet selbst, wem er vertraut.",
+  "notice.open_source": "Diese Website nutzt freie Open-Source-Software. Das Projekt {project_name} betreibt keine Installation davon und bürgt für keine Organisation. Wer spendet, entscheidet selbst, wem er vertraut.",
   "about.ai_illustration": "Illustration mit Hilfe von KI erstellt",
   "sponsorship.vaccination": "Impfung",
   "sponsorship.food": "Futter",
@@ -249,5 +249,10 @@
   "rating.on_site_months": "seit {n} Monat(en) auf der Website",
   "rating.on_site_years": "seit {n} Jahr(en) auf der Website",
   "rating.seal_uniform": "wenig Abweichungen in den Bewertungen",
-  "rating.hidden_count": "Die Organisation hat {n} Kommentar(e) ausgeblendet"
+  "rating.hidden_count": "Die Organisation hat {n} Kommentar(e) ausgeblendet",
+  "notice.step1": "Prüfen Sie den auf dieser Seite angezeigten Namen und die Registrierungsnummer im öffentlichen Register des Landes der Organisation.",
+  "notice.step2": "Achten Sie bei der Zahlung darauf, dass der von Ihrer Bank angezeigte Name übereinstimmt.",
+  "notice.step3": "Wenn kein Name angezeigt wird oder er abweicht, zahlen Sie nicht und melden Sie es hier.",
+  "notice.irreversible": "Die meisten Zahlungen lassen sich nicht rückgängig machen. Wenn Sie betrogen wurden, rufen Sie sofort Ihre Bank an.",
+  "home.see_animals": "Tiere ansehen"
 }

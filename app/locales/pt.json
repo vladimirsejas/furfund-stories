@@ -147,7 +147,7 @@
   "err.organization_inactive": "Esta organização não está ativa e não pode fazer alterações. Procure quem analisa as organizações.",
   "register.other_country": "Outro país",
   "story.safe_help_title": "Como ajudar com segurança",
-  "story.donor_warning": "Antes de pagar: o {site_name} não toca no dinheiro. Você paga direto à entidade, e não nos responsabilizamos por nenhuma. Primeiro, confira o nome e o número de registro abaixo no cadastro público do seu país. Segundo, na hora de pagar, veja se o nome que o seu banco mostra é o mesmo. Terceiro, se nenhum nome aparecer ou for diferente, não pague e avise por aqui. A maioria dos pagamentos não volta. Se foi enganado, ligue para o seu banco na hora.",
+  "story.donor_warning": "Antes de pagar: o {site_name} não toca no dinheiro. Você paga direto à entidade, e não atestamos a legitimidade de nenhuma entidade. Siga estes três passos.",
   "story.no_payment_info": "Esta entidade ainda não informou como recebe ajuda.",
   "story.bank_name_prompt": "O nome que o seu banco deve mostrar ao pagar:",
   "story.complaint_link": "Onde reclamar: {label}",
@@ -224,7 +224,7 @@
   "report.warning_note": "As denúncias vêm de visitantes e ninguém decidiu sobre elas ainda. Confira a entidade por conta própria antes de ajudar.",
   "operator.archive": "Arquivar denúncias",
   "notice.title": "Leia antes de ajudar",
-  "notice.open_source": "Este site usa software de código aberto. O projeto {project_name} não opera nenhuma instalação dele e não se responsabiliza por nenhuma entidade. Quem doa decide em quem confiar.",
+  "notice.open_source": "Este site usa software livre e de código aberto. O projeto {project_name} não opera nenhuma instalação dele e não atesta a legitimidade de nenhuma entidade. Quem doa decide em quem confiar.",
   "about.ai_illustration": "Ilustração criada com ajuda de IA",
   "sponsorship.vaccination": "Vacinação",
   "sponsorship.food": "Ração e alimento",
@@ -249,5 +249,10 @@
   "rating.on_site_months": "no site há {n} mês(es)",
   "rating.on_site_years": "no site há {n} ano(s)",
   "rating.seal_uniform": "poucas variações nas notas",
-  "rating.hidden_count": "A entidade ocultou {n} comentário(s)"
+  "rating.hidden_count": "A entidade ocultou {n} comentário(s)",
+  "notice.step1": "Confira o nome e o número de registro mostrados nesta página no registro público do país da entidade.",
+  "notice.step2": "Na hora de pagar, veja se o nome que o seu banco mostra é o mesmo.",
+  "notice.step3": "Se nenhum nome aparecer ou for diferente, não pague e denuncie aqui.",
+  "notice.irreversible": "A maioria dos pagamentos não pode ser desfeita. Se foi enganado, ligue para o seu banco na hora.",
+  "home.see_animals": "Ver os animais"
 }

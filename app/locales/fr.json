@@ -147,7 +147,7 @@
   "err.organization_inactive": "Cette association n’est pas active et ne peut pas faire de modifications. Contactez les personnes qui examinent les associations.",
   "register.other_country": "Autre pays",
   "story.safe_help_title": "Comment aider en toute sécurité",
-  "story.donor_warning": "Avant de payer : {site_name} ne touche jamais à l’argent. Vous payez directement l’organisation et nous n’en sommes pas responsables. Premièrement, vérifiez le nom et le numéro d’enregistrement dans le registre public de votre pays. Deuxièmement, au moment du paiement, assurez-vous que le nom affiché par votre banque est identique. Troisièmement, si aucun nom n’apparaît ou s’il est différent, ne payez pas et signalez-le ici. La plupart des paiements ne peuvent pas être annulés. Si vous avez été trompé, appelez immédiatement votre banque.",
+  "story.donor_warning": "Avant de payer : {site_name} ne touche jamais à l’argent. Vous payez directement l’organisation, et nous ne nous portons garants d’aucune organisation. Suivez ces trois étapes.",
   "story.no_payment_info": "Cette organisation n’a pas encore indiqué comment elle reçoit l’aide.",
   "story.bank_name_prompt": "Le nom que votre banque doit afficher lors du paiement :",
   "story.complaint_link": "Où déposer une réclamation : {label}",
@@ -224,7 +224,7 @@
   "report.warning_note": "Les signalements viennent de visiteurs et personne n’a encore tranché. Renseignez-vous vous-même sur l’association avant d’aider.",
   "operator.archive": "Archiver les signalements",
   "notice.title": "À lire avant d’aider",
-  "notice.open_source": "Ce site utilise un logiciel libre. Le projet {project_name} n’exploite aucune installation et ne recommande aucune association. C’est le donateur qui décide à qui faire confiance.",
+  "notice.open_source": "Ce site utilise un logiciel libre et open source. Le projet {project_name} n’exploite aucune installation et ne se porte garant d’aucune organisation. C’est le donateur qui décide à qui faire confiance.",
   "about.ai_illustration": "Illustration créée avec l’aide de l’IA",
   "sponsorship.vaccination": "Vaccination",
   "sponsorship.food": "Nourriture",
@@ -249,5 +249,10 @@
   "rating.on_site_months": "sur le site depuis {n} mois",
   "rating.on_site_years": "sur le site depuis {n} an(s)",
   "rating.seal_uniform": "peu de variations dans les notes",
-  "rating.hidden_count": "L’organisation a masqué {n} commentaire(s)"
+  "rating.hidden_count": "L’organisation a masqué {n} commentaire(s)",
+  "notice.step1": "Consultez le registre public du pays de l’organisation et comparez le nom et le numéro d’enregistrement affichés sur cette page.",
+  "notice.step2": "Au moment de payer, assurez-vous que le nom affiché par votre banque est identique.",
+  "notice.step3": "Si aucun nom n’apparaît ou s’il est différent, ne payez pas et signalez-le ici.",
+  "notice.irreversible": "La plupart des paiements ne peuvent pas être annulés. Si vous avez été trompé, appelez immédiatement votre banque.",
+  "home.see_animals": "Voir les animaux"
 }

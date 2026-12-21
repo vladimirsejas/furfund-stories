@@ -11,7 +11,7 @@
   {% if report_warning %}{% include "_report_warning.html" %}{% endif %}
     <h4>{{ t('register.payment_info') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>
     <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ country_rule.get('registry_label') or organization.registry_name }}: {{ organization.registration_number }}{% if organization.registry_url and (organization.registry_url|trim|lower)[:8] == 'https://' %} · <a class="touch-link" href="{{ organization.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ t('register.registry_url') }}</a>{% endif %}</p>
-    <p>{{ t('story.bank_name_prompt') }} <strong>{{ organization.bank_display_name }}</strong></p>
+    {% if organization.bank_display_name %}<p>{{ t('story.bank_name_prompt') }} <strong>{{ organization.bank_display_name }}</strong></p>{% endif %}
     {% if complaint_url %}<p><a class="touch-link" href="{{ complaint_url }}" target="_blank" rel="noopener noreferrer">{{ t('story.complaint_link', label=country_rule.get('complaint_label') or t('story.complaint_default')) }}</a></p>{% endif %}
   </section>
   {% if organization.status == "approved" %}

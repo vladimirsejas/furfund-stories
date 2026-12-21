@@ -147,7 +147,7 @@
   "err.organization_inactive": "This organization is not active, so it cannot make changes. Please contact the people who review organizations.",
   "register.other_country": "Other country",
   "story.safe_help_title": "How to help safely",
-  "story.donor_warning": "Before you pay: {site_name} never touches the money. You pay the organisation directly, and we do not vouch for it. First, check the name and registration number below in your country's public register. Second, when you pay, make sure the name your bank shows is the same. Third, if no name shows or it differs, don't pay, and report it here. Most payments can't be undone. If you were cheated, call your bank at once.",
+  "story.donor_warning": "Before you pay: {site_name} never touches the money. You pay the organisation directly, and we do not vouch for any organisation. Please follow these three steps.",
   "story.no_payment_info": "This organisation has not yet provided information about how it receives help.",
   "story.bank_name_prompt": "The name your bank should show when you pay:",
   "story.complaint_link": "Where to complain: {label}",
@@ -249,5 +249,10 @@
   "rating.on_site_months": "on the site for {n} month(s)",
   "rating.on_site_years": "on the site for {n} year(s)",
   "rating.seal_uniform": "few variations in the ratings",
-  "rating.hidden_count": "The organization hid {n} comment(s)"
+  "rating.hidden_count": "The organization hid {n} comment(s)",
+  "notice.step1": "Check the name and registration number shown on this page in the public register of the organisation's country.",
+  "notice.step2": "When you pay, make sure the name your bank shows is the same.",
+  "notice.step3": "If no name shows or it is different, do not pay and report it here.",
+  "notice.irreversible": "Most payments cannot be undone. If you were cheated, call your bank at once.",
+  "home.see_animals": "See the animals"
 }

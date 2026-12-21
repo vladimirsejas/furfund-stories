@@ -87,8 +87,10 @@ class SecurityHeadersMiddleware:
         async def send_with_headers(message):
             if message["type"] == "http.response.start":
                 present = {name.lower() for name, _ in message.get("headers", [])}
-                message = {**message, "headers": [*message.get("headers", []),
-                                                  *(h for h in self.HEADERS if h[0] not in present)]}
+                extra = [h for h in self.HEADERS if h[0] not in present]
+                if settings.cookie_secure and b"strict-transport-security" not in present:
+                    extra.append((b"strict-transport-security", b"max-age=31536000"))  # no includeSubDomains, no preload
+                message = {**message, "headers": [*message.get("headers", []), *extra]}
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
@@ -245,9 +247,30 @@ def report_warning_level(session: Session, organization_id: int) -> str | None:
     return None
 
 
+def absolute_url(request: Request, path: str | None) -> str | None:
+    """Absolute URL for link previews: SITE_URL when set, otherwise the host of the request."""
+    if not path:
+        return None
+    base = settings.site_url or str(request.base_url).rstrip("/")
+    return base + path if path.startswith("/") else path
+
+
+def thumb_url(photo_path: str) -> str:
+    """Home cards use the small copy when it exists; older photos fall back to the original."""
+    if photo_path and photo_path.startswith("/uploads/") and photo_path.endswith(".jpg"):
+        thumb = photo_path[:-4] + "_thumb.jpg"
+        if (settings.upload_dir / thumb.rsplit("/", 1)[-1]).is_file():
+            return thumb
+    return photo_path
+
+
+templates.env.globals["thumb_url"] = thumb_url
+
+
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
     csrf = request.cookies.get(CSRF_COOKIE) or secrets.token_urlsafe(32)
-    response = templates.TemplateResponse(request, template, {**context, "csrf_token": csrf}, status_code=status_code)
+    og_image = absolute_url(request, context.get("og_image"))
+    response = templates.TemplateResponse(request, template, {**context, "csrf_token": csrf, "og_image_url": og_image}, status_code=status_code)
     if not request.cookies.get(CSRF_COOKIE):
         response.set_cookie(
             CSRF_COOKIE, csrf, httponly=True, secure=settings.cookie_secure,
@@ -395,6 +418,7 @@ def home(request: Request, session: SessionDep):
     return render_template(request, "home.html", {
         "items": items, "page": page, "has_next": has_next, "country": country,
         "search": search, "countries": countries,
+        "og_image": brand_assets()["logo"] or brand_assets()["icon"],
     })
 
 
@@ -460,7 +484,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         complaint_url = ""
     return render_template(request, "story.html", {
         "story": story, "animal": animal, "organization": organization,
-        "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "rating_summary": rating_summary, "canonical_url": str(request.url),
+        "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "rating_summary": rating_summary, "og_image": animal.photo_path if animal.photo_path else None, "canonical_url": str(request.url),
         "local_help_links": _local_help_links(organization),
         "country_rule": country_rule, "complaint_url": complaint_url,
         "report_submitted": request.query_params.get("reported") == "1",
@@ -925,15 +949,22 @@ def create_animal(
     return RedirectResponse("/admin", status_code=303)
 
 
-def clean_photo(content: bytes) -> bytes:
-    """Re-encode an uploaded photo: orientation applied, all metadata (EXIF, GPS) dropped, RGB, max 1600 px, JPEG 82."""
+def clean_photo(content: bytes) -> tuple[bytes, bytes]:
+    """Re-encode an uploaded photo: orientation applied, all metadata (EXIF, GPS) dropped, RGB, max 1600 px, JPEG 82.
+
+    Also returns a 480 px thumbnail made from the already cleaned image.
+    """
     with Image.open(BytesIO(content)) as source:
         image = ImageOps.exif_transpose(source)  # applies the rotation, then the tag is gone
         image = image.convert("RGB")             # also flattens palette/alpha
     image.thumbnail((1600, 1600))
     out = BytesIO()
     image.save(out, format="JPEG", quality=82)   # no exif= argument: nothing is carried over
-    return out.getvalue()
+    small = image.copy()
+    small.thumbnail((480, 480))
+    thumb = BytesIO()
+    small.save(thumb, format="JPEG", quality=82)
+    return out.getvalue(), thumb.getvalue()
 
 
 @app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])
@@ -963,12 +994,13 @@ async def upload_animal_photo(
     if photo.content_type not in {expected_mime, "application/octet-stream"}:
         raise HTTPException(status_code=400, detail=t("err.image_mime"))
     try:
-        content = clean_photo(content)
+        content, thumbnail = clean_photo(content)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise HTTPException(status_code=400, detail=t("err.image_invalid"))
     filename = f"{secrets.token_hex(16)}.jpg"
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (settings.upload_dir / filename).write_bytes(content)
+    (settings.upload_dir / f"{filename[:-4]}_thumb.jpg").write_bytes(thumbnail)
     animal.photo_path = f"/uploads/{filename}"
     session.add(animal)
     session.commit()
