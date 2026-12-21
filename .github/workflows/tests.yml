@@ -9,6 +9,7 @@ on:
       - "feature/**"
       - "chatgpt/**"
       - "finalizacao/**"
+      - "claude/**"
   pull_request:
     branches:
       - main
@@ -73,3 +74,24 @@ jobs:
         env:
           SECRET_KEY: test-secret-key-with-sufficient-length
         run: touch .env && docker compose config -q
+
+  diagnose-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [test_app.py, test_branding.py, test_demo_backup_pagination.py, test_donor_protection.py, test_extreme_matrix.py, test_finalization.py, test_i18n.py, test_migrations.py, test_organization_approval.py, test_security_hardening.py, test_security_regressions.py, test_sponsorship.py, test_story_updates.py]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run one test file
+        env:
+          SECRET_KEY: test-secret-key-with-sufficient-length
+          BOOTSTRAP_EMAIL: ""
+          BOOTSTRAP_PASSWORD: ""
+        run: python -m pytest tests/${{ matrix.file }} --timeout=60 -q --durations=5
