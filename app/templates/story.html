@@ -7,13 +7,13 @@
   <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong><p>{{ organization.description }}</p><p>{{ organization.city }}, {{ organization.country }}</p>
     <p class="verification-badge">{{ t('verification.' ~ organization.verification_level) }}{% if organization.verification_level == 'checked' and organization.checked_at %} · {{ t('verification.on_date', date=organization.checked_at.strftime(t('date.format'))) }}{% endif %}</p>
     <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p></section>
-  <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3><p>{{ t('story.donor_warning', site_name=SITE_NAME) }}</p>
-  {% if organization.status == 'under_review' %}<aside class="status-banner" role="status">{{ t('report.under_review') }}</aside>{% else %}
+  <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3>{% include "_permanent_notice.html" %}
+  {% if report_warning %}{% include "_report_warning.html" %}{% endif %}
     <h4>{{ t('register.payment_info') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>
     <p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ country_rule.get('registry_label') or organization.registry_name }}: {{ organization.registration_number }}{% if organization.registry_url and (organization.registry_url|trim|lower)[:8] == 'https://' %} · <a class="touch-link" href="{{ organization.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ t('register.registry_url') }}</a>{% endif %}</p>
     <p>{{ t('story.bank_name_prompt') }} <strong>{{ organization.bank_display_name }}</strong></p>
     {% if complaint_url %}<p><a class="touch-link" href="{{ complaint_url }}" target="_blank" rel="noopener noreferrer">{{ t('story.complaint_link', label=country_rule.get('complaint_label') or t('story.complaint_default')) }}</a></p>{% endif %}
-  {% endif %}</section>
+  </section>
   {% if organization.status == "approved" %}
   <section class="form-card">
     <h3>{{ t('sponsorship.title') }}</h3>
@@ -22,11 +22,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label>{{ t('sponsorship.public_name') }}<input name="public_name" maxlength="40" minlength="2" required><small>{{ t('sponsorship.public_name_hint') }}</small></label>
       <label>{{ t('sponsorship.help_type') }}<select name="help_type" required>
-        <option value="supplies">{{ t('sponsorship.supplies') }}</option>
-        <option value="care">{{ t('sponsorship.care') }}</option>
-        <option value="transport">{{ t('sponsorship.transport') }}</option>
-        <option value="volunteer">{{ t('sponsorship.volunteer') }}</option>
-        <option value="other">{{ t('sponsorship.other') }}</option>
+        {% for kind in HELP_TYPES %}<option value="{{ kind }}">{{ t('sponsorship.' ~ kind) }}</option>{% endfor %}
       </select></label>
       <button class="button" type="submit">{{ t('sponsorship.submit') }}</button>
     </form>
@@ -35,9 +31,10 @@
   {% endif %}
   <section class="form-card">
     <h3>{{ t('sponsorship.reviews') }}</h3>
+    {% if rating_summary %}<p class="rating-summary">{{ t('rating.summary', average=rating_summary.average, count=rating_summary.count) }}</p>{% endif %}
     {% for item in public_feedback %}
       <article class="story-update"><strong>{{ item.sponsorship.public_name }}</strong> · {{ item.rating.stars }}/5
-        {% if item.rating.comment %}<p>{{ item.rating.comment }}</p>{% endif %}
+        {% if item.rating.comment %}{% if item.rating.comment_visibility == 'visible' %}<p>{{ item.rating.comment }}</p>{% else %}<p class="comment-hidden"><em>{{ t('rating.' ~ item.rating.comment_visibility) }}</em></p>{% endif %}{% endif %}
         {% if item.reply %}<p><strong>{{ t('sponsorship.reply_label') }}:</strong> {{ item.reply.body }}</p>{% endif %}
       </article>
     {% else %}<p>{{ t('sponsorship.no_reviews') }}</p>{% endfor %}
@@ -53,18 +50,9 @@
     <small>{{ t('story.local_help_notice') }}</small>
   </section>
   {% endif %}
-  <button class="button" type="button" onclick="shareStory()">{{ t('story.share') }}</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+  <button class="button" type="button" id="share-button">{{ t('story.share') }}</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
   </div>
 </article>
-<script>
-async function shareStory() {
-  const data = {title: document.title, text: {{ t('story.share_text', name=animal.name)|tojson }}, url: window.location.href};
-  const feedback = document.getElementById("share-feedback");
-  try {
-    if (navigator.share) { await navigator.share(data); }
-    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(data.url); feedback.textContent = {{ t('story.link_copied')|tojson }}; }
-    else { window.prompt({{ t('story.copy_prompt')|tojson }}, data.url); }
-  } catch (error) { if (error.name !== "AbortError") feedback.textContent = {{ t('story.share_failed')|tojson }}; }
-}
-</script>
+<script type="application/json" id="share-data">{{ {"text": t('story.share_text', name=animal.name), "copied": t('story.link_copied'), "prompt": t('story.copy_prompt'), "failed": t('story.share_failed')}|tojson }}</script>
+<script src="/static/js/share.js" defer></script>
 {% endblock %}

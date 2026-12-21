@@ -208,13 +208,15 @@ def test_privileged_routes_deny_anonymous_and_non_operator(client, path, authent
             assert response.status_code in (404, 405)
 
 
-@pytest.mark.parametrize("value", ("-1","99999999999","0", pytest.param("abc", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page non-numeric raises ValueError")), pytest.param("1.5", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page decimal raises ValueError")), pytest.param("NaN", marks=pytest.mark.xfail(strict=True, reason="FALHA-001: page NaN raises ValueError"))))
+@pytest.mark.parametrize("value", ("-1","99999999999","0", "abc", "1.5", "NaN"))
 def test_extreme_page_parameters_never_return_server_error(client, value):
     response = client.get("/", params={"page":value})
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize("payload", ("\\x00", "💥"*500, "\\u202e", "%00", "a"*100000))
+# Short explicit ids: pytest stores the test id in an environment variable, which Windows limits to 32,767 characters.
+@pytest.mark.parametrize("payload", ("\\x00", "💥"*500, "\\u202e", "%00", "a"*8000),
+                         ids=("nul-text", "emoji-500", "rtl-override-text", "percent-nul", "long-8000"))
 def test_extreme_search_parameters_are_bounded(client, payload):
     response = client.get("/", params={"q": payload})
     assert response.status_code == 200
@@ -246,7 +248,7 @@ def test_csrf_rejects_missing_token_on_every_post_route(client, route):
     ("../escape.jpg", b"not-an-image", "image/jpeg"),
     ("huge.jpg", b"X"*(6*1024*1024), "image/jpeg"),
     ("fake.jpg", b"not a jpeg", "image/jpeg"),
-))
+), ids=("renamed-exe", "empty", "svg-script", "path-traversal-name", "huge-6mb", "fake-jpeg"))
 def test_upload_rejects_malformed_and_unsafe_files(client, filename, content, mime):
     seeded = _seed_story(client)
     response = client.post(f"/admin/animals/{seeded['animal_id']}/photo", files={"photo":(filename,content,mime)})
@@ -270,7 +272,6 @@ def test_security_headers_are_present(client, header, value):
     assert response.headers.get(header) == value
 
 
-@pytest.mark.xfail(strict=True, reason="FALHA-005: Content-Security-Policy ausente")
 def test_content_security_policy_header_is_present(client):
     response = client.get("/")
     assert response.headers.get("content-security-policy")

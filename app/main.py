@@ -23,7 +23,7 @@ from sqlmodel import Session, select
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
 from app.i18n import (
-    LANGUAGES, LANG_COOKIE, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
+    LANGUAGES, LANG_COOKIE, validate_required_notices, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t,
 )
 from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, utcnow
 from app.security import (
@@ -38,6 +38,7 @@ ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    validate_required_notices()
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
     init_db()
@@ -52,7 +53,7 @@ async def lifespan(_: FastAPI):
                 session.add(Organization(
                     slug="organizacao-demo", name="Demo organization",
                     description="Organização demonstrativa para testar a publicação.",
-                    city="Rio Claro", country="Brasil", email=settings.bootstrap_email,
+                    city="Demo city", country="Demo country", email=settings.bootstrap_email,
                     password_hash=hash_password(settings.bootstrap_password),
                 ))
                 session.commit()
@@ -72,6 +73,7 @@ class SecurityHeadersMiddleware:
         (b"x-frame-options", b"DENY"),
         (b"referrer-policy", b"strict-origin-when-cross-origin"),
         (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+        (b"content-security-policy", b"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"),
     )
 
     def __init__(self, app):
@@ -96,9 +98,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 templates.env.globals["SITE_NAME"] = settings.site_name
 templates.env.globals["SITE_TAGLINE"] = settings.site_tagline
 templates.env.globals["THEME"] = settings.theme
-templates.env.globals["BRAND_LOGO"] = next((p for p in ("/static/brand/logo.svg", "/static/brand/logo.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
-templates.env.globals["BRAND_FAVICON"] = next((p for p in ("/static/brand/favicon.ico", "/static/brand/favicon.png") if (BASE_DIR / "app" / p.lstrip("/")).is_file()), None)
 templates.env.globals["t"] = t
+templates.env.globals["brand_assets"] = lambda: brand_assets()
 templates.env.globals["current_language"] = current_language
 templates.env.globals["LANGUAGES"] = LANGUAGES
 templates.env.globals["DEMO_MODE"] = settings.demo_mode
@@ -133,6 +134,69 @@ def require_operator(organization: Organization) -> None:
     if organization.email.lower() not in settings.operator_emails:
         raise HTTPException(status_code=403, detail=t("err.forbidden"))
 
+
+
+def brand_assets() -> dict:
+    """Optional logo files in app/static/brand/. Any missing file simply means text only."""
+    folder = BASE_DIR / "app" / "static" / "brand"
+
+    def first(*names: str) -> str | None:
+        return next((f"/static/brand/{name}" for name in names if (folder / name).is_file()), None)
+
+    return {
+        "logo": first("logo.svg", "logo.png"),            # an installation's own full logo replaces the name
+        "icon": first("logo-icone.png"),                    # small icon shown next to the name
+        "illustration": first("logo-ilustracao.png"),       # picture on the About page
+        "favicon": first("favicon.ico", "favicon.png"),
+    }
+
+
+HELP_TYPES = ("vaccination", "food", "castration")
+templates.env.globals["HELP_TYPES"] = HELP_TYPES
+
+
+def parse_page(raw: str) -> int:
+    """Page numbers are positive integers; anything else (abc, 1.5, empty, negative) means page 1."""
+    raw = (raw or "").strip()
+    if not raw.isascii() or not raw.isdigit():
+        return 1
+    return max(1, min(int(raw), 100000))
+
+
+def client_ip(request: Request) -> str:
+    """Address used for throttling and report limits.
+
+    TRUSTED_PROXY_HOPS=0 (default): the TCP peer address; X-Forwarded-For is ignored.
+    TRUSTED_PROXY_HOPS=N: the entry N places from the RIGHT of X-Forwarded-For, i.e. the one
+    appended by our own N-th proxy. Entries further left can be forged by the client and are never used.
+    """
+    peer = request.client.host if request.client else "unknown"
+    hops = settings.trusted_proxy_hops
+    if hops <= 0:
+        return peer
+    entries = [item.strip() for item in request.headers.get("x-forwarded-for", "").split(",") if item.strip()]
+    if len(entries) < hops:
+        return peer
+    return entries[-hops]
+
+
+def report_warning_level(session: Session, organization_id: int) -> str | None:
+    """Public warning from recent reports. Reports never hide payment details or take a page offline.
+
+    Counts distinct reporter hashes (one person = one) in the last 30 days, ignoring archived reports.
+    threshold -> "yellow"; twice the threshold -> "red". The numbers themselves are never shown.
+    """
+    from datetime import timedelta
+    hashes = session.exec(select(DonorReport.client_hash).where(
+        DonorReport.organization_id == organization_id, DonorReport.archived_at.is_(None),
+        DonorReport.created_at >= utcnow() - timedelta(days=30),
+    ).distinct()).all()
+    count = len(set(hashes))
+    if count >= 2 * settings.report_threshold:
+        return "red"
+    if count >= settings.report_threshold:
+        return "yellow"
+    return None
 
 
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
@@ -260,7 +324,7 @@ def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> 
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: SessionDep):
-    page = max(1, min(int(request.query_params.get("page", "1") or 1), 100000))
+    page = parse_page(request.query_params.get("page", ""))
     country = request.query_params.get("country", "").strip()[:120]
     search = request.query_params.get("q", "").strip()[:100]
     statement = (
@@ -280,7 +344,7 @@ def home(request: Request, session: SessionDep):
     has_next = len(rows) > 12
     rows = rows[:12]
     items = [{"story": story, "animal": animal, "organization": organization} for story, animal, organization in rows]
-    country_names = {"BR": "Brazil", "US": "United States", "PT": "Portugal", "MX": "Mexico", "FR": "France", "DE": "Germany", "CA": "Canada"}
+    country_names = {rule["code"]: rule.get("name_en") or rule["name"] for rule in country_rules()}
     countries = sorted({country_names.get(code, country) for code, country in session.exec(select(Organization.country_code, Organization.country).where(Organization.status.in_({"approved", "under_review"})).distinct()).all()})
     return render_template(request, "home.html", {
         "items": items, "page": page, "has_next": has_next, "country": country,
@@ -337,6 +401,9 @@ def public_story(slug: str, request: Request, session: SessionDep):
         if rating and item.status == "confirmed":
             reply = session.exec(select(SponsorshipReply).where(SponsorshipReply.rating_id == rating.id)).first()
             public_feedback.append({"sponsorship": item, "rating": rating, "reply": reply})
+    rating_summary = None
+    if public_feedback:
+        rating_summary = {"count": len(public_feedback), "average": f"{sum(i['rating'].stars for i in public_feedback) / len(public_feedback):.1f}"}
     updates = session.exec(
         select(StoryUpdate)
         .where(StoryUpdate.story_id == story.id, StoryUpdate.organization_id == organization.id)
@@ -349,10 +416,11 @@ def public_story(slug: str, request: Request, session: SessionDep):
         complaint_url = ""
     return render_template(request, "story.html", {
         "story": story, "animal": animal, "organization": organization,
-        "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "canonical_url": str(request.url),
+        "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "rating_summary": rating_summary, "canonical_url": str(request.url),
         "local_help_links": _local_help_links(organization),
         "country_rule": country_rule, "complaint_url": complaint_url,
         "report_submitted": request.query_params.get("reported") == "1",
+        "report_warning": report_warning_level(session, organization.id),
     })
 
 
@@ -364,7 +432,7 @@ def login_page(request: Request):
 @app.post("/login", dependencies=[Depends(validate_csrf)])
 def login(request: Request, email: Annotated[str, Form()], password: Annotated[str, Form()], session: SessionDep):
     normalized_email = email.strip().lower()
-    address = request.client.host if request.client else "unknown"
+    address = client_ip(request)
     if login_is_blocked(normalized_email, address):
         return RedirectResponse("/login?error=1", status_code=303)
     organization = session.exec(select(Organization).where(Organization.email == normalized_email)).first()
@@ -423,7 +491,7 @@ def create_organization(
     if country_code not in rules:
         country_code = "XX"
     registration_number = validate_text(registration_number, t("register.registration_number"), 64)
-    if country_code == "BR":
+    if rules[country_code].get("registration_check") == "cnpj":
         if not valid_cnpj(registration_number):
             raise HTTPException(status_code=400, detail=t("err.cnpj_invalid"))
         registration_number = re.sub(r"\D", "", registration_number)
@@ -488,7 +556,10 @@ def operator_page(request: Request, session: SessionDep,
     require_operator(organization)
     organizations = session.exec(select(Organization).order_by(Organization.status, Organization.created_at.desc())).all()
     reports = session.exec(select(DonorReport).order_by(DonorReport.created_at.desc()).limit(200)).all()
-    return render_template(request, "operator.html", {"organizations": organizations, "reports": reports})
+    comment_ratings = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.comment != "", SponsorshipRating.withdrawn_at.is_(None),
+        SponsorshipRating.comment_visibility == "visible").order_by(SponsorshipRating.created_at.desc()).limit(100)).all()
+    return render_template(request, "operator.html", {"organizations": organizations, "reports": reports, "comment_ratings": comment_ratings})
 
 
 @app.post("/operator/organizations/{organization_id}/{decision}", dependencies=[Depends(validate_csrf)])
@@ -539,10 +610,9 @@ def create_sponsorship(
         raise HTTPException(status_code=404, detail=t("err.story_not_found"))
     story, animal, organization = row
     public_name = validate_text(public_name, t("sponsorship.public_name"), 40, minimum=2)
-    allowed_help = {"supplies", "care", "transport", "volunteer", "other"}
-    if help_type not in allowed_help:
+    if help_type not in HELP_TYPES:
         raise HTTPException(status_code=400, detail=t("sponsorship.invalid_help"))
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     ip_hash = hmac.new(settings.secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
     from datetime import timedelta
     since = utcnow() - timedelta(days=1)
@@ -642,6 +712,57 @@ def withdraw_sponsorship(token: str, session: SessionDep):
     return RedirectResponse("/", status_code=303)
 
 
+@app.post("/sponsorships/manage/{token}/withdraw-rating", dependencies=[Depends(validate_csrf)])
+def withdraw_own_rating(token: str, session: SessionDep):
+    """Only the author (owner of the private link) can withdraw a rating. Definitive; the text is erased."""
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    sponsorship = session.exec(select(Sponsorship).where(Sponsorship.token_hash == token_hash)).first()
+    if not sponsorship or sponsorship.withdrawn_at:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    rating = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.sponsorship_id == sponsorship.id, SponsorshipRating.withdrawn_at.is_(None))).first()
+    if not rating:
+        raise HTTPException(status_code=404, detail=t("sponsorship.rating_not_found"))
+    rating.withdrawn_at = utcnow()
+    rating.comment = ""
+    session.add(rating)
+    session.commit()
+    return RedirectResponse(f"/sponsorships/manage/{token}", status_code=303)
+
+
+def _hide_comment(session: Session, rating: SponsorshipRating, organization: Organization, new_state: str, actor: str, detail: str) -> None:
+    if rating.withdrawn_at or rating.comment_visibility != "visible":
+        raise HTTPException(status_code=409, detail=t("rating.cannot_hide"))
+    rating.comment_visibility = new_state  # stars are never touched
+    session.add(rating)
+    record_audit(session, organization, "rating_comment_" + new_state, actor, f"Rating #{rating.id}: {detail}")
+    session.commit()
+
+
+@app.post("/admin/ratings/{rating_id}/hide-comment", dependencies=[Depends(validate_csrf)])
+def entity_hides_comment(rating_id: int, session: SessionDep, organization: ActiveOrganization):
+    rating = session.exec(select(SponsorshipRating).join(Sponsorship, Sponsorship.id == SponsorshipRating.sponsorship_id).where(
+        SponsorshipRating.id == rating_id, Sponsorship.organization_id == organization.id)).first()
+    if not rating:
+        raise HTTPException(status_code=404, detail=t("sponsorship.rating_not_found"))
+    _hide_comment(session, rating, organization, "hidden_by_entity", organization.email, "hidden by the entity")
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/operator/ratings/{rating_id}/hide-comment", dependencies=[Depends(validate_csrf)])
+def operator_hides_comment(rating_id: int, session: SessionDep,
+                           operator: Annotated[Organization, Depends(current_organization)], reason: Annotated[str, Form()]):
+    require_operator(operator)
+    reason = validate_text(reason, t("rating.hide_reason"), 300, minimum=3)
+    rating = session.get(SponsorshipRating, rating_id)
+    sponsorship = session.get(Sponsorship, rating.sponsorship_id) if rating else None
+    organization = session.get(Organization, sponsorship.organization_id) if sponsorship else None
+    if not rating or not organization:
+        raise HTTPException(status_code=404, detail=t("sponsorship.rating_not_found"))
+    _hide_comment(session, rating, organization, "hidden_by_operator", operator.email, f"reason: {reason}")
+    return RedirectResponse("/operator", status_code=303)
+
+
 @app.post("/admin/sponsorships/{sponsorship_id}/reply", dependencies=[Depends(validate_csrf)])
 def reply_to_sponsorship_rating(
     sponsorship_id: int, session: SessionDep,
@@ -704,7 +825,7 @@ def report_story(slug: str, request: Request, session: SessionDep, reason: Annot
     note = (note or "").strip()
     if len(note) > 500 or (reason == "other" and not note):
         raise HTTPException(status_code=400, detail=t("report.note_required" if not note else "report.note_too_long"))
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     client_hash = hmac.new(settings.secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
     from datetime import timedelta
     recent = session.exec(select(DonorReport).where(DonorReport.client_hash == client_hash, DonorReport.created_at >= utcnow() - timedelta(days=1))).all()
@@ -712,13 +833,6 @@ def report_story(slug: str, request: Request, session: SessionDep, reason: Annot
         raise HTTPException(status_code=429, detail=t("report.rate_limited"))
     session.add(DonorReport(organization_id=organization.id, story_id=story.id, reason=reason, note=note, client_hash=client_hash))
     session.commit()
-    if reason == "name_mismatch" and organization.status == "approved":
-        hashes = session.exec(select(DonorReport.client_hash).where(DonorReport.organization_id == organization.id, DonorReport.reason == "name_mismatch", DonorReport.created_at >= utcnow() - timedelta(days=30)).distinct()).all()
-        if len(set(hashes)) >= settings.report_threshold:
-            organization.status = "under_review"
-            session.add(organization)
-            record_audit(session, organization, "automatic_review", "", "Distinct name-mismatch reports reached threshold")
-            session.commit()
     return RedirectResponse(f"/stories/{slug}?reported=1", status_code=303)
 
 
@@ -726,13 +840,25 @@ def report_story(slug: str, request: Request, session: SessionDep, reason: Annot
 def operator_report_decision(report_id: int, decision: str, session: SessionDep, operator: Annotated[Organization, Depends(current_organization)]):
     require_operator(operator)
     report = session.get(DonorReport, report_id)
-    if not report or decision not in {"restore", "suspend"}:
+    if not report or decision not in {"archive", "restore", "suspend"}:
         raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
     organization = session.get(Organization, report.organization_id)
     if not organization:
         raise HTTPException(status_code=404, detail=t("err.organization_not_found"))
-    organization.status = "approved" if decision == "restore" else "suspended"
-    session.add(organization)
+    if decision == "suspend":
+        organization.status = "suspended"
+        session.add(organization)
+    else:
+        # Archiving clears the public warning: every open report about this organization stops counting.
+        now = utcnow()
+        for open_report in session.exec(select(DonorReport).where(
+            DonorReport.organization_id == organization.id, DonorReport.archived_at.is_(None))).all():
+            open_report.archived_at = now
+            session.add(open_report)
+        if organization.status == "under_review":  # legacy value from before reports became warnings
+            organization.status = "approved"
+            session.add(organization)
+        decision = "archive"
     record_audit(session, organization, f"report_{decision}", operator.email, f"Report #{report.id}")
     session.commit()
     return RedirectResponse("/operator", status_code=303)

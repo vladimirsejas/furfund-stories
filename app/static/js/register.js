@@ -1,0 +1,29 @@
+(() => {
+  const dataNode = document.getElementById("register-data");
+  const select = document.getElementById("country-code");
+  if (!dataNode || !select) return;
+  const data = JSON.parse(dataNode.textContent);
+  const rules = data.rules;
+  const name = document.getElementById("registry-name");
+  const url = document.getElementById("registry-url");
+  const guidance = document.getElementById("country-guidance");
+  function update() {
+    const rule = rules.find(item => item.code === select.value) || rules.find(item => item.code === "XX");
+    guidance.replaceChildren();
+    const label = document.createElement("p");
+    label.textContent = rule.registry_label || data.generic;
+    guidance.append(label);
+    if (rule.example) { const example = document.createElement("p"); example.textContent = data.example + ": " + rule.example; guidance.append(example); }
+    if (rule.registry_url && /^https:\/\//i.test(rule.registry_url.trim())) {
+      const link = document.createElement("a");
+      link.href = rule.registry_url.trim(); link.textContent = rule.registry_url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      guidance.append(link);
+    } else if (rule.registry_url) {
+      const plain = document.createElement("p"); plain.textContent = rule.registry_url; guidance.append(plain);
+    }
+    name.value = rule.registry_label || "";
+    url.value = rule.registry_url || "";
+  }
+  select.addEventListener("change", update);
+  update();
+})();

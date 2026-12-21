@@ -23,17 +23,25 @@ Last reviewed: 2026-12-19, on the finalization branch. Every control below is co
 | Database | SQLite foreign keys enforced on every connection; unique constraints on slugs, e-mails, one story per animal | test_security_hardening, test_migrations |
 | Dependencies | Audited with `pip-audit` in CI; versions pinned | CI |
 
+## Client address, proxies and server header
+
+- The address used for the login throttle, the sponsorship rate limit and the report counter comes from `client_ip()` in `app/main.py`.
+- `TRUSTED_PROXY_HOPS` (default `0`) says how many proxies sit in front of the app. With `0` the connection address is used and `X-Forwarded-For` is ignored. With `N > 0` the entry `N` places from the **right** of `X-Forwarded-For` is used (the one added by your own proxy); entries on the left can be forged and are never trusted. If the header has fewer than `N` entries the connection address is used.
+- The Docker image no longer starts Uvicorn with `--proxy-headers` or `FORWARDED_ALLOW_IPS`. `render.yaml` sets `TRUSTED_PROXY_HOPS=1` (one proxy, the host's).
+- Uvicorn starts with `--no-server-header`, so responses do not announce the server software.
+- Covered by `tests/test_proxy_csp_page.py` (forged headers) and `tests/test_donor_protection.py`.
+
 ## Known limits (residual risks)
 
 1. **Sessions are stateless.** Logging out deletes the cookie in the browser, but a copied cookie stays valid until it expires (12 hours). Fixing it needs server-side session storage (a schema change), which was out of scope. Use HTTPS and `COOKIE_SECURE=true` so cookies are hard to copy.
 2. **Login throttling lives in process memory.** It resets when the process restarts, is not shared between several workers or containers, and, behind a proxy, "address" is the proxy's address unless the proxy is configured to pass the real client address to uvicorn. It slows guessing; it is not distributed protection. Run one process, or move the counters to a shared store in a separate change.
 3. **Operator accounts are ordinary organization accounts** whose e-mail is in `OPERATOR_EMAILS`. E-mail addresses are not verified (the application sends no e-mail), so protect the operator password and keep the list short.
 4. **Uploaded photos are public by URL.** The names are unguessable, but anyone with the link can open the file, including photos of organizations that are not yet approved. Old photos are not deleted when replaced.
-5. **No Content-Security-Policy.** Two pages use small inline scripts. Adding a strict policy needs moving them to files or nonces.
+5. **Content-Security-Policy is strict** (`default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`). The former inline scripts live in `app/static/js/`. Any new inline script or style would be blocked by the browser, and a test fails if one is added to a template.
 6. **Approval is not certification.** "Approved" means an operator accepted the organization; the platform does not independently verify legal existence or bank details. The platform never handles money.
 7. **No account recovery and no e-mail verification.**
 8. **SQLite** is single-writer. It is appropriate for a small hosted site; back up the `furfund_data` volume.
-9. **Report review can be forced by many IP addresses.** A person or group controlling enough distinct IPs can still reach the name-mismatch threshold and force an organization into review. This effect is reversible: the operator can restore the organization with one click after checking the reports.
+9. **Warnings can be provoked by many IP addresses.** A person or group controlling enough distinct IPs can still raise a yellow or red notice on an organization. The notice never hides payment details or takes a page offline, and the operator can archive the reports.
 
 ## Checklist for a deployment
 

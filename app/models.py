@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
+from sqlalchemy import DDL, event
 from sqlmodel import SQLModel, Field
 
 
@@ -83,6 +84,8 @@ class DonorReport(SQLModel, table=True):
     note: str = Field(default="", max_length=500)
     client_hash: str = Field(max_length=64, index=True)
     created_at: datetime = Field(default_factory=utcnow, index=True)
+    archived_at: Optional[datetime] = Field(default=None)
+
 
 class Sponsorship(SQLModel, table=True):
     """A non-monetary support commitment. The management token is stored only as a hash."""
@@ -114,6 +117,8 @@ class SponsorshipRating(SQLModel, table=True):
     is_public: bool = Field(default=True)
     created_at: datetime = Field(default_factory=utcnow)
     withdrawn_at: Optional[datetime] = Field(default=None)
+    # visible | hidden_by_entity | hidden_by_operator. Hiding a comment never touches the stars.
+    comment_visibility: str = Field(default="visible", max_length=20)
 
 
 class SponsorshipReply(SQLModel, table=True):
@@ -127,3 +132,16 @@ class SponsorshipReply(SQLModel, table=True):
     body: str = Field(max_length=1000)
     created_at: datetime = Field(default_factory=utcnow)
 
+
+
+# Stars are a permanent record: nobody may delete a rating or change its stars or its sponsorship.
+# The author may only withdraw their own rating (withdrawn_at) and a comment may be hidden (comment_visibility).
+# SQLite enforces this in the database; other databases need an equivalent rule (see docs/SPONSORSHIP_AND_FEEDBACK.md).
+RATING_PROTECTION_SQL = (
+    "CREATE TRIGGER IF NOT EXISTS sponsorship_rating_no_delete BEFORE DELETE ON sponsorship_rating "
+    "BEGIN SELECT RAISE(ABORT, 'ratings cannot be deleted'); END",
+    "CREATE TRIGGER IF NOT EXISTS sponsorship_rating_no_star_change BEFORE UPDATE OF stars, sponsorship_id ON sponsorship_rating "
+    "BEGIN SELECT RAISE(ABORT, 'stars and sponsorship of a rating cannot be changed'); END",
+)
+for _statement in RATING_PROTECTION_SQL:
+    event.listen(SponsorshipRating.__table__, "after_create", DDL(_statement).execute_if(dialect="sqlite"))

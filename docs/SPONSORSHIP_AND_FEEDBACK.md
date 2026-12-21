@@ -36,3 +36,10 @@ A cryptographically random token is created when the offer is recorded. Only its
 The application does not prove that an offer physically arrived. The status is a record of what the supporter or organization reported. A 30-day timeout records the absence of a confirmation; it does not establish that the offer was not received.
 
 The feature is translated through the five existing interface catalogs (English, Portuguese, Spanish, French, and German). The catalogs must keep identical keys. Language remains independent of country and organization data.
+
+## Final rules for help types and ratings (migration 0007)
+
+- **Help types** are `vaccination`, `food` and `castration`. Hosting is not offered yet (see `ROADMAP.md`). Offers recorded earlier with a former type keep their value and are shown as "earlier type of help".
+- **Stars are permanent.** Nobody (entity, operator or visitor) can change, delete or discount a star. The only exception is the **author**, who owns the private link: "Withdraw my rating" sets `withdrawn_at` on the rating and erases its text. It is definitive, the rating no longer counts, and it is separate from withdrawing the support itself (`sponsorship.withdrawn_at`).
+- **Database protection (SQLite).** Triggers abort any `DELETE` on `sponsorship_rating` and any `UPDATE` of its `stars` or `sponsorship_id` columns. They are created by migration `0007_ratings_protection` and by `create_all` in tests (`tests/test_rating_protection.py` tries raw SQL). **Other databases need an equivalent rule** (for example PostgreSQL triggers or revoking `DELETE`/column `UPDATE` rights); the application code alone must not be the only guard.
+- **Comments can be hidden, never the stars.** `comment_visibility` is `visible`, `hidden_by_entity` or `hidden_by_operator`. The organization can hide the comment of a rating about it from its dashboard; the operator can do the same with a written reason. Each action is written to `audit_event`. A hidden comment shows as "Comment hidden by the organization/operator" and the stars still count in the average shown on the story page.

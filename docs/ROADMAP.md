@@ -94,5 +94,5 @@ The following are binding product principles. Their implementation is future wor
 - Public donor warning and legal registration details on each published story.
 - Human-review label can be marked or cleared by the operator; the checked date is stored.
 - Append-only donor reports are visible in the operator area. Reporter identity is stored only as an HMAC-SHA256 keyed hash of the visitor IP address, never as a raw IP address or browser identifier.
-- The default automatic-review threshold is three distinct reporter hashes in 30 days (minimum two); payment details are hidden while the organisation is under review.
-- Optional complaint links are read only from country data and remain empty unless an official destination has been confirmed.
+- Reports never hide payment details or take a page offline. Three distinct reporter hashes in 30 days (minimum two) show a yellow "recent reports" notice; twice that shows a red one. No numbers are public. The operator can archive the reports, which clears the notice.
+- Optional complaint links are read only from country data and remain empty unless a destination has been confirmed.

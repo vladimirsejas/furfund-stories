@@ -8,7 +8,9 @@
     "bank_name_note": "Brazilian banks commonly show the recipient name and part of the CNPJ when confirming a PIX transfer.",
     "verified_on": "2026-12-19",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "Brazil",
+    "registration_check": "cnpj"
   },
   {
     "code": "US",
@@ -19,7 +21,8 @@
     "bank_name_note": "Recipient-name display varies by bank and payment method.",
     "verified_on": "2026-12-19",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "United States"
   },
   {
     "code": "PT",
@@ -30,7 +33,8 @@
     "bank_name_note": "",
     "verified_on": "2026-12-20",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "Portugal"
   },
   {
     "code": "MX",
@@ -41,7 +45,8 @@
     "bank_name_note": "",
     "verified_on": "2026-12-20",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "Mexico"
   },
   {
     "code": "FR",
@@ -52,7 +57,8 @@
     "bank_name_note": "",
     "verified_on": "2026-12-20",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "France"
   },
   {
     "code": "DE",
@@ -63,7 +69,8 @@
     "bank_name_note": "",
     "verified_on": "2026-12-20",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "Germany"
   },
   {
     "code": "CA",
@@ -74,7 +81,8 @@
     "bank_name_note": "",
     "verified_on": "2026-12-20",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "Canada"
   },
   {
     "code": "XX",
@@ -85,6 +93,7 @@
     "bank_name_note": "",
     "verified_on": "",
     "complaint_label": "",
-    "complaint_url": ""
+    "complaint_url": "",
+    "name_en": "Other country"
   }
 ]

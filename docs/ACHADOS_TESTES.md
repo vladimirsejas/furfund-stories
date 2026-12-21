@@ -1,5 +1,23 @@
 # Achados da matriz de testes extremos
 
+## Situação atual (branch `claude/fechamento-site`)
+
+| Achado | Estado | Como foi resolvido |
+|---|---|---|
+| FALHA-001 página não numérica | **Corrigido** | `parse_page()` em `app/main.py`; `?page=abc`, `1.5`, vazio e negativo devolvem a página 1 |
+| FALHA-002 parâmetros longos | Aberto, documentado | A busca continua sendo cortada em 100 caracteres, sem aviso |
+| FALHA-003 códigos de país no Python | **Corrigido** | Nomes e verificação de CNPJ vêm de `app/data/country_rules.json`; xfail removido |
+| FALHA-004 X-Forwarded-For forjável | **Corrigido** | `TRUSTED_PROXY_HOPS` (contagem pela direita); `--proxy-headers` removido; teste com cabeçalhos forjados |
+| FALHA-005 sem CSP | **Corrigido** | Cabeçalho CSP em todas as respostas; scripts inline movidos para `app/static/js/` |
+| FALHA-006 cabeçalho do servidor | **Corrigido** | `--no-server-header` no Dockerfile |
+| CI pendurado (job `pytest` cancelado em 20 min) | **Corrigido** | Ver abaixo |
+
+### Por que o job `pytest` do CI ficava pendurado
+
+Uma execução por arquivo mostrou que todos passavam no Linux, exceto `tests/test_extreme_matrix.py`, que estourava o tempo. O único elemento problemático era o parâmetro de 100.000 caracteres da busca (`"a" * 100000`) usado como parâmetro do teste. Ele foi trocado por 8.000 caracteres e os casos ganharam `ids` curtos. Depois disso o job `pytest` passou em cerca de 44 s. **O mecanismo exato do travamento no Linux não foi reproduzido localmente**; a causa está isolada nesse parâmetro, não explicada em detalhe. No Windows o mesmo parâmetro gerava o erro "nome de variável de ambiente longo demais" (`PYTEST_CURRENT_TEST`), corrigido pelos `ids` curtos. O job agora tem `timeout-minutes: 15` e roda com `pytest-timeout` (`--timeout=60`), então um novo travamento falha em vez de pendurar.
+
+---
+
 Este documento registra defeitos observados pela matriz. Não se altera código de produto neste PR. Cada defeito confirmado deve permanecer como teste e receber `@pytest.mark.xfail(strict=True, reason="FALHA-NNN: ...")`; uma correção futura deve remover o xfail somente no PR que corrige o produto e demonstra a regressão resolvida.
 
 ## FALHA-001 — parâmetro de página não numérico provoca erro interno

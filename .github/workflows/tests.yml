@@ -9,6 +9,7 @@ on:
       - "feature/**"
       - "chatgpt/**"
       - "finalizacao/**"
+      - "claude/**"
   pull_request:
     branches:
       - main

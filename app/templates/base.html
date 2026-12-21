@@ -1,7 +1,7 @@
 <!-- FurFund Stories is free software under the MIT License: https://github.com/vladimirsejas/furfund-stories -->
 <!doctype html>
 <html lang="{{ current_language() }}" data-theme="{{ THEME }}">
-<head>
+{% set brand = brand_assets() %}<head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F5F5F0">
   <meta name="description" content="{{ SITE_TAGLINE or t('footer.tagline') }}">
@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <meta name="generator" content="FurFund Stories">
   <meta name="twitter:card" content="summary">
-  {% if BRAND_FAVICON %}<link rel="icon" href="{{ BRAND_FAVICON }}">{% endif %}
+  {% if brand.favicon %}<link rel="icon" href="{{ brand.favicon }}">{% endif %}
   <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
@@ -19,8 +19,8 @@
 <a class="skip-link" href="#main-content">{{ t('access.skip') }}</a>
 <nav class="lang-bar" aria-label="{{ t('lang.label') }}"><span class="lang-label">{{ t('lang.label') }}:</span>{% for code, name in LANGUAGES.items() %}<a href="/lang/{{ code }}?next={{ (request.url.path ~ ('?' ~ request.url.query if request.url.query else ''))|urlencode }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == current_language() %} class="active" aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 {% if DEMO_MODE %}<aside class="demo-banner" role="note">{{ t("demo.notice") }}</aside>{% endif %}
-<header class="site-header"><a class="brand touch-link" href="/">{% if BRAND_LOGO %}<img src="{{ BRAND_LOGO }}" alt="{{ SITE_NAME }}">{% else %}{{ SITE_NAME }}{% endif %}</a><nav class="main-nav"><a href="/register">{{ t('nav.organizations') }}</a><a href="/login">{{ t('nav.login') }}</a></nav></header>
+<header class="site-header"><a class="brand touch-link" href="/">{% if brand.logo %}<img src="{{ brand.logo }}" alt="{{ SITE_NAME }}">{% else %}{% if brand.icon %}<img class="brand-icon" src="{{ brand.icon }}" alt="" width="32" height="32">{% endif %}{{ SITE_NAME }}{% endif %}</a><nav class="main-nav"><a href="/register">{{ t('nav.organizations') }}</a><a href="/login">{{ t('nav.login') }}</a></nav></header>
 <main id="main-content" class="container">{% block content %}{% endblock %}</main>
-<footer class="site-footer"><div>{{ t('footer.tagline') }} · <span>{{ t('footer.origin') }} <a class="touch-link" href="https://github.com/vladimirsejas/furfund-stories" target="_blank" rel="noopener noreferrer">FurFund Stories</a></span> · <a class="touch-link" href="/about">{{ t('footer.about') }}</a></div>{% if current_language() != 'pt' %}<a class="translation-note touch-link" href="https://github.com/vladimirsejas/furfund-stories/issues" target="_blank" rel="noopener noreferrer">{{ t('footer.improve') }}</a>{% endif %}</footer>
+<footer class="site-footer"><div>{{ t('footer.tagline') }} · <span>{{ t('footer.origin') }} <a class="touch-link" href="https://github.com/vladimirsejas/furfund-stories" target="_blank" rel="noopener noreferrer">FurFund Stories&trade;</a></span> · <a class="touch-link" href="/about">{{ t('footer.about') }}</a></div>{% if current_language() != 'pt' %}<a class="translation-note touch-link" href="https://github.com/vladimirsejas/furfund-stories/issues" target="_blank" rel="noopener noreferrer">{{ t('footer.improve') }}</a>{% endif %}</footer>
 </body>
 </html>

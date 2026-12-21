@@ -10,6 +10,9 @@ from app.config import settings
 
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 DEFAULT_LANG = "en"
+PROJECT_NAME = "FurFund Stories"
+# Keys that every language must provide; the application refuses to start otherwise.
+REQUIRED_NOTICE_KEYS = ("notice.open_source", "story.donor_warning")
 LANG_COOKIE = "lang"
 LANG_COOKIE_MAX_AGE = 365 * 24 * 3600
 # Language names are always written in their own language.
@@ -20,6 +23,16 @@ TRANSLATIONS = {
 }
 
 _current_lang: ContextVar[str] = ContextVar("current_lang", default=DEFAULT_LANG)
+
+
+def validate_required_notices() -> None:
+    """Refuse to start when a mandatory notice is missing or blank in any language."""
+    missing = [
+        f"{code}:{key}" for code in LANGUAGES for key in REQUIRED_NOTICE_KEYS
+        if not str(TRANSLATIONS.get(code, {}).get(key, "")).strip()
+    ]
+    if missing:
+        raise RuntimeError("Mandatory notice text is missing: " + ", ".join(missing))
 
 
 def parse_accept_language(header: str) -> str | None:
@@ -71,7 +84,7 @@ def t(key: str, **values) -> str:
     text = TRANSLATIONS[current_language()].get(key)
     if text is None:
         text = TRANSLATIONS[DEFAULT_LANG].get(key, key)
-    text = text.replace("{site_name}", settings.site_name)
+    text = text.replace("{site_name}", settings.site_name).replace("{project_name}", PROJECT_NAME)
     for name, value in values.items():
         text = text.replace("{" + name + "}", str(value))
     return text

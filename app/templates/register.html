@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% block title %}{{ t('register.title') }}{% endblock %}{% block content %}
+{% include "_permanent_notice.html" %}
 <section class="form-card narrow"><p class="eyebrow">{{ t('register.eyebrow') }}</p><h1>{{ t('register.heading') }}</h1><p>{{ t('register.lead') }}</p>
 <form method="post" action="/admin/organizations"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label>{{ t('register.name') }}<input name="name" maxlength="160" required></label>
@@ -15,26 +16,6 @@
 <label>{{ t('common.email') }}<input type="email" name="email" maxlength="254" required autocomplete="email"></label>
 <label>{{ t('register.password') }}<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
 <button class="button" type="submit">{{ t('register.submit') }}</button></form></section>
-<script>
-(() => {
- const rules = {{ country_rules|tojson }};
- const select = document.getElementById("country-code");
- const name = document.getElementById("registry-name");
- const url = document.getElementById("registry-url");
- const guidance = document.getElementById("country-guidance");
- function update() {
-   const rule = rules.find(item => item.code === select.value) || rules.find(item => item.code === "XX");
-   guidance.replaceChildren();
-   const label = document.createElement("p");
-   label.textContent = rule.registry_label || {{ t('register.generic_guidance')|tojson }};
-   guidance.append(label);
-   if (rule.example) { const example = document.createElement("p"); example.textContent = {{ t('register.example')|tojson }} + ": " + rule.example; guidance.append(example); }
-   if (rule.registry_url && /^https:\/\//i.test(rule.registry_url.trim())) { const link = document.createElement("a"); link.href = rule.registry_url.trim(); link.textContent = rule.registry_url; link.target = "_blank"; link.rel = "noopener noreferrer"; guidance.append(link); } else if (rule.registry_url) { const plain = document.createElement("p"); plain.textContent = rule.registry_url; guidance.append(plain); }
-   name.value = rule.registry_label || "";
-   url.value = rule.registry_url || "";
- }
- select.addEventListener("change", update);
- update();
-})();
-</script>
+<script type="application/json" id="register-data">{{ {"rules": country_rules, "generic": t('register.generic_guidance'), "example": t('register.example')}|tojson }}</script>
+<script src="/static/js/register.js" defer></script>
 {% endblock %}

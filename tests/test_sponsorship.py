@@ -38,7 +38,7 @@ def _story(client, email="sponsor-owner@example.org"):
 
 def _offer(client, slug):
     response = client.post(f"/stories/{slug}/sponsorships",
-                           data={"public_name":"Sam", "help_type":"supplies"})
+                           data={"public_name":"Sam", "help_type":"food"})
     assert response.status_code == 200
     match = re.search(r'href="([^"]+/sponsorships/manage/[^"]+)"', response.text)
     assert match
@@ -52,7 +52,7 @@ def _login_org(client, org_id):
 def test_sponsorship_records_non_monetary_offer_and_one_time_secret_link(client):
     _, _, slug = _story(client)
     response = client.post(f"/stories/{slug}/sponsorships",
-                           data={"public_name":"Sam", "help_type":"supplies"})
+                           data={"public_name":"Sam", "help_type":"food"})
     assert response.status_code == 200
     match = re.search(r'href="([^"]+/sponsorships/manage/[^"]+)"', response.text)
     assert match
@@ -63,7 +63,7 @@ def test_sponsorship_records_non_monetary_offer_and_one_time_secret_link(client)
         item = session.exec(select(Sponsorship)).first()
         assert item.status == "declared"
         assert item.public_name == "Sam"
-        assert item.help_type == "supplies"
+        assert item.help_type == "food"
         assert item.token_hash not in link
         assert not hasattr(item, "amount")
         assert not hasattr(item, "email")
@@ -213,6 +213,6 @@ def test_sponsorship_daily_limit_uses_only_keyed_ip_hash(client):
     _, _, slug = _story(client)
     for index in range(5):
         assert client.post(f"/stories/{slug}/sponsorships",
-                           data={"public_name":f"Helper {index}", "help_type":"care"}).status_code == 200
+                           data={"public_name":f"Helper {index}", "help_type":"vaccination"}).status_code == 200
     assert client.post(f"/stories/{slug}/sponsorships",
-                       data={"public_name":"Sixth", "help_type":"care"}).status_code == 429
+                       data={"public_name":"Sixth", "help_type":"vaccination"}).status_code == 429

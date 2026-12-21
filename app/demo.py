@@ -3,7 +3,8 @@ from pathlib import Path
 import json
 from app.config import BASE_DIR
 from sqlmodel import Session, select
-from app.models import Organization, Animal, Story
+from app.config import settings
+from app.models import Organization, Animal, Story, DonorReport
 from app.security import hash_password
 
 COUNTRIES = [
@@ -12,7 +13,6 @@ COUNTRIES = [
 ][:6]
 NAMES = ["Luna", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca", "Max"]
 SPECIES = ["dog", "cat"]
-COUNTRY_NAMES_EN = {"BR": "Brazil", "US": "United States", "PT": "Portugal", "MX": "Mexico", "FR": "France", "DE": "Germany", "CA": "Canada"}
 
 
 def _illustration(path: Path, index: int) -> None:
@@ -39,7 +39,7 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
     created = 0
     for org_index, rule in enumerate(COUNTRIES):
         code, city = rule["code"], f"Demo city {org_index + 1}"
-        country = COUNTRY_NAMES_EN.get(code, rule["name"])
+        country = rule.get("name_en") or rule["name"]
         organization = Organization(
             slug=f"fictional-demo-{code.lower()}", name=f"Fictional {country} Animal Friends",
             legal_name=f"Fictional {country} Animal Friends Association",
@@ -47,7 +47,7 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
             city=city, country=country, country_code=code,
             email=f"demo-{code.lower()}@example.invalid",
             password_hash=hash_password("fictional-demo-account-disabled"),
-            status="under_review" if org_index == 2 else "approved",
+            status="approved",
             verification_level="checked" if org_index % 2 else "informed",
         )
         session.add(organization)
@@ -74,6 +74,15 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
                 published=True,
             )
             session.add(story)
+            session.flush()
+            if i == 0 and org_index in (2, 3):
+                # Demonstrates the public warnings: yellow at the threshold, red at twice the threshold.
+                reporters = settings.report_threshold * (2 if org_index == 3 else 1)
+                for number in range(reporters):
+                    session.add(DonorReport(
+                        organization_id=organization.id, story_id=story.id, reason="suspicious",
+                        note="Fictional demonstration report.", client_hash=f"fictional-demo-reporter-{code.lower()}-{number}",
+                    ))
             created += 1
     session.commit()
     return created

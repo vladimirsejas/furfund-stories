@@ -135,7 +135,7 @@ Set `SITE_NAME` (default `FurFund Stories`, trimmed and limited to 60 characters
 
 Every public story displays a donor warning, the organisation's legal name and registration number, and one of two human-review labels: **informed** (details supplied by the organisation) or **checked** (a person checked the public registry on the displayed date). A checked label records a human review; it is not a guarantee.
 
-Supporters can report a name mismatch, suspicious activity or another concern. Reports are visible only to the installation operator. No email or authority notification is sent; the platform cannot recover money or reverse a payment. Distinct name-mismatch reports can temporarily hide payment details while an organisation is under review. Reporter identity is stored only as an HMAC-SHA256 keyed hash of the visitor IP address; raw IP addresses are not stored.
+Supporters can report a name mismatch, suspicious activity or another concern. Reports are visible only to the installation operator. No email or authority notification is sent; the platform cannot recover money or reverse a payment. Reports from distinct visitors raise a public yellow or red notice on the organisation's page; payment details stay visible and the page stays online. Reporter identity is stored only as an HMAC-SHA256 keyed hash of the visitor IP address; raw IP addresses are not stored.
 
 
 ## Demo installation and backups
