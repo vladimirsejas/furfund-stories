@@ -31,9 +31,9 @@
   {% endif %}
   <section class="form-card">
     <h3>{{ t('sponsorship.reviews') }}</h3>
-    {% if rating_summary %}<p class="rating-summary">{{ t('rating.summary', average=rating_summary.average, count=rating_summary.count) }}</p>{% endif %}
+    {% include "_rating_summary.html" %}
     {% for item in public_feedback %}
-      <article class="story-update"><strong>{{ item.sponsorship.public_name }}</strong> · {{ item.rating.stars }}/5
+      <article class="story-update"><strong>{{ item.sponsorship.public_name }}</strong> {% with value=item.rating.stars %}{% include "_stars.html" %}{% endwith %}
         {% if item.rating.comment %}{% if item.rating.comment_visibility == 'visible' %}<p>{{ item.rating.comment }}</p>{% else %}<p class="comment-hidden"><em>{{ t('rating.' ~ item.rating.comment_visibility) }}</em></p>{% endif %}{% endif %}
         {% if item.reply %}<p><strong>{{ t('sponsorship.reply_label') }}:</strong> {{ item.reply.body }}</p>{% endif %}
       </article>

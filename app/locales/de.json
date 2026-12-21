@@ -239,7 +239,15 @@
   "rating.hidden_by_entity": "Kommentar von der Organisation ausgeblendet",
   "rating.hidden_by_operator": "Kommentar vom Betreiber ausgeblendet",
   "rating.cannot_hide": "Dieser Kommentar kann nicht ausgeblendet werden.",
-  "rating.summary": "Durchschnitt {average}/5 aus {count} Bewertung(en). Bewertungen mit ausgeblendetem Kommentar zählen weiter.",
   "rating.operator_title": "Bewertungskommentare",
-  "rating.operator_empty": "Keine sichtbaren Kommentare."
+  "rating.operator_empty": "Keine sichtbaren Kommentare.",
+  "rating.few": "Noch wenige Bewertungen",
+  "rating.average_label": "Durchschnittsnote",
+  "rating.supporters": "{n} Unterstützer",
+  "rating.confirmed_of": "{confirmed} von {declared} Hilfen bestätigt",
+  "rating.on_site_days": "seit {n} Tag(en) auf der Website",
+  "rating.on_site_months": "seit {n} Monat(en) auf der Website",
+  "rating.on_site_years": "seit {n} Jahr(en) auf der Website",
+  "rating.seal_uniform": "wenig Abweichungen in den Bewertungen",
+  "rating.hidden_count": "Die Organisation hat {n} Kommentar(e) ausgeblendet"
 }
