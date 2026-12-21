@@ -23,3 +23,7 @@ Todas as entidades e histórias da demonstração são fictícias. Não aceite p
 ## Protetores independentes (sem registro formal)
 
 Ficam sempre pendentes até você aprovar, mesmo com `AUTO_APPROVE=true`. A tela de revisão mostra o tipo, o link de referência e o texto de como a pessoa trabalha, em destaque. Antes de aprovar: abra o link de referência; procure um histórico público de resgates e fotos de acompanhamento dos animais; veja se a descrição combina. A aprovação não é vistoria presencial nem certificação: a página pública mostra "Sem registro formal" e pede que o doador confira a referência por conta própria.
+
+## Olhar as provas antes de aprovar
+
+Abra as provas da entidade (área Credibilidade) e os links para onde apontam. Lembre que são informadas pela própria entidade: o projeto não as confirma e não mostra nenhum selo. Use como pistas (o link do registro bate com o nome? a página da clínica menciona o trabalho?), não como certificado.

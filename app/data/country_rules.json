@@ -13,6 +13,10 @@
     "registration_check": "cnpj",
     "payment_examples": [
       "PIX"
+    ],
+    "proof_kinds_first": [
+      "registry_entry",
+      "tax_status"
     ]
   },
   {

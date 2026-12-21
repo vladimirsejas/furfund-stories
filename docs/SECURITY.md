@@ -61,3 +61,7 @@ Last reviewed: 2026-12-19, on the finalization branch. Every control below is co
 ## Two trust levels
 
 `registration_kind` is `registered` (default for every existing organization) or `independent`. An independent protector has no registration number to check, so the site requires an https reference link and a description of the work, always needs operator approval (`AUTO_APPROVE` never applies to it), and is shown with the badge "No formal registration" plus an extra donor-notice sentence that cannot be turned off. The reference link is shown as informed by the person and is never confirmed by the project. Money rules are unchanged: help goes directly to the entity.
+
+## Credibility proofs and map links
+
+Proofs are links only (https, up to 300 characters, no spaces, no known shorteners); there is no upload. Labels and sentences are always escaped. Adding, editing and removing are CSRF-protected, limited to the entity's own proofs, and written to the audit record; removal deletes the row. The map links are plain external links built from a public address, opened with `rel="noopener noreferrer"`. The site embeds no map, loads no third-party script and sends no data to third parties; the content security policy is not loosened. A hidden address never produces a link.

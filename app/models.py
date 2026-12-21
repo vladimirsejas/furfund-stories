@@ -151,3 +151,17 @@ RATING_PROTECTION_SQL = (
 )
 for _statement in RATING_PROTECTION_SQL:
     event.listen(SponsorshipRating.__table__, "after_create", DDL(_statement).execute_if(dialect="sqlite"))
+
+
+class OrganizationProof(SQLModel, table=True):
+    """A positive proof the entity informs about itself: only a link, never an uploaded document."""
+
+    __tablename__ = "organization_proof"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    organization_id: int = Field(foreign_key="organization.id", index=True)
+    kind: str = Field(max_length=40)
+    label: str = Field(max_length=80)
+    url: str = Field(max_length=300)
+    note: str = Field(default="", max_length=200)
+    created_at: datetime = Field(default_factory=utcnow)
