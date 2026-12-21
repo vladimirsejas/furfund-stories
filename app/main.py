@@ -151,6 +151,10 @@ def brand_assets() -> dict:
     }
 
 
+HELP_TYPES = ("vaccination", "food", "castration")
+templates.env.globals["HELP_TYPES"] = HELP_TYPES
+
+
 def parse_page(raw: str) -> int:
     """Page numbers are positive integers; anything else (abc, 1.5, empty, negative) means page 1."""
     raw = (raw or "").strip()
@@ -397,6 +401,9 @@ def public_story(slug: str, request: Request, session: SessionDep):
         if rating and item.status == "confirmed":
             reply = session.exec(select(SponsorshipReply).where(SponsorshipReply.rating_id == rating.id)).first()
             public_feedback.append({"sponsorship": item, "rating": rating, "reply": reply})
+    rating_summary = None
+    if public_feedback:
+        rating_summary = {"count": len(public_feedback), "average": f"{sum(i['rating'].stars for i in public_feedback) / len(public_feedback):.1f}"}
     updates = session.exec(
         select(StoryUpdate)
         .where(StoryUpdate.story_id == story.id, StoryUpdate.organization_id == organization.id)
@@ -409,7 +416,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         complaint_url = ""
     return render_template(request, "story.html", {
         "story": story, "animal": animal, "organization": organization,
-        "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "canonical_url": str(request.url),
+        "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "rating_summary": rating_summary, "canonical_url": str(request.url),
         "local_help_links": _local_help_links(organization),
         "country_rule": country_rule, "complaint_url": complaint_url,
         "report_submitted": request.query_params.get("reported") == "1",
@@ -549,7 +556,10 @@ def operator_page(request: Request, session: SessionDep,
     require_operator(organization)
     organizations = session.exec(select(Organization).order_by(Organization.status, Organization.created_at.desc())).all()
     reports = session.exec(select(DonorReport).order_by(DonorReport.created_at.desc()).limit(200)).all()
-    return render_template(request, "operator.html", {"organizations": organizations, "reports": reports})
+    comment_ratings = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.comment != "", SponsorshipRating.withdrawn_at.is_(None),
+        SponsorshipRating.comment_visibility == "visible").order_by(SponsorshipRating.created_at.desc()).limit(100)).all()
+    return render_template(request, "operator.html", {"organizations": organizations, "reports": reports, "comment_ratings": comment_ratings})
 
 
 @app.post("/operator/organizations/{organization_id}/{decision}", dependencies=[Depends(validate_csrf)])
@@ -600,8 +610,7 @@ def create_sponsorship(
         raise HTTPException(status_code=404, detail=t("err.story_not_found"))
     story, animal, organization = row
     public_name = validate_text(public_name, t("sponsorship.public_name"), 40, minimum=2)
-    allowed_help = {"supplies", "care", "transport", "volunteer", "other"}
-    if help_type not in allowed_help:
+    if help_type not in HELP_TYPES:
         raise HTTPException(status_code=400, detail=t("sponsorship.invalid_help"))
     ip = client_ip(request)
     ip_hash = hmac.new(settings.secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
@@ -701,6 +710,57 @@ def withdraw_sponsorship(token: str, session: SessionDep):
     session.add(sponsorship)
     session.commit()
     return RedirectResponse("/", status_code=303)
+
+
+@app.post("/sponsorships/manage/{token}/withdraw-rating", dependencies=[Depends(validate_csrf)])
+def withdraw_own_rating(token: str, session: SessionDep):
+    """Only the author (owner of the private link) can withdraw a rating. Definitive; the text is erased."""
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    sponsorship = session.exec(select(Sponsorship).where(Sponsorship.token_hash == token_hash)).first()
+    if not sponsorship or sponsorship.withdrawn_at:
+        raise HTTPException(status_code=404, detail=t("sponsorship.not_found"))
+    rating = session.exec(select(SponsorshipRating).where(
+        SponsorshipRating.sponsorship_id == sponsorship.id, SponsorshipRating.withdrawn_at.is_(None))).first()
+    if not rating:
+        raise HTTPException(status_code=404, detail=t("sponsorship.rating_not_found"))
+    rating.withdrawn_at = utcnow()
+    rating.comment = ""
+    session.add(rating)
+    session.commit()
+    return RedirectResponse(f"/sponsorships/manage/{token}", status_code=303)
+
+
+def _hide_comment(session: Session, rating: SponsorshipRating, organization: Organization, new_state: str, actor: str, detail: str) -> None:
+    if rating.withdrawn_at or rating.comment_visibility != "visible":
+        raise HTTPException(status_code=409, detail=t("rating.cannot_hide"))
+    rating.comment_visibility = new_state  # stars are never touched
+    session.add(rating)
+    record_audit(session, organization, "rating_comment_" + new_state, actor, f"Rating #{rating.id}: {detail}")
+    session.commit()
+
+
+@app.post("/admin/ratings/{rating_id}/hide-comment", dependencies=[Depends(validate_csrf)])
+def entity_hides_comment(rating_id: int, session: SessionDep, organization: ActiveOrganization):
+    rating = session.exec(select(SponsorshipRating).join(Sponsorship, Sponsorship.id == SponsorshipRating.sponsorship_id).where(
+        SponsorshipRating.id == rating_id, Sponsorship.organization_id == organization.id)).first()
+    if not rating:
+        raise HTTPException(status_code=404, detail=t("sponsorship.rating_not_found"))
+    _hide_comment(session, rating, organization, "hidden_by_entity", organization.email, "hidden by the entity")
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/operator/ratings/{rating_id}/hide-comment", dependencies=[Depends(validate_csrf)])
+def operator_hides_comment(rating_id: int, session: SessionDep,
+                           operator: Annotated[Organization, Depends(current_organization)], reason: Annotated[str, Form()]):
+    require_operator(operator)
+    reason = validate_text(reason, t("rating.hide_reason"), 300, minimum=3)
+    rating = session.get(SponsorshipRating, rating_id)
+    sponsorship = session.get(Sponsorship, rating.sponsorship_id) if rating else None
+    organization = session.get(Organization, sponsorship.organization_id) if sponsorship else None
+    if not rating or not organization:
+        raise HTTPException(status_code=404, detail=t("sponsorship.rating_not_found"))
+    _hide_comment(session, rating, organization, "hidden_by_operator", operator.email, f"reason: {reason}")
+    return RedirectResponse("/operator", status_code=303)
 
 
 @app.post("/admin/sponsorships/{sponsorship_id}/reply", dependencies=[Depends(validate_csrf)])

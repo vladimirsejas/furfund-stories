@@ -22,11 +22,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label>{{ t('sponsorship.public_name') }}<input name="public_name" maxlength="40" minlength="2" required><small>{{ t('sponsorship.public_name_hint') }}</small></label>
       <label>{{ t('sponsorship.help_type') }}<select name="help_type" required>
-        <option value="supplies">{{ t('sponsorship.supplies') }}</option>
-        <option value="care">{{ t('sponsorship.care') }}</option>
-        <option value="transport">{{ t('sponsorship.transport') }}</option>
-        <option value="volunteer">{{ t('sponsorship.volunteer') }}</option>
-        <option value="other">{{ t('sponsorship.other') }}</option>
+        {% for kind in HELP_TYPES %}<option value="{{ kind }}">{{ t('sponsorship.' ~ kind) }}</option>{% endfor %}
       </select></label>
       <button class="button" type="submit">{{ t('sponsorship.submit') }}</button>
     </form>
@@ -35,9 +31,10 @@
   {% endif %}
   <section class="form-card">
     <h3>{{ t('sponsorship.reviews') }}</h3>
+    {% if rating_summary %}<p class="rating-summary">{{ t('rating.summary', average=rating_summary.average, count=rating_summary.count) }}</p>{% endif %}
     {% for item in public_feedback %}
       <article class="story-update"><strong>{{ item.sponsorship.public_name }}</strong> · {{ item.rating.stars }}/5
-        {% if item.rating.comment %}<p>{{ item.rating.comment }}</p>{% endif %}
+        {% if item.rating.comment %}{% if item.rating.comment_visibility == 'visible' %}<p>{{ item.rating.comment }}</p>{% else %}<p class="comment-hidden"><em>{{ t('rating.' ~ item.rating.comment_visibility) }}</em></p>{% endif %}{% endif %}
         {% if item.reply %}<p><strong>{{ t('sponsorship.reply_label') }}:</strong> {{ item.reply.body }}</p>{% endif %}
       </article>
     {% else %}<p>{{ t('sponsorship.no_reviews') }}</p>{% endfor %}

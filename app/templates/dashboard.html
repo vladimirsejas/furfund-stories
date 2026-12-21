@@ -7,8 +7,8 @@
 <section class="form-card"><h2>{{ t('sponsorship.title') }}</h2>
 {% for record in sponsorship_items %}
 {% set item = record.sponsorship %}
-<article class="animal-row"><div><strong>{{ item.public_name }}</strong><p>{{ t('sponsorship.status.' ~ item.status) }} · {{ item.help_type }}</p><small>{{ item.created_at.strftime(t('date.format')) }}</small>
-{% if record.rating %}<p>{{ t('sponsorship.rating_title') }}: {{ record.rating.stars }}/5</p>{% if record.rating.comment %}<p>{{ record.rating.comment }}</p>{% endif %}{% endif %}
+<article class="animal-row"><div><strong>{{ item.public_name }}</strong><p>{{ t('sponsorship.status.' ~ item.status) }} · {% if item.help_type in HELP_TYPES %}{{ t('sponsorship.' ~ item.help_type) }}{% else %}{{ t('sponsorship.help_legacy') }}{% endif %}</p><small>{{ item.created_at.strftime(t('date.format')) }}</small>
+{% if record.rating %}<p>{{ t('sponsorship.rating_title') }}: {{ record.rating.stars }}/5</p>{% if record.rating.comment %}{% if record.rating.comment_visibility == 'visible' %}<p>{{ record.rating.comment }}</p><form method="post" action="/admin/ratings/{{ record.rating.id }}/hide-comment"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary small" type="submit">{{ t('rating.hide_comment') }}</button></form><small>{{ t('rating.hide_note') }}</small>{% else %}<p><em>{{ t('rating.' ~ record.rating.comment_visibility) }}</em></p>{% endif %}{% endif %}{% endif %}
 {% if record.reply %}<p>{{ t('sponsorship.reply_label') }}: {{ record.reply.body }}</p>{% endif %}
 </div>
 <div class="operator-actions">

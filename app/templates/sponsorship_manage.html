@@ -7,6 +7,9 @@
     <p>{{ rating.stars }} / 5</p>
     {% if rating.comment %}<p>{{ rating.comment }}</p>{% endif %}
     {% if reply %}<h3>{{ t('sponsorship.reply_label') }}</h3><p>{{ reply.body }}</p>{% endif %}
+    <form method="post" action="/sponsorships/manage/{{ token }}/withdraw-rating"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary" type="submit">{{ t('rating.withdraw') }}</button></form><small>{{ t('rating.withdraw_note') }}</small>
+  {% elif rating %}
+    <h2>{{ t('sponsorship.rating_title') }}</h2><p>{{ t('rating.withdrawn') }}</p>
   {% elif sponsorship.status == 'confirmed' %}
     <h2>{{ t('sponsorship.rating_title') }}</h2>
     <form method="post" action="/sponsorships/manage/{{ token }}/rating">
