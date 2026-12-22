@@ -2,9 +2,9 @@
 
 **Sponsor the pets who wait longest.**
 
-FurFund Stories is an open-source web application for the Kaggle PetFinder.my "AI Fur Good" competition. Animal welfare organizations tell the story of each animal, people choose how they want to help, and (planned) an AI model estimates which animals are at higher risk of waiting a long time for adoption.
+FurFund Stories is an open-source web application for the Kaggle PetFinder.my "AI Fur Good" competition. Animal welfare organizations tell the story of each animal, people choose how they want to help, and an experimental model gives the organization a hint about which animals may wait longer for adoption.
 
-> **Status: release candidate for review, not a live service.** The web application described under "What exists today" is implemented and covered by automated tests. Supporter offers and ratings (non-monetary) are implemented. The AI model, real payments and a public hosted deployment are **not** implemented or configured. Nothing here receives, holds or processes money or card data.
+> **Status: release candidate for review, not a live service.** The web application described under "What exists today" is implemented and covered by automated tests. Supporter offers and ratings (non-monetary) are implemented. The adoption wait estimate is implemented as an experiment (see below). Real payments and a public hosted deployment are **not** implemented or configured. Nothing here receives, holds or processes money or card data.
 
 ## What exists today
 
@@ -26,7 +26,6 @@ Checked against the code and the automated tests in this repository:
 ## What does not exist yet
 
 - A public removal record and accountability reports.
-- Any AI/ML model and any risk estimate on the site. No model code is in this repository.
 - Real payments (by design the platform will only ever show the organization's own help method), translation of organizations' own content, hosting at shelters.
 - A public deployment: it needs a host, domain, HTTPS and secrets that are not configured here.
 
@@ -75,7 +74,7 @@ Run a single process or put the application behind one reverse proxy: login thro
 pytest -q
 ```
 
-The suite (159 tests at the time of writing) covers authentication, CSRF, organization isolation, uploads, migrations, the five languages, error pages, branding/contrast and basic accessibility. GitHub Actions runs it on every push to the development branches and on pull requests to `main`.
+The suite (1217 tests at the time of writing) covers authentication, CSRF, organization isolation, uploads, migrations, the five languages, error pages, branding/contrast and basic accessibility. GitHub Actions runs it on every push to the development branches and on pull requests to `main`.
 
 ## Product principles
 
@@ -167,3 +166,7 @@ In the dashboard each entity can add up to 8 positive proofs: a type (fixed list
 ## Experimental adoption wait estimate
 
 Animals have optional facts (age, sex, size, fur, vaccination, deworming, neutering, health, mixed breed, short description). When all are informed and the species is a dog or a cat, the site computes a logistic regression from `app/ml/model.json` (pure Python) and shows a band (lower below 0.40, medium, higher above 0.60) **only** in the dashboard of the organization caring for the animal, never on public pages. The model was trained only on pet profiles from Malaysia (PetFinder.my), holdout AUC 0.65: it describes association, not cause, and is not a decision about any animal. Only the model aggregates are in this repository, no competition data. Each calculation is stored in `adoption_estimate`, apart from the animal's data.
+
+### How the site feeds the model
+
+Training used the number of animals in the listing, the number of videos, the adoption fee and the number of photos. The site has no such fields, so it assumes 1 animal, 0 videos, no fee and 0 or 1 photo; the calculated effect is at most about 2 percentage points downwards. In training, "mixed breed" comes from a second breed being registered; on the site, the organization states it directly.
