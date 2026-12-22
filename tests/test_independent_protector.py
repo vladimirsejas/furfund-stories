@@ -172,3 +172,15 @@ def test_migration_upgrades_keeps_old_rows_registered_and_downgrades():
             command.upgrade(cfg, "head")
         finally:
             settings.database_url = old
+
+
+def test_country_is_chosen_once_and_its_name_comes_from_the_list(client):
+    data = {k: v for k, v in INDEP.items() if k != "country"}
+    assert client.post("/admin/organizations", data={**data, "country_code": "JP", "email": "jp@example.org"}).status_code == 303
+    org = _orgs()["jp@example.org"]
+    assert org.country_code == "JP" and org.country
+
+
+def test_register_page_has_a_single_country_field(client):
+    html = client.get("/admin/organizations/new").text if client.get("/admin/organizations/new").status_code == 200 else client.get("/register").text
+    assert 'name="country"' not in html and html.count('name="country_code"') == 1
