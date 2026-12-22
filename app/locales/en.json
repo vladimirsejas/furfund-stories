@@ -369,5 +369,10 @@
   "story.about_entity": "About the organisation",
   "story.entity_card_sub": "Who cares for them, praise and complaints",
   "story.help_intro": "Money never passes through this site: you arrange the help directly with the organisation. Read the safety notices first.",
-  "story.pick_label": "Choose where to go"
+  "story.pick_label": "Choose where to go",
+  "story.local_help_mine": "Or search near you",
+  "story.local_help_country": "Country",
+  "story.local_help_city": "City (optional)",
+  "story.local_help_search": "Search",
+  "story.local_help_results": "Results near {place}"
 }

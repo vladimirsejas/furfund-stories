@@ -369,5 +369,10 @@
   "story.about_entity": "Sobre a entidade",
   "story.entity_card_sub": "Quem cuida, elogios e reclamações",
   "story.help_intro": "O dinheiro nunca passa por este site: você combina a ajuda direto com a entidade. Leia primeiro os avisos de segurança.",
-  "story.pick_label": "Escolha para onde ir"
+  "story.pick_label": "Escolha para onde ir",
+  "story.local_help_mine": "Ou procure perto de você",
+  "story.local_help_country": "País",
+  "story.local_help_city": "Cidade (opcional)",
+  "story.local_help_search": "Buscar",
+  "story.local_help_results": "Resultados perto de {place}"
 }

@@ -369,5 +369,10 @@
   "story.about_entity": "À propos de l'association",
   "story.entity_card_sub": "Qui s'en occupe, éloges et plaintes",
   "story.help_intro": "L'argent ne passe jamais par ce site : l'aide s'organise directement avec l'association. Lisez d'abord les avis de sécurité.",
-  "story.pick_label": "Choisissez où aller"
+  "story.pick_label": "Choisissez où aller",
+  "story.local_help_mine": "Ou cherchez près de chez vous",
+  "story.local_help_country": "Pays",
+  "story.local_help_city": "Ville (facultatif)",
+  "story.local_help_search": "Rechercher",
+  "story.local_help_results": "Résultats près de {place}"
 }

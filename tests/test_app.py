@@ -303,7 +303,7 @@ def test_story_local_help_box_appears_when_organization_has_city(client):
     assert "Veterinários" in response.text
 
 
-def test_story_local_help_box_is_hidden_without_organization_city(client):
+def test_story_local_help_has_no_near_animal_links_without_organization_city(client):
     path = _publish_story_for_local_help(client)
     from app.database import get_session
     from app.models import Organization
@@ -319,7 +319,11 @@ def test_story_local_help_box_is_hidden_without_organization_city(client):
 
     response = client.get(path, cookies={"lang": "pt"})
     assert response.status_code == 200
-    assert "Quer ajudar de outro jeito?" not in response.text
+    # The visitor can still choose any country; only the "near the animal" links disappear.
+    assert "Ou procure perto de você" in response.text
+    assert "Procure perto de" not in response.text
+    chosen = client.get(path + "?help_country=JP&help_city=Osaka", cookies={"lang": "pt"})
+    assert "Osaka, Japão" in chosen.text and "google.com/maps/search" in chosen.text
     assert "google.com/maps/search/" not in response.text
 
 
