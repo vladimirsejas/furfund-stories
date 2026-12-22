@@ -33,7 +33,7 @@ def test_illustration_in_hero_only_when_file_exists_with_size_alt_and_og(client,
         assert 'class="hero-art" src="/static/brand/logo-ilustracao.png" width="340" height="255"' in page
         assert f'alt="{TRANSLATIONS[code]["home.hero_alt"]}"' in page
         assert 'property="og:image" content="http://testserver/static/brand/logo-ilustracao.png"' in page
-    assert TRANSLATIONS["pt"]["home.hero_alt"] == "Cachorrinho dormindo dentro de uma concha"
+    assert TRANSLATIONS["pt"]["home.hero_alt"] == "Filhote sorridente andando em um quintal"
 
 
 def test_home_works_without_the_illustration(client):
@@ -48,5 +48,5 @@ def test_real_brand_files_are_light_and_the_hero_uses_the_illustration(client):
         assert client.get(f"/static/brand/{name}").status_code == 200
     page = client.get("/", cookies={"lang": "pt"}).text
     assert 'class="hero-art" src="/static/brand/logo-ilustracao.png" width="340" height="340"' in page
-    assert 'alt="Cachorrinho dormindo dentro de uma concha"' in page
+    assert 'alt="Filhote sorridente andando em um quintal"' in page
     assert 'property="og:image" content="http://testserver/static/brand/logo-ilustracao.png"' in page
