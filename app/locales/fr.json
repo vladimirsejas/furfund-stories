@@ -148,6 +148,7 @@
   "register.other_country": "Autre pays",
   "story.safe_help_title": "Comment aider en toute sécurité",
   "story.donor_warning": "Avant de payer : {site_name} ne touche jamais à l’argent. Vous payez directement l’organisation, et nous n’attestons la légitimité d’aucune organisation. Suivez ces trois étapes.",
+  "story.payment_title": "Comment cette organisation reçoit de l’aide",
   "story.no_payment_info": "Cette organisation n’a pas encore indiqué comment elle reçoit l’aide.",
   "story.bank_name_prompt": "Le nom que votre banque doit afficher lors du paiement :",
   "story.complaint_link": "Où déposer une réclamation : {label}",
@@ -244,7 +245,6 @@
   "rating.few": "Encore peu d’évaluations",
   "rating.average_label": "Note moyenne",
   "rating.seal_uniform": "peu de variations dans les notes",
-  "story.receive_title": "Comment cette organisation reçoit de l’aide",
   "notice.step1_no_number": "Il n’y a pas de numéro d’enregistrement sur cette page. Demandez une preuve de son identité et vérifiez-la avant d’aider.",
   "notice.step1": "Consultez le registre public du pays de l’organisation et comparez le nom et le numéro d’enregistrement affichés sur cette page.",
   "notice.step2": "Au moment de payer, assurez-vous que le nom affiché par votre banque est identique.",
@@ -372,5 +372,11 @@
   "story.about_entity": "À propos de l'association",
   "story.entity_card_sub": "Qui s'en occupe, éloges et plaintes",
   "story.help_intro": "L'argent ne passe jamais par ce site : l'aide s'organise directement avec l'association. Lisez d'abord les avis de sécurité.",
-  "story.pick_label": "Choisissez où aller"
+  "story.pick_label": "Choisissez où aller",
+  "story.local_help_mine": "Ou cherchez près de chez vous",
+  "story.local_help_country": "Pays",
+  "story.local_help_city": "Ville (facultatif)",
+  "story.local_help_search": "Rechercher",
+  "story.local_help_results": "Résultats près de {place}",
+  "story.local_help_compare": "Vous préférez ne pas envoyer d'argent ? Achetez directement dans un commerce local ou choisissez un vétérinaire dans la ville de l'association, et comparez les prix avec ce qui est demandé."
 }

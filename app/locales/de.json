@@ -148,6 +148,7 @@
   "register.other_country": "Anderes Land",
   "story.safe_help_title": "So können Sie sicher helfen",
   "story.donor_warning": "Bevor Sie zahlen: {site_name} berührt das Geld niemals. Sie zahlen direkt an die Organisation, und wir können die Legitimität keiner Organisation bestätigen. Bitte befolgen Sie diese drei Schritte.",
+  "story.payment_title": "Wie diese Organisation Hilfe erhält",
   "story.no_payment_info": "Diese Organisation hat noch nicht angegeben, wie sie Hilfe erhält.",
   "story.bank_name_prompt": "Der Name, den Ihre Bank bei der Zahlung anzeigen sollte:",
   "story.complaint_link": "Wo Sie sich beschweren können: {label}",
@@ -244,7 +245,6 @@
   "rating.few": "Noch wenige Bewertungen",
   "rating.average_label": "Durchschnittsnote",
   "rating.seal_uniform": "wenig Abweichungen in den Bewertungen",
-  "story.receive_title": "So erhält diese Organisation Hilfe",
   "notice.step1_no_number": "Auf dieser Seite steht keine Registriernummer. Bitte um einen Nachweis, wer dahintersteht, und prüfe ihn, bevor du hilfst.",
   "notice.step1": "Prüfen Sie den auf dieser Seite angezeigten Namen und die Registrierungsnummer im öffentlichen Register des Landes der Organisation.",
   "notice.step2": "Achten Sie bei der Zahlung darauf, dass der von Ihrer Bank angezeigte Name übereinstimmt.",
@@ -372,5 +372,11 @@
   "story.about_entity": "Über die Organisation",
   "story.entity_card_sub": "Wer sich kümmert, Lob und Beschwerden",
   "story.help_intro": "Geld läuft nie über diese Seite: Die Hilfe wird direkt mit der Organisation vereinbart. Lies zuerst die Sicherheitshinweise.",
-  "story.pick_label": "Wohin möchtest du?"
+  "story.pick_label": "Wohin möchtest du?",
+  "story.local_help_mine": "Oder suche in deiner Nähe",
+  "story.local_help_country": "Land",
+  "story.local_help_city": "Stadt (optional)",
+  "story.local_help_search": "Suchen",
+  "story.local_help_results": "Ergebnisse in der Nähe von {place}",
+  "story.local_help_compare": "Möchtest du kein Geld senden? Kaufe direkt im örtlichen Handel oder wähle eine Tierarztpraxis in der Stadt der Organisation und vergleiche die Preise mit dem, was verlangt wird."
 }

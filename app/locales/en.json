@@ -148,6 +148,7 @@
   "register.other_country": "Other country",
   "story.safe_help_title": "How to help safely",
   "story.donor_warning": "Before you pay: {site_name} never touches the money. You pay the organisation directly, and we do not vouch for any organisation. Please follow these three steps.",
+  "story.payment_title": "How this organisation receives help",
   "story.no_payment_info": "This organisation has not yet provided information about how it receives help.",
   "story.bank_name_prompt": "The name your bank should show when you pay:",
   "story.complaint_link": "Where to complain: {label}",
@@ -244,7 +245,6 @@
   "rating.few": "Still few ratings",
   "rating.average_label": "Average rating",
   "rating.seal_uniform": "few variations in the ratings",
-  "story.receive_title": "How this organization receives help",
   "notice.step1_no_number": "There is no registration number on this page. Ask them for proof of who they are and check it before helping.",
   "notice.step1": "Check the name and registration number shown on this page in the public register of the organisation's country.",
   "notice.step2": "When you pay, make sure the name your bank shows is the same.",
@@ -372,5 +372,11 @@
   "story.about_entity": "About the organisation",
   "story.entity_card_sub": "Who cares for them, praise and complaints",
   "story.help_intro": "Money never passes through this site: you arrange the help directly with the organisation. Read the safety notices first.",
-  "story.pick_label": "Choose where to go"
+  "story.pick_label": "Choose where to go",
+  "story.local_help_mine": "Or search near you",
+  "story.local_help_country": "Country",
+  "story.local_help_city": "City (optional)",
+  "story.local_help_search": "Search",
+  "story.local_help_results": "Results near {place}",
+  "story.local_help_compare": "Prefer not to send money? Buy directly from a local shop or choose a vet in the organisation's city, and compare prices with what is being asked."
 }

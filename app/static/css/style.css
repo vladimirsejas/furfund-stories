@@ -76,3 +76,4 @@ h1,h2{hyphens:none;-webkit-hyphens:none;overflow-wrap:break-word;word-break:norm
 .help-fab{display:none}
 @media(max-width:760px){.story-detail{padding-bottom:110px}.help-fab{display:block;position:fixed;left:12px;right:12px;bottom:12px;z-index:30;padding:16px;background:var(--action);color:var(--action-text);border-radius:14px;text-align:center;text-decoration:none;font:700 1.05rem Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.28)}.pick-card{min-height:112px;padding:14px}}
 [hidden]{display:none!important}
+.local-help-form{display:grid;gap:12px;margin:10px 0 16px}.local-help-form label{display:grid;gap:6px;font:600 .9rem Arial,sans-serif}.local-help-form select,.local-help-form input{width:100%;padding:11px;border:1px solid var(--line);border-radius:4px;background:var(--surface);font:1rem Arial,sans-serif;color:var(--ink)}
