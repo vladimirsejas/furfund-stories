@@ -374,5 +374,6 @@
   "story.local_help_country": "Country",
   "story.local_help_city": "City (optional)",
   "story.local_help_search": "Search",
-  "story.local_help_results": "Results near {place}"
+  "story.local_help_results": "Results near {place}",
+  "story.local_help_compare": "Prefer not to send money? Buy directly from a local shop or choose a vet in the organisation's city, and compare prices with what is being asked."
 }

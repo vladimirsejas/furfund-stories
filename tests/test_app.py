@@ -333,7 +333,7 @@ def test_story_local_help_map_query_is_url_encoded_from_organization_location(cl
 
     path = _publish_story_for_local_help(client, city="São José dos Campos")
     response = client.get(path, cookies={"lang": "pt"})
-    expected = quote_plus("casa de ração São José dos Campos Brasil")
+    expected = quote_plus("casa de ração São José dos Campos, Brasil")
     html = unescape(response.text)
     assert f"https://www.google.com/maps/search/?api=1&query={expected}" in html
     assert "google.com/maps/search/?api=1&query=" in html

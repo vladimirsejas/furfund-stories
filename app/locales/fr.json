@@ -374,5 +374,6 @@
   "story.local_help_country": "Pays",
   "story.local_help_city": "Ville (facultatif)",
   "story.local_help_search": "Rechercher",
-  "story.local_help_results": "Résultats près de {place}"
+  "story.local_help_results": "Résultats près de {place}",
+  "story.local_help_compare": "Vous préférez ne pas envoyer d'argent ? Achetez directement dans un commerce local ou choisissez un vétérinaire dans la ville de l'association, et comparez les prix avec ce qui est demandé."
 }

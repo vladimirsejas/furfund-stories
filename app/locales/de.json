@@ -374,5 +374,6 @@
   "story.local_help_country": "Land",
   "story.local_help_city": "Stadt (optional)",
   "story.local_help_search": "Suchen",
-  "story.local_help_results": "Ergebnisse in der Nähe von {place}"
+  "story.local_help_results": "Ergebnisse in der Nähe von {place}",
+  "story.local_help_compare": "Möchtest du kein Geld senden? Kaufe direkt im örtlichen Handel oder wähle eine Tierarztpraxis in der Stadt der Organisation und vergleiche die Preise mit dem, was verlangt wird."
 }

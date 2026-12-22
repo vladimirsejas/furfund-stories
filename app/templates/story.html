@@ -40,7 +40,7 @@
   {% endif %}
   <section class="local-help" aria-labelledby="local-help-title">
     <h3 id="local-help-title">{{ t('story.local_help_title') }}</h3>
-    {% if local_help_links %}<p>{{ t('story.local_help_near', city=organization.city) }}</p>
+    {% if local_help_links %}<p class="help-intro">{{ t('story.local_help_compare') }}</p><p>{{ t('story.local_help_near', city=organization.city) }}</p>
     <p><a class="touch-link" href="{{ local_help_links.pet_stores }}" target="_blank" rel="noopener noreferrer">{{ t('story.local_help_pet_stores') }}</a></p>
     <p><a class="touch-link" href="{{ local_help_links.veterinarians }}" target="_blank" rel="noopener noreferrer">{{ t('story.local_help_veterinarians') }}</a></p>{% endif %}
     <h4>{{ t('story.local_help_mine') }}</h4>
