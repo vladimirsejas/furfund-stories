@@ -144,6 +144,7 @@
   "about.money": "Diese Website empfängt oder speichert niemals Geld.",
   "about.software": "Diese Website verwendet die freie Software FurFund Stories unter der MIT-Lizenz. Diese Installation wird als {site_name} betrieben.",
   "err.organization_inactive": "Diese Organisation ist nicht aktiv und kann keine Änderungen vornehmen. Bitte wende dich an die Personen, die Organisationen prüfen.",
+  "register.choose_country": "Land auswählen",
   "register.other_country": "Anderes Land",
   "story.safe_help_title": "So können Sie sicher helfen",
   "story.donor_warning": "Bevor Sie zahlen: {site_name} berührt das Geld niemals. Sie zahlen direkt an die Organisation, und wir können die Legitimität keiner Organisation bestätigen. Bitte befolgen Sie diese drei Schritte.",

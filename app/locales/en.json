@@ -144,6 +144,7 @@
   "about.money": "This site never receives or stores money.",
   "about.software": "This site runs the free software FurFund Stories under the MIT License. This installation is operated as {site_name}.",
   "err.organization_inactive": "This organization is not active, so it cannot make changes. Please contact the people who review organizations.",
+  "register.choose_country": "Choose the country",
   "register.other_country": "Other country",
   "story.safe_help_title": "How to help safely",
   "story.donor_warning": "Before you pay: {site_name} never touches the money. You pay the organisation directly, and we do not vouch for any organisation. Please follow these three steps.",

@@ -718,6 +718,10 @@ def create_organization(
     contact_website, contact_address, contact_address_public = clean_contact(contact_website, contact_address, contact_address_public)
     name = validate_text(name, t("field.name"), 160)
     city = validate_text(city, t("field.city"), 120)
+    country_code = country_code.strip().upper()
+    if not country.strip():
+        # The country is chosen once, from the list; its name comes from the same list in the interface language.
+        country = next((c.get(current_language()) or c["en"] for c in world_countries() if c["code"] == country_code), "")
     country = validate_text(country, t("field.country"), 120)
     description = validate_text(description, t("field.description"), 2000, minimum=0)
     legal_name = validate_text(legal_name or name, t("register.legal_name"), 160)
