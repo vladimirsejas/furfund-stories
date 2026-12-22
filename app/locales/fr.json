@@ -147,6 +147,7 @@
   "register.other_country": "Autre pays",
   "story.safe_help_title": "Comment aider en toute sécurité",
   "story.donor_warning": "Avant de payer : {site_name} ne touche jamais à l’argent. Vous payez directement l’organisation, et nous n’attestons la légitimité d’aucune organisation. Suivez ces trois étapes.",
+  "story.payment_title": "Comment cette organisation reçoit de l’aide",
   "story.no_payment_info": "Cette organisation n’a pas encore indiqué comment elle reçoit l’aide.",
   "story.bank_name_prompt": "Le nom que votre banque doit afficher lors du paiement :",
   "story.complaint_link": "Où déposer une réclamation : {label}",
