@@ -23,6 +23,7 @@ from sqlmodel import Session, select
 
 from app.config import BASE_DIR, settings
 from app.database import engine, get_session, init_db
+from app.demo import seed_org_description, seed_story_body, seed_story_title
 from app.i18n import (
     LANGUAGES, LANG_COOKIE, validate_required_notices, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t, tp,
 )
@@ -111,16 +112,19 @@ def _is_demo_org(organization) -> bool:
 
 
 def story_title(story, organization, animal) -> str:
-    """Seeded demo stories are shown in the visitor's language; real stories are shown exactly as written."""
-    return t("demo.story_title", name=animal.name) if _is_demo_org(organization) else story.title
+    """Untouched seeded demo texts follow the visitor's language; anything anyone wrote is shown exactly as written."""
+    seeded = _is_demo_org(organization) and story.title == seed_story_title(animal.name)
+    return t("demo.story_title", name=animal.name) if seeded else story.title
 
 
 def story_body(story, organization, animal) -> str:
-    return t("demo.story_body", name=animal.name) if _is_demo_org(organization) else story.body
+    seeded = _is_demo_org(organization) and story.body == seed_story_body(animal.name)
+    return t("demo.story_body", name=animal.name) if seeded else story.body
 
 
 def organization_description(organization) -> str:
-    return t("demo.org_description", city=organization.city) if _is_demo_org(organization) else organization.description
+    seeded = _is_demo_org(organization) and organization.description == seed_org_description(organization.city)
+    return t("demo.org_description", city=organization.city) if seeded else organization.description
 
 
 templates.env.globals["story_title"] = story_title

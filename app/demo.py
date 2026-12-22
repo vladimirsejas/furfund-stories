@@ -18,6 +18,20 @@ NAMES = ["Luna", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca", "Max"]
 SPECIES = ["dog", "cat"]
 
 
+# The seeded English texts. A page is shown translated only while the stored text is still exactly one of these.
+def seed_story_title(animal_name: str) -> str:
+    return f"Fictional story: {animal_name} needs a little care"
+
+
+def seed_story_body(animal_name: str) -> str:
+    return (f"This is a fictional demonstration story about {animal_name}. "
+            f"The organization is fictional and this text is sample content only.")
+
+
+def seed_org_description(city: str) -> str:
+    return f"Fictional demonstration organization in {city}. Not a real entity."
+
+
 def _illustration(path: Path, index: int) -> None:
     """Create a tiny local SVG illustration; no external image or dataset."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -46,7 +60,7 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
         organization = Organization(
             slug=f"fictional-demo-{code.lower()}", name=f"Fictional {country} Animal Friends",
             legal_name=f"Fictional {country} Animal Friends Association",
-            description=f"Fictional demonstration organization in {city}. Not a real entity.",
+            description=seed_org_description(city),
             city=city, country=country, country_code=code,
             email=f"demo-{code.lower()}@example.invalid",
             password_hash=hash_password("fictional-demo-account-disabled"),
@@ -71,9 +85,8 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
             story = Story(
                 organization_id=organization.id, animal_id=animal.id,
                 slug=f"fictional-story-{code.lower()}-{i+1}",
-                title=f"Fictional story: {animal.name} needs a little care",
-                body=(f"This is a fictional demonstration story about {animal.name}. "
-                      f"The organization is fictional and this text is sample content only."),
+                title=seed_story_title(animal.name),
+                body=seed_story_body(animal.name),
                 published=True,
             )
             session.add(story)
