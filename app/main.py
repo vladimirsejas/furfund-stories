@@ -3,6 +3,7 @@ import hashlib
 import re
 import secrets
 import json
+import logging
 import unicodedata
 from datetime import datetime, timezone
 from urllib.parse import quote, quote_plus, urlsplit
@@ -26,7 +27,8 @@ from app.i18n import (
     LANGUAGES, LANG_COOKIE, validate_required_notices, LANG_COOKIE_MAX_AGE, LanguageMiddleware, current_language, safe_next_path, t, tp,
 )
 from app.validators import check_registration
-from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, OrganizationProof, utcnow
+from app.ml import estimate
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, OrganizationProof, AdoptionEstimate, utcnow
 from app.security import (
     hash_password, verify_password, make_session_token, read_session_token,
     login_is_blocked, record_login_failure, clear_login_failures,
@@ -634,7 +636,7 @@ def admin_page(request: Request, session: SessionDep, organization: Annotated[Or
     registry_link = (country_rule.get("registry_url") or "").strip()
     if not registry_link.lower().startswith("https://"):
         registry_link = ""
-    return render_template(request, "dashboard.html", {"proofs": proofs, "proof_kinds": ordered_proof_kinds(country_rule), "proof_registry_url": registry_link, "max_proofs": MAX_PROOFS, "organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
+    return render_template(request, "dashboard.html", {"estimate_bands": estimate_bands(session, animals), "proofs": proofs, "proof_kinds": ordered_proof_kinds(country_rule), "proof_registry_url": registry_link, "max_proofs": MAX_PROOFS, "organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
 
 
 @app.post("/admin/organizations", dependencies=[Depends(validate_csrf)])
@@ -1120,10 +1122,72 @@ def operator_report_decision(report_id: int, decision: str, session: SessionDep,
     return RedirectResponse("/operator", status_code=303)
 
 
+ANIMAL_OPTIONS = {"sex": 3, "size": 4, "fur_length": 3, "vaccinated": 3, "dewormed": 3, "sterilized": 3, "health": 3, "mixed_breed": 2}
+
+
+def animal_facts(
+    age_months: Annotated[str, Form()] = "", sex: Annotated[str, Form()] = "", size: Annotated[str, Form()] = "",
+    fur_length: Annotated[str, Form()] = "", vaccinated: Annotated[str, Form()] = "", dewormed: Annotated[str, Form()] = "",
+    sterilized: Annotated[str, Form()] = "", health: Annotated[str, Form()] = "", mixed_breed: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+) -> dict:
+    """The optional facts of the animal form. Empty means not informed."""
+    facts: dict = {"description": validate_text(description, t("animal.description"), 1000, minimum=0)}
+    age = age_months.strip()
+    if age and not (age.isascii() and age.isdigit() and len(age) <= 3 and int(age) <= 600):
+        raise HTTPException(status_code=400, detail=t("err.animal_age"))
+    facts["age_months"] = int(age) if age else None
+    values = {"sex": sex, "size": size, "fur_length": fur_length, "vaccinated": vaccinated, "dewormed": dewormed,
+              "sterilized": sterilized, "health": health, "mixed_breed": mixed_breed}
+    for name, value in values.items():
+        if value and value not in {str(n) for n in range(1, ANIMAL_OPTIONS[name] + 1)}:
+            raise HTTPException(status_code=400, detail=t("err.animal_option"))
+        facts[name] = int(value) if value else None
+    if facts["mixed_breed"] is not None:
+        facts["mixed_breed"] = facts["mixed_breed"] == 1
+    return facts
+
+
+AnimalFacts = Annotated[dict, Depends(animal_facts)]
+
+
+def record_estimate(session: Session, animal: Animal) -> None:
+    """Store a new estimate after an animal is saved. Never blocks the save."""
+    try:
+        model = estimate.load_model()
+        features = estimate.animal_features(animal)
+        if not model or not features:
+            return
+        session.add(AdoptionEstimate(
+            animal_id=animal.id, model_version=model["model_version"],
+            score=estimate.probability(features, model), inputs=estimate.summary(features)))
+        session.commit()
+    except Exception:  # an experimental hint must never break the registration
+        session.rollback()
+        logging.getLogger("furfund").exception("Adoption estimate failed")
+
+
+def estimate_bands(session: Session, animals: list[Animal]) -> dict[int, str]:
+    """Band per animal, only when the stored estimate matches the animal's current facts and model."""
+    model = estimate.load_model()
+    bands: dict[int, str] = {}
+    if not model:
+        return bands
+    for animal in animals:
+        features = estimate.animal_features(animal)
+        if not features:
+            continue
+        latest = session.exec(select(AdoptionEstimate).where(AdoptionEstimate.animal_id == animal.id)
+                              .order_by(AdoptionEstimate.id.desc())).first()
+        if latest and latest.model_version == model["model_version"] and latest.inputs == estimate.summary(features):
+            bands[animal.id] = estimate.band(latest.score)
+    return bands
+
+
 @app.post("/admin/animals", dependencies=[Depends(validate_csrf)])
 def create_animal(
     session: SessionDep, organization: ActiveOrganization,
-    name: Annotated[str, Form()], species: Annotated[str, Form()],
+    name: Annotated[str, Form()], species: Annotated[str, Form()], facts: AnimalFacts,
 ):
     name = validate_text(name, t("field.animal_name"), 100)
     species = validate_text(species, t("field.species"), 40)
@@ -1131,9 +1195,23 @@ def create_animal(
     slug, suffix = base, 2
     while session.exec(select(Animal).where(Animal.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
-    animal = Animal(organization_id=organization.id, slug=slug, name=name, species=species)
+    animal = Animal(organization_id=organization.id, slug=slug, name=name, species=species, **facts)
     session.add(animal)
     session.commit()
+    record_estimate(session, animal)
+    return RedirectResponse("/admin", status_code=303)
+
+
+@app.post("/admin/animals/{animal_id}/details", dependencies=[Depends(validate_csrf)])
+def edit_animal_details(animal_id: int, session: SessionDep, organization: ActiveOrganization, facts: AnimalFacts):
+    animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
+    if not animal:
+        raise HTTPException(status_code=404, detail=t("err.animal_not_found"))
+    for name, value in facts.items():
+        setattr(animal, name, value)
+    session.add(animal)
+    session.commit()
+    record_estimate(session, animal)
     return RedirectResponse("/admin", status_code=303)
 
 
@@ -1192,6 +1270,7 @@ async def upload_animal_photo(
     animal.photo_path = f"/uploads/{filename}"
     session.add(animal)
     session.commit()
+    record_estimate(session, animal)
     return RedirectResponse("/admin", status_code=303)
 
 
