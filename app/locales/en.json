@@ -360,5 +360,8 @@
   "estimate.unavailable": "Estimate unavailable",
   "estimate.notice": "Experimental. Trained on data from Malaysia; it is a hint to complete the profile, not a judgment about the animal.",
   "err.animal_age": "Enter the age in months, from 0 to 600.",
-  "err.animal_option": "Choose one of the listed options."
+  "err.animal_option": "Choose one of the listed options.",
+  "demo.story_title": "Fictional story: {name} needs a little care",
+  "demo.story_body": "This is a fictional demonstration story about {name}. The organization is fictional and this text is sample content only.",
+  "demo.org_description": "Fictional demonstration organization in {city}. Not a real entity."
 }

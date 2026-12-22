@@ -20,11 +20,11 @@ def test_demo_seed_is_idempotent_and_creates_fictional_animals(tmp_path):
         second = seed_demo(session, uploads)
         assert first >= 40
         assert second == 0
-        assert len(session.exec(select(Organization)).all()) == 6
-        assert len(session.exec(select(Animal)).all()) == 52
+        assert len(session.exec(select(Organization)).all()) == 13  # 7 countries with rules + 6 other regions
+        assert len(session.exec(select(Animal)).all()) == 73
         organizations = session.exec(select(Organization).order_by(Organization.id)).all()
         counts = [len(session.exec(select(Animal).where(Animal.organization_id == org.id)).all()) for org in organizations]
-        assert counts == [40, 0, 3, 3, 3, 3]
+        assert counts == [40, 0] + [3] * 11
         assert all(org.status == "approved" for org in organizations)
         assert report_warning_level(session, organizations[2].id) == "yellow"
         assert report_warning_level(session, organizations[3].id) == "red"

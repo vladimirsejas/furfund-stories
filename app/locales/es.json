@@ -360,5 +360,8 @@
   "estimate.unavailable": "Estimación no disponible",
   "estimate.notice": "Experimental. Entrenado con datos de Malasia; es una ayuda para completar el registro, no un juicio sobre el animal.",
   "err.animal_age": "Introduzca la edad en meses, de 0 a 600.",
-  "err.animal_option": "Elija una de las opciones de la lista."
+  "err.animal_option": "Elija una de las opciones de la lista.",
+  "demo.story_title": "Historia ficticia: {name} necesita un poco de cuidado",
+  "demo.story_body": "Esta es una historia ficticia de demostración sobre {name}. La organización es ficticia y este texto es solo un ejemplo.",
+  "demo.org_description": "Organización ficticia de demostración en {city}. No es una entidad real."
 }

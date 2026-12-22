@@ -10,7 +10,10 @@ from app.security import hash_password
 COUNTRIES = [
     item for item in json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
     if item["code"] != "XX"
-][:6]
+] 
+# Fictional demo organisations also in other regions, to show the platform is not tied to any language or region.
+_WORLD = {c["code"]: c for c in json.loads((BASE_DIR / "app" / "data" / "countries.json").read_text(encoding="utf-8"))}
+COUNTRIES += [{"code": code, "name": _WORLD[code]["en"], "name_en": _WORLD[code]["en"]} for code in ("AR", "JP", "IN", "NG", "AU", "ZA")]
 NAMES = ["Luna", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca", "Max"]
 SPECIES = ["dog", "cat"]
 
