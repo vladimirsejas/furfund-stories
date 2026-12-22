@@ -698,6 +698,9 @@ def create_organization(
     contact_website, contact_address, contact_address_public = clean_contact(contact_website, contact_address, contact_address_public)
     name = validate_text(name, t("field.name"), 160)
     city = validate_text(city, t("field.city"), 120)
+    # The form sends only the chosen country code; its name comes from the country list.
+    if not country.strip():
+        country = next((c["name"] for c in country_options() if c["code"] == country_code.strip().upper()), "")
     country = validate_text(country, t("field.country"), 120)
     description = validate_text(description, t("field.description"), 2000, minimum=0)
     legal_name = validate_text(legal_name or name, t("register.legal_name"), 160)
@@ -720,7 +723,7 @@ def create_organization(
         if checked is None:
             raise HTTPException(status_code=400, detail=t("err.registration_invalid", document=rules[rule_code].get("registry_label", "")))
         registration_number = checked
-        registry_name = validate_text(registry_name or rules[rule_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if rule_code != "XX" else 1)
+        registry_name = validate_text(registry_name or rules[rule_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0)
         registry_url = (registry_url or rules[rule_code].get("registry_url", "")).strip()
         try:
             parsed_registry_url = urlsplit(registry_url)
@@ -732,7 +735,7 @@ def create_organization(
             )
         except ValueError:
             valid_registry_url = False
-        if not valid_registry_url:
+        if registry_url and not valid_registry_url:
             raise HTTPException(status_code=400, detail=t("err.registry_url_invalid"))
     bank_display_name = validate_text(bank_display_name, t("register.bank_display_name"), 160, minimum=0)
     payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
@@ -750,7 +753,7 @@ def create_organization(
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
     # AUTO_APPROVE is for demonstrations with registered organizations; an independent protector always waits for an operator.
-    status = "approved" if settings.auto_approve and not independent else "pending"
+    status = "approved" if settings.auto_approve and not independent and registry_url else "pending"
     organization = Organization(
         slug=slug, name=name, description=description, city=city, country=country,
         email=email, password_hash=hash_password(password), legal_name=legal_name,

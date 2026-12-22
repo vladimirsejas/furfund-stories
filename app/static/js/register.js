@@ -4,8 +4,15 @@
   if (!dataNode || !select) return;
   const data = JSON.parse(dataNode.textContent);
   const rules = data.rules;
-  const name = document.getElementById("registry-name");
-  const url = document.getElementById("registry-url");
+  const kind = document.getElementById("registration-kind");
+  const registered = document.getElementById("registered-fields");
+  const independent = document.getElementById("independent-fields");
+  // Each person only sees the questions that apply to them.
+  function showKind() {
+    const isIndependent = kind.value === "independent";
+    registered.hidden = isIndependent;
+    independent.hidden = !isIndependent;
+  }
   const guidance = document.getElementById("country-guidance");
   function update() {
     const rule = rules.find(item => item.code === select.value) || rules.find(item => item.code === "XX");
@@ -23,9 +30,9 @@
     }
     const hint = document.getElementById("payment-examples");
     if (hint) hint.textContent = (rule.payment_examples && rule.payment_examples.length) ? data.payment_prefix + " " + rule.payment_examples.join(", ") : "";
-    name.value = rule.registry_label || "";
-    url.value = rule.registry_url || "";
   }
   select.addEventListener("change", update);
+  kind.addEventListener("change", showKind);
+  showKind();
   update();
 })();

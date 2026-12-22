@@ -200,7 +200,6 @@ def test_locale_keys_match_and_registration_error_is_translated():
     "http://exemplo.org",
     "ftp://x",
     "//evil.com",
-    "",
 ])
 def test_registration_rejects_non_https_registry_urls(client, unsafe_url):
     response = client.post("/admin/organizations", data={

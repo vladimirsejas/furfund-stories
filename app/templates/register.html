@@ -2,17 +2,14 @@
 {% include "_permanent_notice.html" %}
 <section class="form-card narrow"><p class="eyebrow">{{ t('register.eyebrow') }}</p><h1>{{ t('register.heading') }}</h1><p>{{ t('register.lead') }}</p>
 <form method="post" action="/admin/organizations"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<label>{{ t('kind.label') }}<select name="registration_kind"><option value="registered" selected>{{ t('kind.registered') }}</option><option value="independent">{{ t('kind.independent') }}</option></select></label>
+<label>{{ t('kind.label') }}<select name="registration_kind" id="registration-kind"><option value="independent" selected>{{ t('kind.independent') }}</option><option value="registered">{{ t('kind.registered') }}</option></select></label>
 <label>{{ t('register.name') }}<input name="name" maxlength="160" required></label>
 <label>{{ t('register.legal_name') }}<input name="legal_name" maxlength="160"></label>
 <label>{{ t('register.description') }}<textarea name="description" maxlength="2000"></textarea></label>
-<div class="form-row"><label>{{ t('register.city') }}<input name="city" maxlength="120" required></label><label>{{ t('register.country') }}<input name="country" maxlength="120" required></label></div>
-<label>{{ t('register.country_rule') }}<select name="country_code" id="country-code"><option value="XX" selected>{{ t('register.other_country') }}</option>{% for c in country_options %}<option value="{{ c.code }}">{{ c.name }} ({{ c.code }})</option>{% endfor %}</select></label>
-<div id="country-guidance" aria-live="polite"><p>{{ t('register.generic_guidance') }}</p></div>
-<label>{{ t('register.registry_name') }}<input name="registry_name" id="registry-name" maxlength="160"></label>
-<label>{{ t('register.registration_number') }}<input name="registration_number" maxlength="64"></label>
-<label>{{ t('register.registry_url') }}<input type="url" name="registry_url" id="registry-url" maxlength="300"></label>
-<fieldset class="contact-fields"><legend>{{ t('kind.independent') }}</legend><p class="field-hint">{{ t('kind.independent_hint') }}</p>
+<div class="form-row"><label>{{ t('register.city') }}<input name="city" maxlength="120" required></label><label>{{ t('register.country') }}<select name="country_code" id="country-code" required><option value="" selected disabled>{{ t('register.choose_country') }}</option>{% for c in country_options %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select></label></div>
+<div id="registered-fields"><div id="country-guidance" aria-live="polite"><p>{{ t('register.generic_guidance') }}</p></div>
+<label>{{ t('register.registration_number') }}<input name="registration_number" maxlength="64"></label></div>
+<fieldset class="contact-fields" id="independent-fields"><legend>{{ t('kind.independent') }}</legend><p class="field-hint">{{ t('kind.independent_hint') }}</p>
 <label>{{ t('kind.reference_url') }}<input type="url" name="reference_url" maxlength="300" placeholder="https://"></label>
 <label>{{ t('kind.reference_note') }}<textarea name="reference_note" maxlength="500"></textarea></label></fieldset>
 <label>{{ t('register.bank_display_name') }}<input name="bank_display_name" maxlength="160"></label>

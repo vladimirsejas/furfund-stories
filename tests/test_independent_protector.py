@@ -172,3 +172,28 @@ def test_migration_upgrades_keeps_old_rows_registered_and_downgrades():
             command.upgrade(cfg, "head")
         finally:
             settings.database_url = old
+
+
+def test_other_country_organization_needs_only_its_number_and_waits_for_review(client, monkeypatch):
+    monkeypatch.setattr(settings, "auto_approve", True)
+    data = {**BASE, "registration_number": "ABC-1", "email": "n@example.org"}
+    assert client.post("/admin/organizations", data=data).status_code == 303
+    org = _orgs()["n@example.org"]
+    assert org.status == "pending" and org.registry_url == "" and org.registry_name == ""
+
+
+def test_form_never_asks_for_registry_name_or_link(client):
+    page = client.get("/register").text
+    assert 'name="registry_name"' not in page and 'name="registry_url"' not in page
+    assert 'id="registered-fields"' in page and 'id="independent-fields"' in page
+
+
+def test_each_person_picks_any_country_once(client):
+    page = client.get("/register", cookies={"lang": "pt"}).text
+    assert page.count('name="country_code"') == 1 and 'name="country"' not in page
+    for code in ("BR", "JP", "ZA", "CA", "KE"):
+        assert f'<option value="{code}">' in page
+    data = {k: v for k, v in INDEP.items() if k != "country"}
+    assert client.post("/admin/organizations", data={**data, "country_code": "JP", "email": "jp@example.org"}).status_code == 303
+    org = _orgs()["jp@example.org"]
+    assert org.country_code == "JP" and org.country
