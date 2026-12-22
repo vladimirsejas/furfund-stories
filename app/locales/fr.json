@@ -244,6 +244,8 @@
   "rating.few": "Encore peu d’évaluations",
   "rating.average_label": "Note moyenne",
   "rating.seal_uniform": "peu de variations dans les notes",
+  "story.receive_title": "Comment cette organisation reçoit de l’aide",
+  "notice.step1_no_number": "Il n’y a pas de numéro d’enregistrement sur cette page. Demandez une preuve de son identité et vérifiez-la avant d’aider.",
   "notice.step1": "Consultez le registre public du pays de l’organisation et comparez le nom et le numéro d’enregistrement affichés sur cette page.",
   "notice.step2": "Au moment de payer, assurez-vous que le nom affiché par votre banque est identique.",
   "notice.step3": "Si aucun nom n’apparaît ou s’il est différent, ne payez pas et signalez-le ici.",

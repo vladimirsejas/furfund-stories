@@ -244,6 +244,8 @@
   "rating.few": "Todavía pocas valoraciones",
   "rating.average_label": "Nota media",
   "rating.seal_uniform": "pocas variaciones en las notas",
+  "story.receive_title": "Cómo recibe ayuda esta entidad",
+  "notice.step1_no_number": "No hay número de registro en esta página. Pide a la entidad una prueba de quién es y compruébala antes de ayudar.",
   "notice.step1": "Compruebe el nombre y el número de registro que aparecen en esta página en el registro público del país de la entidad.",
   "notice.step2": "Al pagar, asegúrese de que el nombre que muestra su banco sea el mismo.",
   "notice.step3": "Si no aparece ningún nombre o es diferente, no pague y denúncielo aquí.",

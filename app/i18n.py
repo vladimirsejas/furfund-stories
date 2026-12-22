@@ -12,7 +12,7 @@ LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 DEFAULT_LANG = "en"
 PROJECT_NAME = "FurFund Stories"
 # Keys that every language must provide; the application refuses to start otherwise.
-REQUIRED_NOTICE_KEYS = ("notice.open_source", "story.donor_warning", "notice.step1", "notice.step2", "notice.step3", "notice.irreversible", "notice.independent")
+REQUIRED_NOTICE_KEYS = ("notice.open_source", "story.donor_warning", "notice.step1", "notice.step1_no_number", "notice.step2", "notice.step3", "notice.irreversible", "notice.independent")
 LANG_COOKIE = "lang"
 LANG_COOKIE_MAX_AGE = 365 * 24 * 3600
 # Language names are always written in their own language.

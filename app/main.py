@@ -127,6 +127,18 @@ def organization_description(organization) -> str:
     return t("demo.org_description", city=organization.city) if seeded else organization.description
 
 
+def species_name(species: str) -> str:
+    key = (species or "").strip().lower()
+    return t(f"species.{key}") if key in ("dog", "cat") else species
+
+
+def country_name(organization) -> str:
+    """The country in the visitor's language; free text from older records is kept as typed."""
+    return next((c["name"] for c in country_options() if c["code"] == organization.country_code), organization.country)
+
+
+templates.env.globals["species_name"] = species_name
+templates.env.globals["country_name"] = country_name
 templates.env.globals["story_title"] = story_title
 templates.env.globals["story_body"] = story_body
 templates.env.globals["organization_description"] = organization_description

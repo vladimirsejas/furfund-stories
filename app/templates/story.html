@@ -3,7 +3,7 @@
 <article class="story-detail">
   <section class="animal-block" aria-labelledby="animal-name">
     <div class="story-photo"><img src="{{ animal.photo_path }}" alt="{{ t('common.photo_alt', name=animal.name) }}"></div>
-    <div class="story-content"><p class="eyebrow">{{ animal.species }} · {{ organization.city }}, {{ organization.country }}</p><h1 id="animal-name">{{ animal.name }}</h1><h2>{{ story_title(story, organization, animal) }}</h2>
+    <div class="story-content"><p class="eyebrow">{{ species_name(animal.species) }} · {{ organization.city }}, {{ country_name(organization) }}</p><h1 id="animal-name">{{ animal.name }}</h1><h2>{{ story_title(story, organization, animal) }}</h2>
     <div class="story-text">{{ story_body(story, organization, animal) }}</div>
   {% if updates %}<section class="story-updates"><h3>{{ t('story.updates_about', name=animal.name) }}</h3>{% for update in updates %}<article class="story-update"><p class="eyebrow">{{ t('story.update_n', id=update.id) }}</p><p>{{ update.body }}</p><time datetime="{{ update.created_at.isoformat() }}">{{ update.created_at.strftime(t('date.format')) }}</time></article>{% endfor %}</section>{% endif %}
     </div>
@@ -18,8 +18,8 @@
     <p class="help-intro">{{ t('story.help_intro') }}</p>
   <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3>{% include "_permanent_notice.html" %}
   {% if report_warning %}{% include "_report_warning.html" %}{% endif %}
-    <h4>{{ t('register.payment_info') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>
-    {% if organization.registration_kind != 'independent' %}<p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ country_rule.get('registry_label') or organization.registry_name or t('register.registration_number') }}: {{ organization.registration_number }}{% if organization.registry_url and (organization.registry_url|trim|lower)[:8] == 'https://' %} · <a class="touch-link" href="{{ organization.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ t('register.registry_url') }}</a>{% endif %}</p>{% endif %}
+    <h4>{{ t('story.receive_title') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>
+    {% if organization.registration_kind != 'independent' %}<p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p>{% if organization.registration_number %}<p>{{ country_rule.get('registry_label') or organization.registry_name or t('register.registration_number') }}: {{ organization.registration_number }}{% if organization.registry_url and (organization.registry_url|trim|lower)[:8] == 'https://' %} · <a class="touch-link" href="{{ organization.registry_url|trim }}" target="_blank" rel="noopener noreferrer">{{ t('register.registry_url') }}</a>{% endif %}</p>{% endif %}{% endif %}
     {% if organization.bank_display_name %}<p>{{ t('story.bank_name_prompt') }} <strong>{{ organization.bank_display_name }}</strong></p>{% endif %}
     {% if complaint_url %}<p><a class="touch-link" href="{{ complaint_url }}" target="_blank" rel="noopener noreferrer">{{ t('story.complaint_link', label=country_rule.get('complaint_label') or t('story.complaint_default')) }}</a></p>{% endif %}
   </section>
@@ -50,9 +50,9 @@
   </section>
   <section class="entity-block" id="entidade" aria-labelledby="entity-title">
     <h2 id="entity-title">{{ t('story.about_entity') }}</h2>
-  <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong>{% if organization.registration_kind == 'independent' %} <span class="kind-badge">{{ t('kind.badge') }}</span>{% endif %}<p>{{ organization_description(organization) }}</p><p>{{ organization.city }}, {{ organization.country }}</p>
+  <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong>{% if organization.registration_kind == 'independent' %} <span class="kind-badge">{{ t('kind.badge') }}</span>{% endif %}<p>{{ organization_description(organization) }}</p><p>{{ organization.city }}, {{ country_name(organization) }}</p>
     <p class="verification-badge">{{ t('verification.' ~ organization.verification_level) }}{% if organization.verification_level == 'checked' and organization.checked_at %} · {{ t('verification.on_date', date=organization.checked_at.strftime(t('date.format'))) }}{% endif %}</p>
-    {% if organization.registration_kind == 'independent' %}<div class="public-contact"><p class="contact-label"><strong>{{ t('kind.reference_label') }}</strong></p><p><a href="{{ organization.reference_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ organization.reference_url }}</a></p><p>{{ organization.reference_note }}</p><p class="field-hint">{{ t('contact.disclaimer') }}</p></div>{% else %}<p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p><p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p>{% endif %}
+    {% if organization.registration_kind == 'independent' %}<div class="public-contact"><p class="contact-label"><strong>{{ t('kind.reference_label') }}</strong></p><p><a href="{{ organization.reference_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ organization.reference_url }}</a></p><p>{{ organization.reference_note }}</p><p class="field-hint">{{ t('contact.disclaimer') }}</p></div>{% else %}<p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p>{% if organization.registration_number %}<p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p>{% endif %}{% endif %}
     {% set show_address = organization.contact_address and organization.contact_address_public %}
     {% if organization.contact_website or show_address %}<div class="public-contact"><p class="contact-label"><strong>{{ t('contact.informed_label') }}</strong></p>
       {% if organization.contact_website %}<p>{{ t('contact.website_short') }}: <a href="{{ organization.contact_website }}" target="_blank" rel="noopener noreferrer nofollow">{{ organization.contact_website }}</a></p>{% endif %}

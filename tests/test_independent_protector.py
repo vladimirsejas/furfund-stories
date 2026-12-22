@@ -197,3 +197,17 @@ def test_each_person_picks_any_country_once(client):
     assert client.post("/admin/organizations", data={**data, "country_code": "JP", "email": "jp@example.org"}).status_code == 303
     org = _orgs()["jp@example.org"]
     assert org.country_code == "JP" and org.country
+
+
+def test_story_without_number_shows_no_empty_lines_and_translates_country_and_species(client):
+    _make_independent_story(client)
+    session = next(app.dependency_overrides[get_session]())
+    org = session.exec(select(Organization)).one()
+    org.registration_kind, org.country_code = "registered", "ZA"
+    session.add(org)
+    session.commit()
+    session.close()
+    page = client.get("/stories/rex-story", cookies={"lang": "pt"}).text
+    assert TRANSLATIONS["pt"]["register.registration_number"] + ":" not in page
+    assert TRANSLATIONS["pt"]["notice.step1_no_number"] in page
+    assert "África do Sul" in page and "Cão" in page

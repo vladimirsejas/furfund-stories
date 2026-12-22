@@ -244,6 +244,8 @@
   "rating.few": "Noch wenige Bewertungen",
   "rating.average_label": "Durchschnittsnote",
   "rating.seal_uniform": "wenig Abweichungen in den Bewertungen",
+  "story.receive_title": "So erhält diese Organisation Hilfe",
+  "notice.step1_no_number": "Auf dieser Seite steht keine Registriernummer. Bitte um einen Nachweis, wer dahintersteht, und prüfe ihn, bevor du hilfst.",
   "notice.step1": "Prüfen Sie den auf dieser Seite angezeigten Namen und die Registrierungsnummer im öffentlichen Register des Landes der Organisation.",
   "notice.step2": "Achten Sie bei der Zahlung darauf, dass der von Ihrer Bank angezeigte Name übereinstimmt.",
   "notice.step3": "Wenn kein Name angezeigt wird oder er abweicht, zahlen Sie nicht und melden Sie es hier.",
