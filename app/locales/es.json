@@ -363,5 +363,11 @@
   "err.animal_option": "Elija una de las opciones de la lista.",
   "demo.story_title": "Historia ficticia: {name} necesita un poco de cuidado",
   "demo.story_body": "Esta es una historia ficticia de demostración sobre {name}. La organización es ficticia y este texto es solo un ejemplo.",
-  "demo.org_description": "Organización ficticia de demostración en {city}. No es una entidad real."
+  "demo.org_description": "Organización ficticia de demostración en {city}. No es una entidad real.",
+  "story.help_cta": "Quiero ayudar a este animal",
+  "story.help_card_sub": "Mira cómo ayudar con seguridad",
+  "story.about_entity": "Sobre la entidad",
+  "story.entity_card_sub": "Quién cuida, elogios y quejas",
+  "story.help_intro": "El dinero nunca pasa por este sitio: la ayuda se acuerda directamente con la entidad. Lee primero los avisos de seguridad.",
+  "story.pick_label": "Elige adónde ir"
 }

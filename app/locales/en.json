@@ -363,5 +363,11 @@
   "err.animal_option": "Choose one of the listed options.",
   "demo.story_title": "Fictional story: {name} needs a little care",
   "demo.story_body": "This is a fictional demonstration story about {name}. The organization is fictional and this text is sample content only.",
-  "demo.org_description": "Fictional demonstration organization in {city}. Not a real entity."
+  "demo.org_description": "Fictional demonstration organization in {city}. Not a real entity.",
+  "story.help_cta": "Help this animal",
+  "story.help_card_sub": "See how to help safely",
+  "story.about_entity": "About the organisation",
+  "story.entity_card_sub": "Who cares for them, praise and complaints",
+  "story.help_intro": "Money never passes through this site: you arrange the help directly with the organisation. Read the safety notices first.",
+  "story.pick_label": "Choose where to go"
 }

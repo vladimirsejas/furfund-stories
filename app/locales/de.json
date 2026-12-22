@@ -363,5 +363,11 @@
   "err.animal_option": "Wählen Sie eine der aufgeführten Optionen.",
   "demo.story_title": "Fiktive Geschichte: {name} braucht ein wenig Fürsorge",
   "demo.story_body": "Dies ist eine fiktive Demonstrationsgeschichte über {name}. Die Organisation ist fiktiv und dieser Text ist nur ein Beispiel.",
-  "demo.org_description": "Fiktive Demonstrationsorganisation in {city}. Keine echte Einrichtung."
+  "demo.org_description": "Fiktive Demonstrationsorganisation in {city}. Keine echte Einrichtung.",
+  "story.help_cta": "Ich möchte diesem Tier helfen",
+  "story.help_card_sub": "So hilfst du sicher",
+  "story.about_entity": "Über die Organisation",
+  "story.entity_card_sub": "Wer sich kümmert, Lob und Beschwerden",
+  "story.help_intro": "Geld läuft nie über diese Seite: Die Hilfe wird direkt mit der Organisation vereinbart. Lies zuerst die Sicherheitshinweise.",
+  "story.pick_label": "Wohin möchtest du?"
 }
