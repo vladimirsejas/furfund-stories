@@ -203,7 +203,7 @@ def brand_assets() -> dict:
         try:
             with Image.open(folder / "logo-ilustracao.png") as picture:
                 width, height = picture.size
-            size = (220, max(1, round(220 * height / width))) if width > 0 else None  # shown at most 220 px wide
+            size = (340, max(1, round(340 * height / width))) if width > 0 else None  # shown at most 340 px wide
         except (OSError, ValueError, UnidentifiedImageError):
             size = None
     return {

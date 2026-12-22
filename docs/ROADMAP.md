@@ -6,7 +6,7 @@ Last updated: 2026-12-19. Competition deadline: **2027-02-28**.
 
 - [ ] Public Kaggle Notebook using real data, with a comparison of models.
 - [ ] Working website with **simulated** sponsorship (several sponsors per animal; help type: vaccination, feeding or neutering).
-- [ ] Connect the model's risk estimate to the website (shown as an estimate, never as certainty).
+- [x] Connect the model's risk estimate to the website (experimental, shown only to the responsible organization, never as certainty).
 - [ ] Publish the site and write a cost estimate per 1,000 users.
 - [ ] Video of up to 3 minutes.
 - [ ] Written description of up to 1,500 words.
@@ -21,7 +21,7 @@ Any AI-generated image used in the demonstration must carry the caption **"illus
 
 1. Kaggle Notebook with real data and model comparison.
 2. Simulated sponsorship with several sponsors per animal.
-3. Connect the model to the website.
+3. Connect the model to the website (done).
 4. Publication and cost estimate per 1,000 users.
 5. Video and written text.
 
@@ -33,7 +33,8 @@ Any AI-generated image used in the demonstration must carry the caption **"illus
 - Organization-scoped access, covered by regression tests.
 - Interface in English, Portuguese, Spanish, French and German with a language bar; localized error pages.
 - Site name, tagline, themes and logo configuration; local help map links.
-- Alembic migrations; Dockerfile (non-root, health check), compose file and CI (tests, static checks, dependency audit, migrations, Docker build); 159 tests.
+- Alembic migrations; Dockerfile (non-root, health check), compose file and CI (tests, static checks, dependency audit, migrations, Docker build); 1217 tests.
+- Experimental adoption wait estimate (`app/ml/`), shown only in the dashboard of the responsible organization.
 - MIT license and project documentation ([SECURITY](SECURITY.md), [final audit](FINAL_AUDIT_v1.0.md)).
 
 ## 3. Product rules and future roadmap
