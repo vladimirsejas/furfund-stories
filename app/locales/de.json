@@ -369,5 +369,10 @@
   "story.about_entity": "Über die Organisation",
   "story.entity_card_sub": "Wer sich kümmert, Lob und Beschwerden",
   "story.help_intro": "Geld läuft nie über diese Seite: Die Hilfe wird direkt mit der Organisation vereinbart. Lies zuerst die Sicherheitshinweise.",
-  "story.pick_label": "Wohin möchtest du?"
+  "story.pick_label": "Wohin möchtest du?",
+  "story.local_help_mine": "Oder suche in deiner Nähe",
+  "story.local_help_country": "Land",
+  "story.local_help_city": "Stadt (optional)",
+  "story.local_help_search": "Suchen",
+  "story.local_help_results": "Ergebnisse in der Nähe von {place}"
 }

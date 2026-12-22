@@ -416,16 +416,31 @@ MAP_SEARCH_TERMS = {
 }
 
 
-def _local_help_links(organization: Organization) -> dict | None:
-    city = (organization.city or "").strip()
-    if not city:
-        return None
-    location = " ".join(part for part in (city, (organization.country or "").strip()) if part)
+def _map_search_links(location: str) -> dict:
     terms = MAP_SEARCH_TERMS.get(current_language(), MAP_SEARCH_TERMS["en"])
     return {
         "pet_stores": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{terms[0]} {location}"),
         "veterinarians": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{terms[1]} {location}"),
     }
+
+
+def _local_help_links(organization: Organization) -> dict | None:
+    city = (organization.city or "").strip()
+    if not city:
+        return None
+    return _map_search_links(" ".join(part for part in (city, (organization.country or "").strip()) if part))
+
+
+def _visitor_help_links(request: Request, organization: Organization) -> dict:
+    """Links for the place the visitor chooses (any country in the world); nothing is stored."""
+    names = {c["code"]: c.get(current_language()) or c["en"] for c in world_countries()}
+    code = request.query_params.get("help_country", "").strip().upper()
+    if code not in names:
+        code = organization.country_code if organization.country_code in names else ""
+    city = " ".join(request.query_params.get("help_city", "").split())[:80]
+    searched = "help_country" in request.query_params or "help_city" in request.query_params
+    place = ", ".join(part for part in (city, names.get(code, "")) if part)
+    return {"selected": code, "city": city, "place": place, "links": _map_search_links(place) if searched and place else None}
 
 
 def _wants_html_error(request: Request) -> bool:
@@ -618,6 +633,7 @@ def public_story(slug: str, request: Request, session: SessionDep):
         "story": story, "animal": animal, "organization": organization,
         "updates": updates, "sponsorships": sponsorships, "public_feedback": public_feedback, "rating_summary": rating_summary, "og_image": animal.photo_path if animal.photo_path else None, "canonical_url": str(request.url),
         "local_help_links": _local_help_links(organization),
+        "visitor_help": _visitor_help_links(request, organization), "country_options": country_options(),
         "country_rule": country_rule, "complaint_url": complaint_url,
         "report_submitted": request.query_params.get("reported") == "1",
         "report_warning": report_warning_level(session, organization.id),
