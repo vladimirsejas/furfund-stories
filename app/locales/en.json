@@ -147,6 +147,7 @@
   "register.other_country": "Other country",
   "story.safe_help_title": "How to help safely",
   "story.donor_warning": "Before you pay: {site_name} never touches the money. You pay the organisation directly, and we do not vouch for any organisation. Please follow these three steps.",
+  "story.payment_title": "How this organisation receives help",
   "story.no_payment_info": "This organisation has not yet provided information about how it receives help.",
   "story.bank_name_prompt": "The name your bank should show when you pay:",
   "story.complaint_link": "Where to complain: {label}",

@@ -147,6 +147,7 @@
   "register.other_country": "Anderes Land",
   "story.safe_help_title": "So können Sie sicher helfen",
   "story.donor_warning": "Bevor Sie zahlen: {site_name} berührt das Geld niemals. Sie zahlen direkt an die Organisation, und wir können die Legitimität keiner Organisation bestätigen. Bitte befolgen Sie diese drei Schritte.",
+  "story.payment_title": "Wie diese Organisation Hilfe erhält",
   "story.no_payment_info": "Diese Organisation hat noch nicht angegeben, wie sie Hilfe erhält.",
   "story.bank_name_prompt": "Der Name, den Ihre Bank bei der Zahlung anzeigen sollte:",
   "story.complaint_link": "Wo Sie sich beschweren können: {label}",

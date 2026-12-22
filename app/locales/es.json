@@ -147,6 +147,7 @@
   "register.other_country": "Otro país",
   "story.safe_help_title": "Cómo ayudar de forma segura",
   "story.donor_warning": "Antes de pagar: {site_name} nunca toca el dinero. Usted paga directamente a la entidad y no avalamos a ninguna entidad. Siga estos tres pasos.",
+  "story.payment_title": "Cómo recibe ayuda esta organización",
   "story.no_payment_info": "Esta organización aún no ha indicado cómo recibe ayuda.",
   "story.bank_name_prompt": "El nombre que su banco debería mostrar al pagar:",
   "story.complaint_link": "Dónde reclamar: {label}",
