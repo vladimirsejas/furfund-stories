@@ -15,7 +15,7 @@ def test_icon_and_favicon_are_in_the_repo_and_served_without_404(client):
         assert client.get(f"/static/brand/{name}").status_code == 200
     page = client.get("/").text
     assert 'rel="icon" href="/static/brand/favicon.png"' in page
-    assert 'class="brand-icon" src="/static/brand/logo-icone.png" alt="" width="32" height="32"' in page
+    assert 'class="brand-icon" src="/static/brand/logo-icone.png" alt="" width="56" height="56"' in page
 
 
 def test_illustration_in_hero_only_when_file_exists_with_size_alt_and_og(client, monkeypatch, tmp_path):

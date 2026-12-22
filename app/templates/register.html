@@ -7,7 +7,7 @@
 <label>{{ t('register.legal_name') }}<input name="legal_name" maxlength="160"></label>
 <label>{{ t('register.description') }}<textarea name="description" maxlength="2000"></textarea></label>
 <div class="form-row"><label>{{ t('register.city') }}<input name="city" maxlength="120" required></label><label>{{ t('register.country') }}<input name="country" maxlength="120" required></label></div>
-<label>{{ t('register.country_rule') }}<select name="country_code" id="country-code">{% for rule in country_rules %}<option value="{{ rule.code }}"{% if rule.code == "XX" %} selected{% endif %}>{% if rule.code == "XX" %}{{ t('register.other_country') }}{% else %}{{ rule.name }}{% endif %} ({{ rule.code }})</option>{% endfor %}</select></label>
+<label>{{ t('register.country_rule') }}<select name="country_code" id="country-code"><option value="XX" selected>{{ t('register.other_country') }}</option>{% for c in country_options %}<option value="{{ c.code }}">{{ c.name }} ({{ c.code }})</option>{% endfor %}</select></label>
 <div id="country-guidance" aria-live="polite"><p>{{ t('register.generic_guidance') }}</p></div>
 <label>{{ t('register.registry_name') }}<input name="registry_name" id="registry-name" maxlength="160"></label>
 <label>{{ t('register.registration_number') }}<input name="registration_number" maxlength="64"></label>

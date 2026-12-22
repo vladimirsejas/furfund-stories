@@ -106,6 +106,26 @@ app.add_middleware(SecurityHeadersMiddleware)
 templates.env.globals["SITE_NAME"] = settings.site_name
 templates.env.globals["SITE_TAGLINE"] = settings.site_tagline
 templates.env.globals["THEME"] = settings.theme
+def _is_demo_org(organization) -> bool:
+    return str(organization.slug).startswith("fictional-demo-")
+
+
+def story_title(story, organization, animal) -> str:
+    """Seeded demo stories are shown in the visitor's language; real stories are shown exactly as written."""
+    return t("demo.story_title", name=animal.name) if _is_demo_org(organization) else story.title
+
+
+def story_body(story, organization, animal) -> str:
+    return t("demo.story_body", name=animal.name) if _is_demo_org(organization) else story.body
+
+
+def organization_description(organization) -> str:
+    return t("demo.org_description", city=organization.city) if _is_demo_org(organization) else organization.description
+
+
+templates.env.globals["story_title"] = story_title
+templates.env.globals["story_body"] = story_body
+templates.env.globals["organization_description"] = organization_description
 templates.env.globals["t"] = t
 templates.env.globals["brand_assets"] = lambda: brand_assets()
 templates.env.globals["current_language"] = current_language
@@ -116,6 +136,17 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), na
 # directory check so importing the ASGI app remains safe in clean test/CI runs.
 app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def world_countries() -> list[dict]:
+    """Every ISO 3166-1 country with its name in each interface language (the interface languages never limit the countries)."""
+    return json.loads((BASE_DIR / "app" / "data" / "countries.json").read_text(encoding="utf-8"))
+
+
+def country_options() -> list[dict]:
+    lang = current_language()
+    items = [{"code": c["code"], "name": c.get(lang) or c["en"]} for c in world_countries()]
+    return sorted(items, key=lambda item: item["name"].casefold())
 
 
 def country_rules() -> list[dict]:
@@ -496,7 +527,10 @@ def home(request: Request, session: SessionDep):
                Organization.status.in_({"approved", "under_review"}))
     )
     if country:
-        statement = statement.where(Organization.country == country)
+        if country.upper() in {c["code"] for c in world_countries()}:
+            statement = statement.where(Organization.country_code == country.upper())
+        else:
+            statement = statement.where(Organization.country == country)
     if search:
         pattern = "%" + search.replace("%", "\\%").replace("_", "\\_") + "%"
         statement = statement.where(Animal.name.ilike(pattern))
@@ -505,8 +539,10 @@ def home(request: Request, session: SessionDep):
     has_next = len(rows) > 12
     rows = rows[:12]
     items = [{"story": story, "animal": animal, "organization": organization} for story, animal, organization in rows]
-    country_names = {rule["code"]: rule.get("name_en") or rule["name"] for rule in country_rules()}
-    countries = sorted({country_names.get(code, country) for code, country in session.exec(select(Organization.country_code, Organization.country).where(Organization.status.in_({"approved", "under_review"})).distinct()).all()})
+    # Every country in the world is offered; countries typed freely by an organisation and not matching an ISO code are added at the end.
+    iso_codes = {c["code"] for c in world_countries()}
+    extra = sorted({text for code, text in session.exec(select(Organization.country_code, Organization.country).where(Organization.status.in_({"approved", "under_review"})).distinct()).all() if code not in iso_codes and text})
+    countries = [{"value": item["code"], "label": item["name"]} for item in country_options()] + [{"value": text, "label": text} for text in extra]
     return render_template(request, "home.html", {
         "items": items, "page": page, "has_next": has_next, "country": country,
         "search": search, "countries": countries,
@@ -663,8 +699,8 @@ def create_organization(
     legal_name = validate_text(legal_name or name, t("register.legal_name"), 160)
     country_code = country_code.strip().upper()
     rules = {item["code"]: item for item in country_rules()}
-    if country_code not in rules:
-        country_code = "XX"
+    stored_code = country_code if country_code in rules or country_code in {c["code"] for c in world_countries()} else "XX"
+    rule_code = country_code if country_code in rules else "XX"
     if independent:
         # No registration exists to check: a donor-checkable reference link and a short description replace it.
         registration_number, registry_name, registry_url = "", "", ""
@@ -676,12 +712,12 @@ def create_organization(
         reference_url, reference_note = "", ""
     if not independent:
         registration_number = validate_text(registration_number, t("register.registration_number"), 64)
-        checked = check_registration(rules[country_code].get("registration_check"), registration_number)
+        checked = check_registration(rules[rule_code].get("registration_check"), registration_number)
         if checked is None:
-            raise HTTPException(status_code=400, detail=t("err.registration_invalid", document=rules[country_code].get("registry_label", "")))
+            raise HTTPException(status_code=400, detail=t("err.registration_invalid", document=rules[rule_code].get("registry_label", "")))
         registration_number = checked
-        registry_name = validate_text(registry_name or rules[country_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if country_code != "XX" else 1)
-        registry_url = (registry_url or rules[country_code].get("registry_url", "")).strip()
+        registry_name = validate_text(registry_name or rules[rule_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if rule_code != "XX" else 1)
+        registry_url = (registry_url or rules[rule_code].get("registry_url", "")).strip()
         try:
             parsed_registry_url = urlsplit(registry_url)
             valid_registry_url = (
@@ -714,7 +750,7 @@ def create_organization(
     organization = Organization(
         slug=slug, name=name, description=description, city=city, country=country,
         email=email, password_hash=hash_password(password), legal_name=legal_name,
-        country_code=country_code, registration_number=registration_number,
+        country_code=stored_code, registration_number=registration_number,
         registry_name=registry_name, registry_url=registry_url,
         bank_display_name=bank_display_name, payment_info=payment_info,
         contact_website=contact_website, contact_address=contact_address, contact_address_public=contact_address_public,
@@ -805,7 +841,7 @@ def delete_proof(proof_id: int, session: SessionDep, organization: ActiveOrganiz
 
 @app.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
-    return render_template(request, "register.html", {"country_rules": country_rules()})
+    return render_template(request, "register.html", {"country_rules": country_rules(), "country_options": country_options()})
 
 
 @app.get("/operator", response_class=HTMLResponse)

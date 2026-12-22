@@ -360,5 +360,8 @@
   "estimate.unavailable": "Schätzung nicht verfügbar",
   "estimate.notice": "Experimentell. Mit Daten aus Malaysia trainiert; ein Hinweis zum Vervollständigen des Profils, kein Urteil über das Tier.",
   "err.animal_age": "Geben Sie das Alter in Monaten an, von 0 bis 600.",
-  "err.animal_option": "Wählen Sie eine der aufgeführten Optionen."
+  "err.animal_option": "Wählen Sie eine der aufgeführten Optionen.",
+  "demo.story_title": "Fiktive Geschichte: {name} braucht ein wenig Fürsorge",
+  "demo.story_body": "Dies ist eine fiktive Demonstrationsgeschichte über {name}. Die Organisation ist fiktiv und dieser Text ist nur ein Beispiel.",
+  "demo.org_description": "Fiktive Demonstrationsorganisation in {city}. Keine echte Einrichtung."
 }
