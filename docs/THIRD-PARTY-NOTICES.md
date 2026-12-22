@@ -6,7 +6,7 @@ Demonstration images and videos were generated with AI (Gemini). When shown on t
 
 ## PetFinder.my AI Fur Good (Kaggle)
 
-No data, images or model weights from the PetFinder.my AI Fur Good competition are in this repository. When a model exists, only the training code and aggregate metrics will be published; weights will be published only if compliance with the competition rules is confirmed.
+No data or images from the PetFinder.my AI Fur Good competition are in this repository. It does contain `app/ml/model.json`: the weights of a logistic regression trained on the competition data, the means and scales used to prepare its inputs, and its holdout metrics. It contains no individual records, and the training code is not in this repository. Publishing these weights has not been confirmed as compliant with the competition rules.
 
 ## Third-party dependencies
 
