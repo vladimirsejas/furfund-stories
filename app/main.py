@@ -425,10 +425,14 @@ def _map_search_links(location: str) -> dict:
 
 
 def _local_help_links(organization: Organization) -> dict | None:
+    """Vets and pet stores around the organisation, so a donor can compare prices or buy locally instead of sending money."""
     city = (organization.city or "").strip()
     if not city:
         return None
-    return _map_search_links(" ".join(part for part in (city, (organization.country or "").strip()) if part))
+    names = {c["code"]: c.get(current_language()) or c["en"] for c in world_countries()}
+    country = names.get(organization.country_code) or (organization.country or "").strip()
+    street = (organization.contact_address or "").strip() if organization.contact_address_public else ""
+    return _map_search_links(", ".join(part for part in (street, city, country) if part))
 
 
 def _visitor_help_links(request: Request, organization: Organization) -> dict:
