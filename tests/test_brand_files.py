@@ -26,11 +26,11 @@ def test_illustration_in_hero_only_when_file_exists_with_size_alt_and_og(client,
     monkeypatch.setattr(main, "BASE_DIR", tmp_path)
     assets = main.brand_assets()
     monkeypatch.setattr(main, "BASE_DIR", ROOT)
-    assert assets["illustration_size"] == (220, 165)
+    assert assets["illustration_size"] == (340, 255)
     monkeypatch.setattr(main, "brand_assets", lambda: {**real(), **assets})
     for code in LANGUAGES:
         page = client.get("/", cookies={"lang": code}).text
-        assert 'class="hero-art" src="/static/brand/logo-ilustracao.png" width="220" height="165"' in page
+        assert 'class="hero-art" src="/static/brand/logo-ilustracao.png" width="340" height="255"' in page
         assert f'alt="{TRANSLATIONS[code]["home.hero_alt"]}"' in page
         assert 'property="og:image" content="http://testserver/static/brand/logo-ilustracao.png"' in page
     assert TRANSLATIONS["pt"]["home.hero_alt"] == "Cachorrinho dormindo dentro de uma concha"
@@ -47,6 +47,6 @@ def test_real_brand_files_are_light_and_the_hero_uses_the_illustration(client):
         assert (BRAND / name).is_file() and (BRAND / name).stat().st_size < limit, name
         assert client.get(f"/static/brand/{name}").status_code == 200
     page = client.get("/", cookies={"lang": "pt"}).text
-    assert 'class="hero-art" src="/static/brand/logo-ilustracao.png" width="220" height="220"' in page
+    assert 'class="hero-art" src="/static/brand/logo-ilustracao.png" width="340" height="340"' in page
     assert 'alt="Cachorrinho dormindo dentro de uma concha"' in page
     assert 'property="og:image" content="http://testserver/static/brand/logo-ilustracao.png"' in page
