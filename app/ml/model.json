@@ -1,0 +1,32 @@
+{
+ "model_version": "furfund-slow-adoption-risk-1",
+ "kind": "logistic_regression",
+ "target": "slow = AdoptionSpeed in {3, 4}: not adopted within the first month (PetFinder.my Adoption Prediction, Malaysia)",
+ "status": "experimental",
+ "intercept": 0.006008201894120381,
+ "numeric": {
+  "log_age": {"mean": 1.7816826838899267, "scale": 1.0103477278063415, "weight": 0.299965485482032},
+  "quantity": {"mean": 1.5487002567394095, "scale": 1.3344826511039756, "weight": 0.12917857773863542},
+  "photo_amt": {"mean": 3.9097400513478817, "scale": 3.3226845282311794, "weight": 0.036409298936221114},
+  "video_amt": {"mean": 0.05768613607188704, "scale": 0.3353292966267823, "weight": 0.006343485039592513},
+  "log_desc_words": {"mean": 3.684516542894597, "scale": 1.053357741887497, "weight": -0.10403464951763153},
+  "fee_positive": {"mean": 0.15620988446726572, "scale": 0.36305420595551463, "weight": 0.03358596060213354},
+  "mixed_breed": {"mean": 0.28698652118100126, "scale": 0.45235523412626505, "weight": -0.03595246355711087}
+ },
+ "categorical": {
+  "Type": {"1": 0.10316438506309136, "2": -0.09582871399549474},
+  "Gender": {"1": -0.19154740521772, "2": 0.07168205661667228, "3": 0.12720101966864453},
+  "MaturitySize": {"1": 0.06051146390290455, "2": 0.3736376642699268, "3": 0.05792674418379693, "4": -0.48474020128902795},
+  "FurLength": {"1": 0.394502890152881, "2": 0.16440345418266814, "3": -0.5515706732679468},
+  "Vaccinated": {"1": 0.11000215144456331, "2": -0.06541188568897452, "3": -0.03725459468799061},
+  "Dewormed": {"1": -0.05235834985296544, "2": 0.03506277413796906, "3": 0.024631246782601177},
+  "Sterilized": {"1": 0.22420599182396733, "2": -0.31142683161350004, "3": 0.09455651085713501},
+  "Health": {"1": -0.3913449475230069, "2": -0.13074826536891238, "3": 0.5294288839595179}
+ },
+ "metrics_holdout": {"auc": 0.6473, "brier": 0.2339, "logloss": 0.6605},
+ "limitations": [
+  "Trained only on pet profiles from Malaysia; not validated for other countries.",
+  "Describes association with slower adoption in historical data, not cause or effect.",
+  "Not a decision about any animal. Shown only to the organisation caring for the animal."
+ ]
+}

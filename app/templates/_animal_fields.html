@@ -1,0 +1,14 @@
+{% macro pick(name, label, options, current) %}<label>{{ label }}<select name="{{ name }}"><option value="">{{ t('animal.unknown') }}</option>{% for value, text in options %}<option value="{{ value }}"{% if current is not none and current|string == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro animal_fields(animal) %}
+{% set three = [('1', t('animal.yes')), ('2', t('animal.no')), ('3', t('animal.unsure'))] %}
+<label>{{ t('animal.age_months') }}<input type="number" name="age_months" min="0" max="600" value="{{ animal.age_months if animal and animal.age_months is not none else '' }}"></label>
+{{ pick('sex', t('animal.sex'), [('1', t('animal.sex_1')), ('2', t('animal.sex_2')), ('3', t('animal.sex_3'))], animal.sex if animal else none) }}
+{{ pick('size', t('animal.size'), [('1', t('animal.size_1')), ('2', t('animal.size_2')), ('3', t('animal.size_3')), ('4', t('animal.size_4'))], animal.size if animal else none) }}
+{{ pick('fur_length', t('animal.fur'), [('1', t('animal.fur_1')), ('2', t('animal.fur_2')), ('3', t('animal.fur_3'))], animal.fur_length if animal else none) }}
+{{ pick('vaccinated', t('animal.vaccinated'), three, animal.vaccinated if animal else none) }}
+{{ pick('dewormed', t('animal.dewormed'), three, animal.dewormed if animal else none) }}
+{{ pick('sterilized', t('animal.sterilized'), three, animal.sterilized if animal else none) }}
+{{ pick('health', t('animal.health'), [('1', t('animal.health_1')), ('2', t('animal.health_2')), ('3', t('animal.health_3'))], animal.health if animal else none) }}
+{{ pick('mixed_breed', t('animal.mixed'), [('1', t('animal.yes')), ('2', t('animal.no'))], (1 if animal.mixed_breed else 2) if animal and animal.mixed_breed is not none else none) }}
+<label>{{ t('animal.description') }}<textarea name="description" maxlength="1000" rows="3">{{ animal.description if animal else '' }}</textarea></label>
+{% endmacro %}

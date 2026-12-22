@@ -54,6 +54,17 @@ class Animal(SQLModel, table=True):
     name: str = Field(max_length=100)
     species: str = Field(max_length=40)
     photo_path: str = Field(default="/static/images/mel.svg", max_length=500)
+    # Optional facts, codes as used by the experimental estimate. None means not informed.
+    age_months: Optional[int] = Field(default=None)
+    sex: Optional[int] = Field(default=None)  # 1 male, 2 female, 3 mixed/group
+    size: Optional[int] = Field(default=None)  # 1 small .. 4 extra large
+    fur_length: Optional[int] = Field(default=None)  # 1 short, 2 medium, 3 long
+    vaccinated: Optional[int] = Field(default=None)  # 1 yes, 2 no, 3 not sure
+    dewormed: Optional[int] = Field(default=None)
+    sterilized: Optional[int] = Field(default=None)
+    health: Optional[int] = Field(default=None)  # 1 healthy, 2 minor injury, 3 serious injury
+    mixed_breed: Optional[bool] = Field(default=None)
+    description: str = Field(default="", max_length=1000)
     created_at: datetime = Field(default_factory=utcnow)
 
 
@@ -164,4 +175,17 @@ class OrganizationProof(SQLModel, table=True):
     label: str = Field(max_length=80)
     url: str = Field(max_length=300)
     note: str = Field(default="", max_length=200)
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class AdoptionEstimate(SQLModel, table=True):
+    """Kept apart from the animal's own data: one row per calculation."""
+
+    __tablename__ = "adoption_estimate"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    animal_id: int = Field(foreign_key="animal.id", index=True)
+    model_version: str = Field(max_length=80)
+    score: float
+    inputs: str = Field(max_length=1000)
     created_at: datetime = Field(default_factory=utcnow)
