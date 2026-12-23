@@ -541,3 +541,34 @@ def test_demo_mode_never_blocks_login(client, monkeypatch):
         response = client.post("/login", data={"email": "nao@existe.org", "password": "senha-errada-123"})
         assert response.headers["location"] == "/login?error=1"  # never blocked, however many mistakes
     security._login_failures.clear()
+
+
+def test_full_account_flow_with_real_csrf_register_logout_login(client, monkeypatch):
+    """Register, sign out, sign in again, with the real CSRF check (no test shortcut) and a demo-mode site."""
+    import re
+    from app import security
+    from app.config import settings
+    from app.main import app as fastapi_app, validate_csrf
+
+    fastapi_app.dependency_overrides.pop(validate_csrf, None)
+    monkeypatch.setattr(settings, "demo_mode", True)
+    monkeypatch.setattr(settings, "auto_approve", False)  # the live service may not have AUTO_APPROVE set
+    security._login_failures.clear()
+
+    def token(path):
+        return re.search(r'name="csrf_token" value="([^"]+)"', client.get(path).text).group(1)
+
+    created = client.post("/admin/organizations", data={
+        "csrf_token": token("/register"), "registration_kind": "independent", "name": "Patinhas", "city": "Rio Claro",
+        "country_code": "BR", "reference_url": "https://github.com/exemplo",
+        "reference_note": "Protetor independente de caes e gatos em Rio Claro, demonstracao.",
+        "email": "Fluxo@Example.org", "email_confirm": "fluxo@example.org", "password": "senha-bem-longa-123"})
+    assert created.status_code == 303 and created.headers["location"] == "/admin"
+    assert "approved" in client.get("/admin").text  # no waiting for an operator in the demo
+    assert client.post("/logout", data={"csrf_token": token("/admin")}).status_code == 303
+    assert client.get("/admin").status_code == 401
+    for _ in range(25):  # wrong tries never lock a demo site
+        client.post("/login", data={"csrf_token": token("/login"), "email": "x@y.org", "password": "errada-errada-12"})
+    back = client.post("/login", data={"csrf_token": token("/login"), "email": "FLUXO@example.org ", "password": "senha-bem-longa-123"})
+    assert back.status_code == 303 and back.headers["location"] == "/admin"
+    assert client.get("/admin").status_code == 200

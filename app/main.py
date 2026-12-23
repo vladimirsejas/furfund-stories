@@ -778,9 +778,9 @@ def create_organization(
     slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
-    # AUTO_APPROVE is for demonstrations. Outside demo mode an independent protector always waits for an operator;
-    # in demo mode every organization and animal is fictional (the site says so), so nobody waits.
-    status = "approved" if settings.auto_approve and (not independent or settings.demo_mode) else "pending"
+    # In demo mode every organization and animal is fictional (the site says so), so nobody waits for approval,
+    # whatever AUTO_APPROVE says. Outside demo mode an independent protector always waits for an operator.
+    status = "approved" if settings.demo_mode or (settings.auto_approve and not independent) else "pending"
     organization = Organization(
         slug=slug, name=name, description=description, city=city, country=country,
         email=email, password_hash=hash_password(password), legal_name=legal_name,
