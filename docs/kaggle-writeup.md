@@ -32,7 +32,7 @@ The comparison required for the competition is against a simple baseline and a g
 | Logistic regression (frozen model) | 0.6473 | 0.2339 | 0.6605 |
 | Gradient boosting | [NÚMERO A CONFIRMAR] | [NÚMERO A CONFIRMAR] | [NÚMERO A CONFIRMAR] |
 
-The holdout sample size and the exact split description also need to be copied from the private Kaggle notebook before submission: **[NÚMERO A CONFIRMAR]**. The notebook remains private until close to the competition deadline. No notebook or dataset is published by this repository change.
+The training sample size is **[NÚMERO A CONFIRMAR]** and the unseen holdout sample size is **[NÚMERO A CONFIRMAR]**. Copy both values and the exact split description from the private Kaggle notebook before submission. The notebook remains private until close to the competition deadline. No notebook or dataset is published by this repository change.
 
 The application uses the existing coefficients in `app/ml/model.json`; it does not retrain the model. It only calculates an estimate when the required animal information is present. The estimate is visible only to the organization responsible for the animal, not on public animal pages. It is not a diagnosis, a cause-and-effect explanation, an adoption decision or a prediction of donations. It should not be assumed to transfer accurately from Malaysia to other countries.
 
