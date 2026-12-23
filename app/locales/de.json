@@ -377,5 +377,10 @@
   "story.local_help_city": "Stadt (optional)",
   "story.local_help_search": "Suchen",
   "story.local_help_results": "Ergebnisse in der Nähe von {place}",
-  "story.local_help_compare": "Möchtest du kein Geld senden? Kaufe direkt im örtlichen Handel oder wähle eine Tierarztpraxis in der Stadt der Organisation und vergleiche die Preise mit dem, was verlangt wird."
+  "story.local_help_compare": "Möchtest du kein Geld senden? Kaufe direkt im örtlichen Handel oder wähle eine Tierarztpraxis in der Stadt der Organisation und vergleiche die Preise mit dem, was verlangt wird.",
+  "common.email_confirm": "E-Mail wiederholen",
+  "common.show_password": "Passwort anzeigen",
+  "err.email_mismatch": "Die beiden E-Mail-Adressen stimmen nicht überein.",
+  "err.story_needs_photo": "Fügen Sie ein Foto des Tieres hinzu, um die Geschichte zu veröffentlichen.",
+  "dashboard.story_photo": "Foto (erforderlich, wenn das Tier noch kein Foto hat)"
 }

@@ -13,8 +13,9 @@ services:
         value: "true"
       - key: COOKIE_SECURE
         value: "true"
+      # Demonstration site only: nobody approves organizations here (all data is fictional).
       - key: AUTO_APPROVE
-        value: "false"
+        value: "true"
       - key: TRUSTED_PROXY_HOPS
         value: "1"
       - key: BOOTSTRAP_EMAIL

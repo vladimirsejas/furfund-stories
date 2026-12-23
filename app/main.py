@@ -712,7 +712,10 @@ def create_organization(
     contact_address_public: Annotated[bool, Form()] = False,
     registration_kind: Annotated[str, Form()] = "registered",
     reference_url: Annotated[str, Form()] = "", reference_note: Annotated[str, Form()] = "",
+    email_confirm: Annotated[str, Form()] = "",
 ):
+    if email_confirm and email_confirm.strip().lower() != email.strip().lower():
+        raise HTTPException(status_code=400, detail=t("err.email_mismatch"))
     independent = registration_kind == "independent"
     registration_kind = "independent" if independent else "registered"
     contact_website, contact_address, contact_address_public = clean_contact(contact_website, contact_address, contact_address_public)
@@ -1249,9 +1252,10 @@ def estimate_bands(session: Session, animals: list[Animal]) -> dict[int, str]:
 
 
 @app.post("/admin/animals", dependencies=[Depends(validate_csrf)])
-def create_animal(
+async def create_animal(
     session: SessionDep, organization: ActiveOrganization,
     name: Annotated[str, Form()], species: Annotated[str, Form()], facts: AnimalFacts,
+    photo: UploadFile | None = File(None),
 ):
     name = validate_text(name, t("field.animal_name"), 100)
     species = validate_text(species, t("field.species"), 40)
@@ -1262,6 +1266,8 @@ def create_animal(
     animal = Animal(organization_id=organization.id, slug=slug, name=name, species=species, **facts)
     session.add(animal)
     session.commit()
+    if photo is not None and photo.filename:
+        await save_animal_photo(session, animal, photo)
     record_estimate(session, animal)
     return RedirectResponse("/admin", status_code=303)
 
@@ -1297,14 +1303,8 @@ def clean_photo(content: bytes) -> tuple[bytes, bytes]:
     return out.getvalue(), thumb.getvalue()
 
 
-@app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])
-async def upload_animal_photo(
-    animal_id: int, session: SessionDep,
-    organization: ActiveOrganization, photo: UploadFile = File(...),
-):
-    animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
-    if not animal:
-        raise HTTPException(status_code=404, detail=t("err.animal_not_found"))
+async def save_animal_photo(session: Session, animal: Animal, photo: UploadFile) -> None:
+    """Validate, clean and store an uploaded photo for the animal (shared by the add form and the photo form)."""
     content = await photo.read(settings.max_upload_bytes + 1)
     await photo.close()
     if len(content) > settings.max_upload_bytes:
@@ -1334,14 +1334,26 @@ async def upload_animal_photo(
     animal.photo_path = f"/uploads/{filename}"
     session.add(animal)
     session.commit()
+
+
+@app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])
+async def upload_animal_photo(
+    animal_id: int, session: SessionDep,
+    organization: ActiveOrganization, photo: UploadFile = File(...),
+):
+    animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
+    if not animal:
+        raise HTTPException(status_code=404, detail=t("err.animal_not_found"))
+    await save_animal_photo(session, animal, photo)
     record_estimate(session, animal)
     return RedirectResponse("/admin", status_code=303)
 
 
 @app.post("/admin/stories", dependencies=[Depends(validate_csrf)])
-def publish_story(
+async def publish_story(
     session: SessionDep, organization: ActiveOrganization,
     animal_id: Annotated[int, Form()], title: Annotated[str, Form()], body: Annotated[str, Form()],
+    photo: UploadFile | None = File(None),
 ):
     animal = session.exec(select(Animal).where(Animal.id == animal_id, Animal.organization_id == organization.id)).first()
     if not animal:
@@ -1351,6 +1363,11 @@ def publish_story(
     existing = session.exec(select(Story).where(Story.animal_id == animal.id)).first()
     if existing:
         raise HTTPException(status_code=409, detail=t("err.story_exists"))
+    if photo is not None and photo.filename:
+        await save_animal_photo(session, animal, photo)
+        record_estimate(session, animal)
+    if settings.require_story_photo and animal.photo_path in (None, "", "/static/images/mel.svg"):
+        raise HTTPException(status_code=400, detail=t("err.story_needs_photo"))
     base = animal.slug
     slug, suffix = base, 2
     while session.exec(select(Story).where(Story.slug == slug)).first():

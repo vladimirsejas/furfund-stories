@@ -337,3 +337,100 @@ def test_story_local_help_map_query_is_url_encoded_from_organization_location(cl
     html = unescape(response.text)
     assert f"https://www.google.com/maps/search/?api=1&query={expected}" in html
     assert "google.com/maps/search/?api=1&query=" in html
+
+
+def _tiny_jpeg() -> bytes:
+    from io import BytesIO
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (40, 30), (200, 150, 90)).save(buffer, "JPEG")
+    return buffer.getvalue()
+
+
+def _register_photo_org(client, email):
+    created = client.post("/admin/organizations", data={
+        "name": "Abrigo Foto Junto", "city": "Rio Claro", "country": "Brasil", "country_code": "BR",
+        "registration_number": "11222333000181", "email": email, "password": "senha-segura-123",
+    })
+    assert created.status_code == 303
+
+
+def test_add_animal_form_accepts_photo_together_with_the_animal(client):
+    _register_photo_org(client, "foto-junto@example.org")
+    response = client.post(
+        "/admin/animals", data={"name": "Mel", "species": "Dog"},
+        files={"photo": ("mel.jpg", _tiny_jpeg(), "image/jpeg")},
+    )
+    assert response.status_code == 303
+    from app.database import get_session
+    from app.main import app
+    from app.models import Animal
+    from sqlmodel import select
+
+    session = next(app.dependency_overrides.get(get_session, get_session)())
+    animal = session.exec(select(Animal).where(Animal.name == "Mel")).first()
+    assert animal.photo_path.startswith("/uploads/") and animal.photo_path.endswith(".jpg")
+
+
+def test_add_animal_form_photo_is_optional_and_invalid_photo_is_rejected(client):
+    _register_photo_org(client, "foto-opcional@example.org")
+    assert client.post("/admin/animals", data={"name": "Sem Foto", "species": "Dog"}).status_code == 303
+    empty = client.post("/admin/animals", data={"name": "Vazio", "species": "Dog"},
+                        files={"photo": ("", b"", "application/octet-stream")})
+    assert empty.status_code == 303
+    bad = client.post("/admin/animals", data={"name": "Falso", "species": "Dog"},
+                      files={"photo": ("falso.jpg", b"isto nao e imagem", "image/jpeg")})
+    assert bad.status_code == 400
+
+
+def _org_form(email, **extra):
+    return {"name": "Abrigo Dois Emails", "city": "Rio Claro", "country": "Brasil", "country_code": "BR",
+            "registration_number": "11222333000181", "email": email, "password": "senha-segura-123", **extra}
+
+
+def test_registration_rejects_two_different_emails_and_accepts_equal_ones(client):
+    from app.i18n import TRANSLATIONS
+
+    wrong = client.post("/admin/organizations", data=_org_form("a@example.org", email_confirm="b@example.org"),
+                        cookies={"lang": "pt"}, headers={"Accept": "text/html"})
+    assert wrong.status_code == 400
+    assert TRANSLATIONS["pt"]["err.email_mismatch"] in wrong.text
+    ok = client.post("/admin/organizations", data=_org_form("a@example.org", email_confirm=" A@Example.org "))
+    assert ok.status_code == 303
+
+
+def test_register_and_login_pages_have_email_confirmation_and_show_password(client):
+    register = client.get("/register").text
+    assert 'name="email_confirm"' in register and "data-toggle-password" in register
+    assert "/static/js/password-toggle.js" in register
+    login = client.get("/login").text
+    assert "data-toggle-password" in login and "/static/js/password-toggle.js" in login
+    assert client.get("/static/js/password-toggle.js").status_code == 200
+
+
+def test_story_requires_a_photo_unless_the_animal_already_has_one(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "require_story_photo", True)
+    _register_photo_org(client, "historia-foto@example.org")
+    assert client.post("/admin/animals", data={"name": "Rex", "species": "Dog"}).status_code == 303
+    story = {"animal_id": "1", "title": "Rex espera", "body": "Rex procura uma familia."}
+    blocked = client.post("/admin/stories", data=story, cookies={"lang": "pt"}, headers={"Accept": "text/html"})
+    assert blocked.status_code == 400
+    from app.i18n import TRANSLATIONS
+    assert TRANSLATIONS["pt"]["err.story_needs_photo"] in blocked.text
+    published = client.post("/admin/stories", data=story, files={"photo": ("rex.jpg", _tiny_jpeg(), "image/jpeg")})
+    assert published.status_code == 303 and published.headers["location"].startswith("/stories/")
+
+
+def test_story_publishes_without_new_photo_when_animal_already_has_one(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "require_story_photo", True)
+    _register_photo_org(client, "historia-ja-tem@example.org")
+    created = client.post("/admin/animals", data={"name": "Bia", "species": "Dog"},
+                          files={"photo": ("bia.jpg", _tiny_jpeg(), "image/jpeg")})
+    assert created.status_code == 303
+    published = client.post("/admin/stories", data={"animal_id": "1", "title": "Bia", "body": "Bia e docil."})
+    assert published.status_code == 303

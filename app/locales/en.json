@@ -377,5 +377,10 @@
   "story.local_help_city": "City (optional)",
   "story.local_help_search": "Search",
   "story.local_help_results": "Results near {place}",
-  "story.local_help_compare": "Prefer not to send money? Buy directly from a local shop or choose a vet in the organisation's city, and compare prices with what is being asked."
+  "story.local_help_compare": "Prefer not to send money? Buy directly from a local shop or choose a vet in the organisation's city, and compare prices with what is being asked.",
+  "common.email_confirm": "Repeat the email",
+  "common.show_password": "Show password",
+  "err.email_mismatch": "The two emails do not match.",
+  "err.story_needs_photo": "Add a photo of the animal to publish the story.",
+  "dashboard.story_photo": "Photo (required if the animal has no photo yet)"
 }

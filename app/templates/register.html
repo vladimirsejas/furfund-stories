@@ -24,8 +24,11 @@
 <label class="check-row"><input type="checkbox" name="contact_address_public" value="true"> {{ t('contact.show_address') }}</label>
 <p class="notice-box" role="note">{{ t('contact.address_warning') }}</p></fieldset>
 <label>{{ t('common.email') }}<input type="email" name="email" maxlength="254" required autocomplete="email"></label>
+<label>{{ t('common.email_confirm') }}<input type="email" name="email_confirm" maxlength="254" required autocomplete="off"></label>
 <label>{{ t('register.password') }}<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+<label class="check-label"><input type="checkbox" data-toggle-password> {{ t('common.show_password') }}</label>
 <button class="button" type="submit">{{ t('register.submit') }}</button></form></section>
 <script type="application/json" id="register-data">{{ {"rules": country_rules, "generic": t('register.generic_guidance'), "example": t('register.example'), "payment_prefix": t('register.payment_examples_prefix')}|tojson }}</script>
 <script src="/static/js/register.js" defer></script>
+<script src="/static/js/password-toggle.js" defer></script>
 {% endblock %}

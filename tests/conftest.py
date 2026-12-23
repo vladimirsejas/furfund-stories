@@ -24,6 +24,7 @@ def client(monkeypatch, tmp_path):
     settings.auto_approve = True
     settings.operator_emails = set()
     settings.demo_mode = False
+    settings.require_story_photo = False
     SQLModel.metadata.create_all(test_engine)
 
     def override_session():
