@@ -434,3 +434,57 @@ def test_story_publishes_without_new_photo_when_animal_already_has_one(client, m
     assert created.status_code == 303
     published = client.post("/admin/stories", data={"animal_id": "1", "title": "Bia", "body": "Bia e docil."})
     assert published.status_code == 303
+
+
+_FACTS = {"age_months": "12", "sex": "1", "size": "2", "fur_length": "1", "vaccinated": "1", "dewormed": "1",
+          "sterilized": "2", "health": "1", "mixed_breed": "1"}
+
+
+def test_one_form_registers_animal_photo_story_and_feeds_the_estimate(client, monkeypatch):
+    from app.config import settings
+    from app.database import get_session
+    from app.main import app as fastapi_app
+    from app.models import AdoptionEstimate, Animal, Story
+    from sqlmodel import select
+
+    monkeypatch.setattr(settings, "require_story_photo", True)
+    _register_photo_org(client, "formulario-unico@example.org")
+    response = client.post(
+        "/admin/animals",
+        data={"name": "Zeus", "species": "Dog", "story_title": "Zeus procura uma familia",
+              "story_body": "Zeus e um cachorro grande, calmo e muito carinhoso com criancas.", **_FACTS},
+        files={"photo": ("zeus.jpg", _tiny_jpeg(), "image/jpeg")},
+    )
+    assert response.status_code == 303 and response.headers["location"] == "/stories/zeus"
+    session = next(fastapi_app.dependency_overrides[get_session]())
+    animal = session.exec(select(Animal).where(Animal.slug == "zeus")).one()
+    story = session.exec(select(Story).where(Story.animal_id == animal.id)).one()
+    assert animal.photo_path.startswith("/uploads/") and story.published
+    assert "calmo" in animal.description  # the story text feeds the description the AI reads
+    stored = session.exec(select(AdoptionEstimate).where(AdoptionEstimate.animal_id == animal.id)).all()
+    assert len(stored) == 1  # the AI estimate exists right after the single step, photo counted
+    page = client.get("/stories/zeus")
+    assert page.status_code == 200 and "Zeus procura uma familia" in page.text and animal.photo_path in page.text
+    assert "Zeus" in client.get("/").text  # and it is on the public list
+    dashboard = client.get("/admin").text
+    assert 'name="story_title"' in dashboard and 'action="/admin/stories"' not in dashboard
+
+
+def test_one_form_without_photo_is_refused_and_leaves_no_half_made_animal(client, monkeypatch):
+    from app.config import settings
+    from app.database import get_session
+    from app.main import app as fastapi_app
+    from app.models import Animal
+    from sqlmodel import select
+
+    monkeypatch.setattr(settings, "require_story_photo", True)
+    _register_photo_org(client, "formulario-sem-foto@example.org")
+    blocked = client.post("/admin/animals", data={"name": "Luna", "species": "Cat",
+                                                  "story_title": "Luna", "story_body": "Luna e timida."})
+    assert blocked.status_code == 400
+    bad = client.post("/admin/animals", data={"name": "Nina", "species": "Cat",
+                                              "story_title": "Nina", "story_body": "Nina e doce."},
+                      files={"photo": ("x.jpg", b"not an image", "image/jpeg")})
+    assert bad.status_code == 400
+    session = next(fastapi_app.dependency_overrides[get_session]())
+    assert session.exec(select(Animal)).all() == []
