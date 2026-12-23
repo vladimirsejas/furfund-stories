@@ -377,5 +377,10 @@
   "story.local_help_city": "Cidade (opcional)",
   "story.local_help_search": "Buscar",
   "story.local_help_results": "Resultados perto de {place}",
-  "story.local_help_compare": "Prefere não enviar dinheiro? Compre direto no comércio local ou escolha um veterinário na cidade da entidade e compare os preços com o que está sendo pedido."
+  "story.local_help_compare": "Prefere não enviar dinheiro? Compre direto no comércio local ou escolha um veterinário na cidade da entidade e compare os preços com o que está sendo pedido.",
+  "common.email_confirm": "Repita o e-mail",
+  "common.show_password": "Mostrar senha",
+  "err.email_mismatch": "Os dois e-mails não são iguais.",
+  "err.story_needs_photo": "Adicione uma foto do animal para publicar a história.",
+  "dashboard.story_photo": "Foto (obrigatória se o animal ainda não tiver foto)"
 }
