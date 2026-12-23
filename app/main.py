@@ -1256,20 +1256,56 @@ async def create_animal(
     session: SessionDep, organization: ActiveOrganization,
     name: Annotated[str, Form()], species: Annotated[str, Form()], facts: AnimalFacts,
     photo: UploadFile | None = File(None),
+    story_title: Annotated[str, Form()] = "",
+    story_body: Annotated[str, Form()] = "",
 ):
+    """Register an animal; with a story title and text it also publishes the story in the same step."""
     name = validate_text(name, t("field.animal_name"), 100)
     species = validate_text(species, t("field.species"), 40)
+    has_photo = photo is not None and bool(photo.filename)
+    wants_story = bool(story_title.strip() or story_body.strip())
+    if wants_story:
+        story_title = validate_text(story_title, t("field.title"), 180)
+        story_body = validate_text(story_body, t("field.story"), 10000)
+        if settings.require_story_photo and not has_photo:
+            raise HTTPException(status_code=400, detail=t("err.story_needs_photo"))
     base = slugify(name)
     slug, suffix = base, 2
     while session.exec(select(Animal).where(Animal.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
+    if wants_story and not (facts.get("description") or "").strip():
+        # one form, one text: the story also serves as the description the adoption estimate reads
+        facts = {**facts, "description": story_body[:1000]}
     animal = Animal(organization_id=organization.id, slug=slug, name=name, species=species, **facts)
     session.add(animal)
     session.commit()
-    if photo is not None and photo.filename:
-        await save_animal_photo(session, animal, photo)
+    if has_photo:
+        try:
+            await save_animal_photo(session, animal, photo)
+        except HTTPException:
+            # an unusable photo must not leave a half-made animal behind
+            session.delete(animal)
+            session.commit()
+            raise
     record_estimate(session, animal)
+    if wants_story:
+        story = make_story(session, organization, animal, story_title, story_body)
+        return RedirectResponse(f"/stories/{story.slug}", status_code=303)
     return RedirectResponse("/admin", status_code=303)
+
+
+def make_story(session: Session, organization: Organization, animal: Animal, title: str, body: str) -> Story:
+    base = animal.slug
+    slug, suffix = base, 2
+    while session.exec(select(Story).where(Story.slug == slug)).first():
+        slug, suffix = f"{base}-{suffix}", suffix + 1
+    story = Story(
+        organization_id=organization.id, animal_id=animal.id, slug=slug,
+        title=title, body=body, published=True, published_at=utcnow(),
+    )
+    session.add(story)
+    session.commit()
+    return story
 
 
 @app.post("/admin/animals/{animal_id}/details", dependencies=[Depends(validate_csrf)])
@@ -1368,17 +1404,8 @@ async def publish_story(
         record_estimate(session, animal)
     if settings.require_story_photo and animal.photo_path in (None, "", "/static/images/mel.svg"):
         raise HTTPException(status_code=400, detail=t("err.story_needs_photo"))
-    base = animal.slug
-    slug, suffix = base, 2
-    while session.exec(select(Story).where(Story.slug == slug)).first():
-        slug, suffix = f"{base}-{suffix}", suffix + 1
-    story = Story(
-        organization_id=organization.id, animal_id=animal.id, slug=slug,
-        title=title, body=body, published=True, published_at=utcnow(),
-    )
-    session.add(story)
-    session.commit()
-    return RedirectResponse(f"/stories/{slug}", status_code=303)
+    story = make_story(session, organization, animal, title, body)
+    return RedirectResponse(f"/stories/{story.slug}", status_code=303)
 
 @app.post("/admin/stories/{story_id}/edit", dependencies=[Depends(validate_csrf)])
 def edit_story(
