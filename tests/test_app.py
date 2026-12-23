@@ -511,3 +511,33 @@ def test_demo_mode_auto_approves_independent_protector_but_normal_mode_does_not(
     status = {o.email: o.status for o in session.exec(select(Organization)).all()}
     assert status["independente-normal@example.org"] == "pending"
     assert status["independente-demo@example.org"] == "approved"
+
+
+def test_login_page_explains_wrong_password_and_blocking_in_plain_words(client, monkeypatch):
+    from app import security
+    from app.config import settings
+    from app.i18n import TRANSLATIONS
+
+    security._login_failures.clear()
+    monkeypatch.setattr(settings, "demo_mode", False)
+    wrong = client.get("/login?error=1", cookies={"lang": "pt"})
+    assert TRANSLATIONS["pt"]["login.error_bad"] in wrong.text
+    assert "alert" not in client.get("/login").text.split("<form")[0]
+    for _ in range(5):
+        client.post("/login", data={"email": "nao@existe.org", "password": "senha-errada-123"})
+    blocked = client.post("/login", data={"email": "nao@existe.org", "password": "senha-errada-123"})
+    assert blocked.headers["location"] == "/login?error=blocked"
+    assert TRANSLATIONS["pt"]["login.error_blocked"] in client.get("/login?error=blocked", cookies={"lang": "pt"}).text
+    security._login_failures.clear()
+
+
+def test_demo_mode_never_blocks_login(client, monkeypatch):
+    from app import security
+    from app.config import settings
+
+    security._login_failures.clear()
+    monkeypatch.setattr(settings, "demo_mode", True)
+    for _ in range(30):
+        response = client.post("/login", data={"email": "nao@existe.org", "password": "senha-errada-123"})
+        assert response.headers["location"] == "/login?error=1"  # never blocked, however many mistakes
+    security._login_failures.clear()
