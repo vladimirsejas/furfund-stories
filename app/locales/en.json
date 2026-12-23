@@ -382,5 +382,7 @@
   "common.show_password": "Show password",
   "err.email_mismatch": "The two emails do not match.",
   "err.story_needs_photo": "Add a photo of the animal to publish the story.",
-  "dashboard.story_photo": "Photo (required if the animal has no photo yet)"
+  "dashboard.story_photo": "Photo (required if the animal has no photo yet)",
+  "login.error_bad": "Wrong e-mail or password. Tick “Show password” to check what you typed.",
+  "login.error_blocked": "Too many wrong attempts. Please wait a few minutes and try again."
 }

@@ -25,7 +25,15 @@ def _login_key(kind: str, value: str) -> str:
     return f"{kind}:{digest}"
 
 
+def _lockout_disabled() -> bool:
+    """The demonstration site (every organization is fictional, and it says so) never locks anyone out."""
+    from app.config import settings as _settings
+    return bool(_settings.demo_mode)
+
+
 def login_is_blocked(email: str, address: str, *, now: float | None = None) -> bool:
+    if _lockout_disabled():
+        return False
     current = time.monotonic() if now is None else now
     keys = (_login_key("account", email.strip().lower()), _login_key("address", address or "unknown"))
     with _login_lock:
@@ -39,6 +47,8 @@ def login_is_blocked(email: str, address: str, *, now: float | None = None) -> b
 
 
 def record_login_failure(email: str, address: str, *, now: float | None = None) -> None:
+    if _lockout_disabled():
+        return
     current = time.monotonic() if now is None else now
     keys = (_login_key("account", email.strip().lower()), _login_key("address", address or "unknown"))
     with _login_lock:

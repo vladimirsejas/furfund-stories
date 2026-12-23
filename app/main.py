@@ -648,7 +648,9 @@ def public_story(slug: str, request: Request, session: SessionDep):
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    return render_template(request, "login.html", {"error": None})
+    code = request.query_params.get("error")
+    error = {"blocked": "login.error_blocked"}.get(code, "login.error_bad" if code else None)
+    return render_template(request, "login.html", {"error": error})
 
 
 @app.post("/login", dependencies=[Depends(validate_csrf)])
@@ -656,7 +658,7 @@ def login(request: Request, email: Annotated[str, Form()], password: Annotated[s
     normalized_email = email.strip().lower()
     address = client_ip(request)
     if login_is_blocked(normalized_email, address):
-        return RedirectResponse("/login?error=1", status_code=303)
+        return RedirectResponse("/login?error=blocked", status_code=303)
     organization = session.exec(select(Organization).where(Organization.email == normalized_email)).first()
     # Always verify a hash so unknown accounts take about as long as wrong passwords.
     if not verify_password(password, organization.password_hash if organization else DUMMY_PASSWORD_HASH) or not organization:
@@ -776,9 +778,9 @@ def create_organization(
     slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1
-    # AUTO_APPROVE is for demonstrations. Outside demo mode an independent protector always waits for an operator;
-    # in demo mode every organization and animal is fictional (the site says so), so nobody waits.
-    status = "approved" if settings.auto_approve and (not independent or settings.demo_mode) else "pending"
+    # In demo mode every organization and animal is fictional (the site says so), so nobody waits for approval,
+    # whatever AUTO_APPROVE says. Outside demo mode an independent protector always waits for an operator.
+    status = "approved" if settings.demo_mode or (settings.auto_approve and not independent) else "pending"
     organization = Organization(
         slug=slug, name=name, description=description, city=city, country=country,
         email=email, password_hash=hash_password(password), legal_name=legal_name,

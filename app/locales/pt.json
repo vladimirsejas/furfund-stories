@@ -382,5 +382,7 @@
   "common.show_password": "Mostrar senha",
   "err.email_mismatch": "Os dois e-mails não são iguais.",
   "err.story_needs_photo": "Adicione uma foto do animal para publicar a história.",
-  "dashboard.story_photo": "Foto (obrigatória se o animal ainda não tiver foto)"
+  "dashboard.story_photo": "Foto (obrigatória se o animal ainda não tiver foto)",
+  "login.error_bad": "E-mail ou senha incorretos. Marque “Mostrar senha” para conferir o que você digitou.",
+  "login.error_blocked": "Muitas tentativas erradas. Espere alguns minutos e tente de novo."
 }

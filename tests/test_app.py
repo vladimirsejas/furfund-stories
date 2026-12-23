@@ -511,3 +511,64 @@ def test_demo_mode_auto_approves_independent_protector_but_normal_mode_does_not(
     status = {o.email: o.status for o in session.exec(select(Organization)).all()}
     assert status["independente-normal@example.org"] == "pending"
     assert status["independente-demo@example.org"] == "approved"
+
+
+def test_login_page_explains_wrong_password_and_blocking_in_plain_words(client, monkeypatch):
+    from app import security
+    from app.config import settings
+    from app.i18n import TRANSLATIONS
+
+    security._login_failures.clear()
+    monkeypatch.setattr(settings, "demo_mode", False)
+    wrong = client.get("/login?error=1", cookies={"lang": "pt"})
+    assert TRANSLATIONS["pt"]["login.error_bad"] in wrong.text
+    assert "alert" not in client.get("/login").text.split("<form")[0]
+    for _ in range(5):
+        client.post("/login", data={"email": "nao@existe.org", "password": "senha-errada-123"})
+    blocked = client.post("/login", data={"email": "nao@existe.org", "password": "senha-errada-123"})
+    assert blocked.headers["location"] == "/login?error=blocked"
+    assert TRANSLATIONS["pt"]["login.error_blocked"] in client.get("/login?error=blocked", cookies={"lang": "pt"}).text
+    security._login_failures.clear()
+
+
+def test_demo_mode_never_blocks_login(client, monkeypatch):
+    from app import security
+    from app.config import settings
+
+    security._login_failures.clear()
+    monkeypatch.setattr(settings, "demo_mode", True)
+    for _ in range(30):
+        response = client.post("/login", data={"email": "nao@existe.org", "password": "senha-errada-123"})
+        assert response.headers["location"] == "/login?error=1"  # never blocked, however many mistakes
+    security._login_failures.clear()
+
+
+def test_full_account_flow_with_real_csrf_register_logout_login(client, monkeypatch):
+    """Register, sign out, sign in again, with the real CSRF check (no test shortcut) and a demo-mode site."""
+    import re
+    from app import security
+    from app.config import settings
+    from app.main import app as fastapi_app, validate_csrf
+
+    fastapi_app.dependency_overrides.pop(validate_csrf, None)
+    monkeypatch.setattr(settings, "demo_mode", True)
+    monkeypatch.setattr(settings, "auto_approve", False)  # the live service may not have AUTO_APPROVE set
+    security._login_failures.clear()
+
+    def token(path):
+        return re.search(r'name="csrf_token" value="([^"]+)"', client.get(path).text).group(1)
+
+    created = client.post("/admin/organizations", data={
+        "csrf_token": token("/register"), "registration_kind": "independent", "name": "Patinhas", "city": "Rio Claro",
+        "country_code": "BR", "reference_url": "https://github.com/exemplo",
+        "reference_note": "Protetor independente de caes e gatos em Rio Claro, demonstracao.",
+        "email": "Fluxo@Example.org", "email_confirm": "fluxo@example.org", "password": "senha-bem-longa-123"})
+    assert created.status_code == 303 and created.headers["location"] == "/admin"
+    assert "approved" in client.get("/admin").text  # no waiting for an operator in the demo
+    assert client.post("/logout", data={"csrf_token": token("/admin")}).status_code == 303
+    assert client.get("/admin").status_code == 401
+    for _ in range(25):  # wrong tries never lock a demo site
+        client.post("/login", data={"csrf_token": token("/login"), "email": "x@y.org", "password": "errada-errada-12"})
+    back = client.post("/login", data={"csrf_token": token("/login"), "email": "FLUXO@example.org ", "password": "senha-bem-longa-123"})
+    assert back.status_code == 303 and back.headers["location"] == "/admin"
+    assert client.get("/admin").status_code == 200
