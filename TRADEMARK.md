@@ -1,17 +1,21 @@
 # Trademark notice
 
-The **FurFund Stories™** name and logo are trademarks of the project (maintained by `vladimirsejas`). The ™ symbol is used because the name is used as a mark; the ® symbol will be used only after a registration is granted.
+**FurFund Stories™** is the name used to identify this open-source project. The project name and logo are not covered by the MIT software license. The ™ symbol indicates a claimed trademark; it does not mean that a registration has been granted. The ® symbol must not be used unless and until a registration is officially granted.
 
-The source code is licensed under the **MIT License** (see `LICENSE`). **The MIT License covers the code, not the name or the logo.**
+## What the software license allows
 
-## What you may do
+The source code is available under the [MIT License](LICENSE). You may install, run, modify and redistribute the code under that license, including for your own animal-protection organization.
 
-- Install, run, change and redistribute the code under the MIT License.
-- Say that your site is "powered by FurFund Stories" (for example in the footer or the About page).
+The MIT License applies to the code. It does not give permission to use the FurFund Stories name or logo as the brand of another service.
 
-## What we ask you not to do
+## Using your own installation
 
-- Use the FurFund Stories name or logo as the main brand of your installation. Give your installation its own name (`SITE_NAME`) and, if you wish, its own logo (`app/static/brand/logo.svg` or `logo.png`).
-- State or suggest that the FurFund Stories project runs, endorses or vouches for your installation or for any organization shown on it.
+Please choose your own site name and, if you wish, your own logo. The application supports this through the `SITE_NAME`, `SITE_TAGLINE` and `THEME` settings, with logo files in `app/static/brand/`.
 
-The project does not operate any installation of the software. People who donate decide whom to trust.
+You may describe your installation as **“powered by FurFund Stories”** and link back to this project, provided that the wording does not suggest that the project operates, approves or guarantees your website or organization.
+
+## No endorsement or guarantee
+
+The project does not operate or supervise independent installations. A website using this software is responsible for its own content, security, organization checks and donor communications. People who offer help must decide whom to trust and verify the recipient before paying.
+
+For questions about the code license, see `LICENSE`. For the project documentation license, see `LICENSE-DOCS.md`.
