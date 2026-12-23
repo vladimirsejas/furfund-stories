@@ -488,3 +488,26 @@ def test_one_form_without_photo_is_refused_and_leaves_no_half_made_animal(client
     assert bad.status_code == 400
     session = next(fastapi_app.dependency_overrides[get_session]())
     assert session.exec(select(Animal)).all() == []
+
+
+def test_demo_mode_auto_approves_independent_protector_but_normal_mode_does_not(client, monkeypatch):
+    from app.config import settings
+    from app.database import get_session
+    from app.main import app as fastapi_app
+    from app.models import Organization
+    from sqlmodel import select
+
+    def register(email):
+        data = {"name": "Protetora Demo", "city": "Rio Claro", "country": "Brasil", "country_code": "BR",
+                "registration_kind": "independent", "email": email, "password": "senha-segura-123",
+                "reference_url": "https://exemplo.org/perfil", "reference_note": "Protetora independente que cuida de caes resgatados em Rio Claro, demonstracao."}
+        return client.post("/admin/organizations", data=data)
+
+    monkeypatch.setattr(settings, "demo_mode", False)
+    assert register("independente-normal@example.org").status_code == 303
+    monkeypatch.setattr(settings, "demo_mode", True)
+    assert register("independente-demo@example.org").status_code == 303
+    session = next(fastapi_app.dependency_overrides[get_session]())
+    status = {o.email: o.status for o in session.exec(select(Organization)).all()}
+    assert status["independente-normal@example.org"] == "pending"
+    assert status["independente-demo@example.org"] == "approved"
