@@ -2,7 +2,7 @@
 {% include "_permanent_notice.html" %}
 <section class="form-card narrow"><p class="eyebrow">{{ t('register.eyebrow') }}</p><h1>{{ t('register.heading') }}</h1><p>{{ t('register.lead') }}</p>
 <form method="post" action="/admin/organizations"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<label>{{ t('kind.label') }}<select name="registration_kind"><option value="registered" selected>{{ t('kind.registered') }}</option><option value="independent">{{ t('kind.independent') }}</option></select></label>
+<label>{{ t('kind.label') }}<select name="registration_kind"><option value="registered"{% if not DEMO_MODE %} selected{% endif %}>{{ t('kind.registered') }}</option><option value="independent"{% if DEMO_MODE %} selected{% endif %}>{{ t('kind.independent') }}</option></select></label>
 <label>{{ t('register.name') }}<input name="name" maxlength="160" required></label>
 <label>{{ t('register.legal_name') }}<input name="legal_name" maxlength="160"></label>
 <label>{{ t('register.description') }}<textarea name="description" maxlength="2000"></textarea></label>

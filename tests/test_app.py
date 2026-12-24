@@ -572,3 +572,15 @@ def test_full_account_flow_with_real_csrf_register_logout_login(client, monkeypa
     back = client.post("/login", data={"csrf_token": token("/login"), "email": "FLUXO@example.org ", "password": "senha-bem-longa-123"})
     assert back.status_code == 303 and back.headers["location"] == "/admin"
     assert client.get("/admin").status_code == 200
+
+
+def test_register_type_defaults_to_independent_only_on_the_demo_site(client, monkeypatch):
+    from app.main import templates
+    from app.config import settings
+
+    monkeypatch.setitem(templates.env.globals, "DEMO_MODE", True)
+    demo = client.get("/register").text
+    assert '<option value="independent" selected>' in demo and '<option value="registered" selected>' not in demo
+    monkeypatch.setitem(templates.env.globals, "DEMO_MODE", False)
+    normal = client.get("/register").text
+    assert '<option value="registered" selected>' in normal and '<option value="independent" selected>' not in normal
