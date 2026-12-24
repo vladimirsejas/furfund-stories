@@ -84,3 +84,4 @@ h1,h2{hyphens:none;-webkit-hyphens:none;overflow-wrap:break-word;word-break:norm
 .nav-logout{display:inline;margin:0}.nav-logout button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline}
 
 .hero-note{margin:.4em 0;font:600 .92rem/1.45 Arial,sans-serif}
+@media(max-width:760px){.hero-with-art .hero-art{flex:0 0 auto;max-width:250px;margin-inline:auto}}
