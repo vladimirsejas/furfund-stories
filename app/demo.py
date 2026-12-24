@@ -1,11 +1,12 @@
 """Deterministic, explicitly fictional demonstration records."""
 from pathlib import Path
 import json
+import secrets
 from app.config import BASE_DIR
 from sqlmodel import Session, select
 from app.config import settings
 from app.models import Organization, Animal, Story, DonorReport
-from app.security import hash_password
+from app.security import hash_password, verify_password
 
 COUNTRIES = [
     item for item in json.loads((BASE_DIR / "app" / "data" / "country_rules.json").read_text(encoding="utf-8"))
@@ -16,6 +17,27 @@ _WORLD = {c["code"]: c for c in json.loads((BASE_DIR / "app" / "data" / "countri
 COUNTRIES += [{"code": code, "name": _WORLD[code]["en"], "name_en": _WORLD[code]["en"]} for code in ("AR", "JP", "IN", "NG", "AU", "ZA")]
 NAMES = ["Luna", "Milo", "Nina", "Toby", "Amora", "Sol", "Pipoca", "Max"]
 SPECIES = ["dog", "cat"]
+
+
+# Earlier versions gave every seeded account this password, which anyone can read in the public source code.
+_FORMER_PUBLIC_PASSWORD = "fictional-demo-account-disabled"
+
+
+def _unusable_password_hash() -> str:
+    """Seeded organizations are showcase content: nobody is meant to log in as them."""
+    return hash_password(secrets.token_urlsafe(32))
+
+
+def retire_public_demo_password(session: Session) -> int:
+    """Databases seeded by an earlier version keep the public password until it is replaced here."""
+    replaced = 0
+    for organization in session.exec(select(Organization).where(Organization.slug.like("fictional-demo-%"))):
+        if verify_password(_FORMER_PUBLIC_PASSWORD, organization.password_hash):
+            organization.password_hash = _unusable_password_hash()
+            session.add(organization)
+            replaced += 1
+    session.commit()
+    return replaced
 
 
 # The seeded English texts. A page is shown translated only while the stored text is still exactly one of these.
@@ -63,7 +85,7 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
             description=seed_org_description(city),
             city=city, country=country, country_code=code,
             email=f"demo-{code.lower()}@example.invalid",
-            password_hash=hash_password("fictional-demo-account-disabled"),
+            password_hash=_unusable_password_hash(),
             status="approved",
             verification_level="checked" if org_index % 2 else "informed",
         )
