@@ -46,6 +46,10 @@ async def lifespan(_: FastAPI):
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
     init_db()
+    if settings.demo_mode or settings.demo_seed:
+        from app.demo import retire_public_demo_password
+        with Session(engine) as session:
+            retire_public_demo_password(session)
     if settings.demo_mode and settings.demo_seed:
         from app.demo import seed_demo, ensure_demo_images
         with Session(engine) as session:

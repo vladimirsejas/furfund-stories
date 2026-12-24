@@ -574,13 +574,12 @@ def test_full_account_flow_with_real_csrf_register_logout_login(client, monkeypa
     assert client.get("/admin").status_code == 200
 
 
-def test_register_type_defaults_to_independent_only_on_the_demo_site(client, monkeypatch):
+def test_register_type_is_never_preselected_on_any_site(client, monkeypatch):
     from app.main import templates
-    from app.config import settings
 
-    monkeypatch.setitem(templates.env.globals, "DEMO_MODE", True)
-    demo = client.get("/register").text
-    assert '<option value="independent" selected>' in demo and '<option value="registered" selected>' not in demo
-    monkeypatch.setitem(templates.env.globals, "DEMO_MODE", False)
-    normal = client.get("/register").text
-    assert '<option value="registered" selected>' in normal and '<option value="independent" selected>' not in normal
+    for demo_mode in (True, False):
+        monkeypatch.setitem(templates.env.globals, "DEMO_MODE", demo_mode)
+        html = client.get("/register").text
+        assert '<option value="independent" selected>' not in html
+        assert '<option value="registered" selected>' not in html
+        assert '<option value="" selected disabled>' in html
