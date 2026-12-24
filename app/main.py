@@ -5,7 +5,7 @@ import secrets
 import json
 import logging
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, quote_plus, urlsplit
 from contextlib import asynccontextmanager
 from io import BytesIO
@@ -14,7 +14,7 @@ from typing import Annotated
 from fastapi import FastAPI, Depends, Form, HTTPException, Request, UploadFile, File
 from fastapi.exceptions import RequestValidationError
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -29,7 +29,7 @@ from app.i18n import (
 )
 from app.validators import check_registration
 from app.ml import estimate
-from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, OrganizationProof, AdoptionEstimate, utcnow
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, OrganizationProof, AdoptionEstimate, StoredFile, utcnow
 from app.security import (
     hash_password, verify_password, make_session_token, read_session_token,
     login_is_blocked, record_login_failure, clear_login_failures,
@@ -47,9 +47,10 @@ async def lifespan(_: FastAPI):
     (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
     init_db()
     if settings.demo_mode and settings.demo_seed:
-        from app.demo import seed_demo
+        from app.demo import seed_demo, ensure_demo_images
         with Session(engine) as session:
             seed_demo(session, settings.upload_dir)
+            ensure_demo_images(session, settings.upload_dir)
     if settings.bootstrap_email and settings.bootstrap_password:
         with Session(engine) as session:
             existing = session.exec(select(Organization).where(Organization.email == settings.bootstrap_email)).first()
@@ -138,7 +139,34 @@ templates.env.globals["DEMO_MODE"] = settings.demo_mode
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 # The upload directory is created during application lifespan; defer the
 # directory check so importing the ASGI app remains safe in clean test/CI runs.
-app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
+class UploadFiles(StaticFiles):
+    """Uploads come from disk; if the disk was erased (free hosts do that), the copy kept in the database is used."""
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as error:
+            if error.status_code != 404 or not re.fullmatch(r"[0-9a-f]{32}(_thumb)?\.jpg", path):
+                raise
+        provider = app.dependency_overrides.get(get_session, get_session)
+        sessions = provider()
+        db = next(sessions)
+        try:
+            stored = db.get(StoredFile, path)
+            if not stored:
+                raise StarletteHTTPException(status_code=404)
+            content = bytes(stored.content)
+        finally:
+            sessions.close()
+        try:  # put it back on disk as a cache; failing to do so is harmless
+            settings.upload_dir.mkdir(parents=True, exist_ok=True)
+            (settings.upload_dir / path).write_bytes(content)
+        except OSError:
+            pass
+        return Response(content, media_type="image/jpeg", headers={"cache-control": "public, max-age=3600"})
+
+
+app.mount("/uploads", UploadFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
@@ -467,8 +495,30 @@ def _render_error(request: Request, status_code: int, detail: str | None = None)
     }, status_code=status_code)
 
 
+class RegistrationError(HTTPException):
+    """A correctable problem in the sign-up form: names the field so the page can show the message beside it."""
+
+    def __init__(self, field: str | None, detail: str, status_code: int = 400):
+        super().__init__(status_code=status_code, detail=detail)
+        self.field = field
+
+
+def _registration_form_response(request: Request, exc: StarletteHTTPException):
+    """Browsers stay on the sign-up form: typed values (never the password) are kept and the message is shown at the field."""
+    field = getattr(exc, "field", None)
+    detail = exc.detail if isinstance(exc.detail, str) else t("error.generic")
+    return render_template(request, "register.html", {
+        "country_rules": country_rules(), "country_options": country_options(),
+        "values": getattr(request.state, "registration_values", {}),
+        "errors": {field: detail} if field else {}, "form_error": detail,
+    }, status_code=exc.status_code)
+
+
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    if (request.method == "POST" and request.url.path == "/admin/organizations"
+            and exc.status_code in {400, 409} and _wants_html_error(request)):
+        return _registration_form_response(request, exc)
     if _wants_html_error(request):
         return _render_error(request, exc.status_code, exc.detail if isinstance(exc.detail, str) else None)
     return JSONResponse(
@@ -503,11 +553,17 @@ CsrfDep = Annotated[None, Depends(validate_csrf)]
 
 def current_organization(request: Request, session: SessionDep) -> Organization:
     token = request.cookies.get("furfund_session")
-    organization_id = read_session_token(token) if token else None
-    if organization_id is None:
+    issued = read_session_token(token, with_time=True) if token else None
+    if issued is None:
         raise HTTPException(status_code=401, detail=t("err.auth_required"))
+    organization_id, issued_at = issued
     organization = session.get(Organization, organization_id)
     if not organization:
+        raise HTTPException(status_code=401, detail=t("err.session_invalid"))
+    # A cookie is only valid for the account that existed when it was issued: if the database was recreated
+    # and the same number was handed to a new account, a cookie older than that account is refused.
+    created = organization.created_at if organization.created_at.tzinfo else organization.created_at.replace(tzinfo=timezone.utc)
+    if issued_at + timedelta(seconds=2) < created:
         raise HTTPException(status_code=401, detail=t("err.session_invalid"))
     return organization
 
@@ -703,6 +759,7 @@ def admin_page(request: Request, session: SessionDep, organization: Annotated[Or
 
 @app.post("/admin/organizations", dependencies=[Depends(validate_csrf)])
 def create_organization(
+    request: Request,
     session: SessionDep, name: Annotated[str, Form()], description: Annotated[str, Form()] = "",
     city: Annotated[str, Form()] = "", country: Annotated[str, Form()] = "",
     email: Annotated[str, Form()] = "", password: Annotated[str, Form()] = "",
@@ -716,18 +773,40 @@ def create_organization(
     reference_url: Annotated[str, Form()] = "", reference_note: Annotated[str, Form()] = "",
     email_confirm: Annotated[str, Form()] = "",
 ):
-    if email_confirm and email_confirm.strip().lower() != email.strip().lower():
-        raise HTTPException(status_code=400, detail=t("err.email_mismatch"))
+    request.state.registration_values = {
+        "name": name, "legal_name": legal_name, "description": description, "city": city, "country_code": country_code,
+        "email": email, "email_confirm": email_confirm, "registration_kind": registration_kind,
+        "registration_number": registration_number, "registry_name": registry_name, "registry_url": registry_url,
+        "reference_url": reference_url, "reference_note": reference_note, "bank_display_name": bank_display_name,
+        "payment_info": payment_info, "contact_website": contact_website, "contact_address": contact_address,
+        "contact_address_public": contact_address_public,
+    }  # never the password
+
+    def checked(field: str, function, *args, **kwargs):
+        try:
+            return function(*args, **kwargs)
+        except RegistrationError:
+            raise
+        except HTTPException as error:
+            raise RegistrationError(field, error.detail, error.status_code)
+
+    # The type must be chosen on purpose: an unknown or empty value is refused, never turned into "registered".
+    # (A client that omits the field entirely gets the stricter "registered" rules.)
+    if registration_kind not in {"registered", "independent"}:
+        raise RegistrationError("registration_kind", t("err.kind_required"))
+    if not email_confirm.strip():
+        raise RegistrationError("email_confirm", t("err.email_confirm_required"))
+    if email_confirm.strip().lower() != email.strip().lower():
+        raise RegistrationError("email_confirm", t("err.email_mismatch"))
     independent = registration_kind == "independent"
-    registration_kind = "independent" if independent else "registered"
     contact_website, contact_address, contact_address_public = clean_contact(contact_website, contact_address, contact_address_public)
-    name = validate_text(name, t("field.name"), 160)
-    city = validate_text(city, t("field.city"), 120)
+    name = checked("name", validate_text, name, t("field.name"), 160)
+    city = checked("city", validate_text, city, t("field.city"), 120)
     country_code = country_code.strip().upper()
     if not country.strip():
         # The country is chosen once, from the list; its name comes from the same list in the interface language.
         country = next((c.get(current_language()) or c["en"] for c in world_countries() if c["code"] == country_code), "")
-    country = validate_text(country, t("field.country"), 120)
+    country = checked("country_code", validate_text, country, t("field.country"), 120)
     description = validate_text(description, t("field.description"), 2000, minimum=0)
     legal_name = validate_text(legal_name or name, t("register.legal_name"), 160)
     country_code = country_code.strip().upper()
@@ -737,18 +816,20 @@ def create_organization(
     if independent:
         # No registration exists to check: a donor-checkable reference link and a short description replace it.
         registration_number, registry_name, registry_url = "", "", ""
-        reference_url = clean_https_link(reference_url, "err.reference_url_invalid")
+        reference_url = checked("reference_url", clean_https_link, reference_url, "err.reference_url_invalid")
         reference_note = (reference_note or "").strip()
         if len(reference_note) < 40 or len(reference_note) > 500:
-            raise HTTPException(status_code=400, detail=t("err.reference_note_invalid"))
+            raise RegistrationError("reference_note", t("err.reference_note_invalid"))
     else:
         reference_url, reference_note = "", ""
     if not independent:
-        registration_number = validate_text(registration_number, t("register.registration_number"), 64)
-        checked = check_registration(rules[rule_code].get("registration_check"), registration_number)
-        if checked is None:
-            raise HTTPException(status_code=400, detail=t("err.registration_invalid", document=rules[rule_code].get("registry_label", "")))
-        registration_number = checked
+        if not registration_number.strip():
+            raise RegistrationError("registration_number", t("err.registration_number_required"))
+        registration_number = checked("registration_number", validate_text, registration_number, t("register.registration_number"), 64)
+        checked_number = check_registration(rules[rule_code].get("registration_check"), registration_number)
+        if checked_number is None:
+            raise RegistrationError("registration_number", t("err.registration_invalid", document=rules[rule_code].get("registry_label", "")))
+        registration_number = checked_number
         registry_name = validate_text(registry_name or rules[rule_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if rule_code != "XX" else 1)
         registry_url = (registry_url or rules[rule_code].get("registry_url", "")).strip()
         try:
@@ -767,13 +848,13 @@ def create_organization(
     payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
     email = email.strip().lower()
     if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        raise HTTPException(status_code=400, detail=t("err.email_invalid"))
+        raise RegistrationError("email", t("err.email_invalid"))
     if len(password) < 12 or len(password) > 128:
-        raise HTTPException(status_code=400, detail=t("err.password_length"))
+        raise RegistrationError("password", t("err.password_length"))
     # Operator accounts are never created through public registration: the e-mail is not verified,
     # so anyone knowing it could otherwise claim operator rights. Use BOOTSTRAP_EMAIL instead.
     if email in settings.operator_emails or session.exec(select(Organization).where(Organization.email == email)).first():
-        raise HTTPException(status_code=409, detail=t("err.email_taken"))
+        raise RegistrationError("email", t("err.email_taken"), 409)
     base = slugify(name, city)
     slug, suffix = base, 2
     while session.exec(select(Organization).where(Organization.slug == slug)).first():
@@ -1368,11 +1449,20 @@ async def save_animal_photo(session: Session, animal: Animal, photo: UploadFile)
         raise HTTPException(status_code=400, detail=t("err.image_invalid"))
     filename = f"{secrets.token_hex(16)}.jpg"
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    thumb_name = f"{filename[:-4]}_thumb.jpg"
     (settings.upload_dir / filename).write_bytes(content)
-    (settings.upload_dir / f"{filename[:-4]}_thumb.jpg").write_bytes(thumbnail)
+    (settings.upload_dir / thumb_name).write_bytes(thumbnail)
     animal.photo_path = f"/uploads/{filename}"
     session.add(animal)
-    session.commit()
+    session.add(StoredFile(name=filename, content=content))
+    session.add(StoredFile(name=thumb_name, content=thumbnail))
+    try:
+        session.commit()
+    except Exception:
+        session.rollback()
+        for leftover in (filename, thumb_name):  # no orphan files if the database refused the whole save
+            (settings.upload_dir / leftover).unlink(missing_ok=True)
+        raise
 
 
 @app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])

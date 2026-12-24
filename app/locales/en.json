@@ -384,5 +384,10 @@
   "err.story_needs_photo": "Add a photo of the animal to publish the story.",
   "dashboard.story_photo": "Photo (required if the animal has no photo yet)",
   "login.error_bad": "Wrong e-mail or password. Tick “Show password” to check what you typed.",
-  "login.error_blocked": "Too many wrong attempts. Please wait a few minutes and try again."
+  "login.error_blocked": "Too many wrong attempts. Please wait a few minutes and try again.",
+  "err.kind_required": "Choose the registration type: registered organization or independent protector.",
+  "err.email_confirm_required": "Type the e-mail a second time to confirm it.",
+  "err.registration_number_required": "A registration number is required for registered organizations. If you work on your own, select Independent protector.",
+  "register.choose_kind": "Choose…",
+  "register.fix_form": "Please fix what is marked below. What you typed was kept; only the password has to be typed again."
 }

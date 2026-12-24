@@ -1,4 +1,14 @@
 (() => {
+  // show only the fields that belong to the chosen type; hidden ones are not sent
+  const kind = document.getElementById("registration-kind");
+  function applyKind() {
+    document.querySelectorAll("[data-kind-only]").forEach(box => {
+      const show = !kind || !kind.value || box.dataset.kindOnly === kind.value;
+      box.hidden = !show;
+      box.querySelectorAll("input,textarea").forEach(field => { field.disabled = !show; });
+    });
+  }
+  if (kind) { kind.addEventListener("change", applyKind); applyKind(); }
   const dataNode = document.getElementById("register-data");
   const select = document.getElementById("country-code");
   if (!dataNode || !select) return;

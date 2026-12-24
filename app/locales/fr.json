@@ -384,5 +384,10 @@
   "err.story_needs_photo": "Ajoutez une photo de l'animal pour publier l'histoire.",
   "dashboard.story_photo": "Photo (obligatoire si l'animal n'a pas encore de photo)",
   "login.error_bad": "E-mail ou mot de passe incorrect. Cochez « Afficher le mot de passe » pour vérifier votre saisie.",
-  "login.error_blocked": "Trop de tentatives échouées. Attendez quelques minutes et réessayez."
+  "login.error_blocked": "Trop de tentatives échouées. Attendez quelques minutes et réessayez.",
+  "err.kind_required": "Choisissez le type d’inscription : organisation enregistrée ou protecteur indépendant.",
+  "err.email_confirm_required": "Saisissez l’e-mail une seconde fois pour le confirmer.",
+  "err.registration_number_required": "Le numéro d’enregistrement est obligatoire pour les organisations enregistrées. Si vous agissez à titre individuel, choisissez Protecteur indépendant.",
+  "register.choose_kind": "Choisir…",
+  "register.fix_form": "Corrigez ce qui est signalé ci-dessous. Ce que vous avez saisi est conservé ; seul le mot de passe est à ressaisir."
 }

@@ -384,5 +384,10 @@
   "err.story_needs_photo": "Adicione uma foto do animal para publicar a história.",
   "dashboard.story_photo": "Foto (obrigatória se o animal ainda não tiver foto)",
   "login.error_bad": "E-mail ou senha incorretos. Marque “Mostrar senha” para conferir o que você digitou.",
-  "login.error_blocked": "Muitas tentativas erradas. Espere alguns minutos e tente de novo."
+  "login.error_blocked": "Muitas tentativas erradas. Espere alguns minutos e tente de novo.",
+  "err.kind_required": "Escolha o tipo de cadastro: organização com registro ou protetor independente.",
+  "err.email_confirm_required": "Digite o e-mail uma segunda vez para confirmar.",
+  "err.registration_number_required": "Número de registro obrigatório para organizações registradas. Se você atua individualmente, selecione Protetor independente.",
+  "register.choose_kind": "Escolha…",
+  "register.fix_form": "Corrija o que está marcado abaixo. O que você digitou foi mantido; só a senha precisa ser digitada de novo."
 }

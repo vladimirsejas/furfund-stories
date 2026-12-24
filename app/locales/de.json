@@ -384,5 +384,10 @@
   "err.story_needs_photo": "Fügen Sie ein Foto des Tieres hinzu, um die Geschichte zu veröffentlichen.",
   "dashboard.story_photo": "Foto (erforderlich, wenn das Tier noch kein Foto hat)",
   "login.error_bad": "E-Mail oder Passwort falsch. Aktiviere „Passwort anzeigen“, um deine Eingabe zu prüfen.",
-  "login.error_blocked": "Zu viele falsche Versuche. Bitte warte einige Minuten und versuche es erneut."
+  "login.error_blocked": "Zu viele falsche Versuche. Bitte warte einige Minuten und versuche es erneut.",
+  "err.kind_required": "Wählen Sie die Art der Anmeldung: eingetragene Organisation oder unabhängige Tierschützerin.",
+  "err.email_confirm_required": "Geben Sie die E-Mail-Adresse zur Bestätigung ein zweites Mal ein.",
+  "err.registration_number_required": "Für eingetragene Organisationen ist eine Registernummer erforderlich. Wenn Sie allein tätig sind, wählen Sie Unabhängige Tierschützerin.",
+  "register.choose_kind": "Auswählen…",
+  "register.fix_form": "Bitte korrigieren Sie die markierten Angaben. Ihre Eingaben bleiben erhalten; nur das Passwort muss erneut eingegeben werden."
 }

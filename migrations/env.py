@@ -7,6 +7,9 @@ from app import models  # noqa: F401
 
 config = context.config
 database_url = os.getenv("DATABASE_URL") or config.get_main_option("sqlalchemy.url")
+for _prefix in ("postgres://", "postgresql://"):  # same rule as app/config.py: name the driver
+    if database_url.startswith(_prefix):
+        database_url = "postgresql+psycopg://" + database_url[len(_prefix):]
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 target_metadata = SQLModel.metadata
 

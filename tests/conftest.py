@@ -36,6 +36,17 @@ def client(monkeypatch, tmp_path):
     # regression tests remove this override and exercise the real validator.
     app.dependency_overrides[validate_csrf] = lambda: None
     with TestClient(app, follow_redirects=False) as test_client:
+        original_post = test_client.post
+
+        def post(url, *args, **kwargs):
+            # The server now requires the e-mail typed twice. Older tests that only care about other rules
+            # get the confirmation filled in; a test that sets "email_confirm" itself (even empty) is untouched.
+            data = kwargs.get("data")
+            if url == "/admin/organizations" and isinstance(data, dict) and "email_confirm" not in data and data.get("email"):
+                kwargs["data"] = {**data, "email_confirm": data["email"]}
+            return original_post(url, *args, **kwargs)
+
+        test_client.post = post
         yield test_client
     app.dependency_overrides.clear()
     test_engine.dispose()

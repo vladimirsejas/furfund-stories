@@ -82,9 +82,12 @@ def make_session_token(organization_id: int) -> str:
     return serializer.dumps({"organization_id": organization_id})
 
 
-def read_session_token(token: str) -> int | None:
+def read_session_token(token: str, *, with_time: bool = False):
     try:
-        data = serializer.loads(token, max_age=60 * 60 * 12)
-        return int(data["organization_id"])
+        data, issued_at = serializer.loads(token, max_age=60 * 60 * 12, return_timestamp=True)
+        organization_id = int(data["organization_id"])
     except (BadSignature, SignatureExpired, KeyError, TypeError, ValueError):
         return None
+    if with_time:
+        return organization_id, issued_at if issued_at.tzinfo else issued_at.replace(tzinfo=timezone.utc)
+    return organization_id
