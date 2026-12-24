@@ -1,7 +1,13 @@
-{% macro pick(name, label, options, current) %}<label>{{ label }}<select name="{{ name }}"><option value="">{{ t('animal.unknown') }}</option>{% for value, text in options %}<option value="{{ value }}"{% if current is not none and current|string == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>{% endmacro %}
-{% macro animal_fields(animal) %}
+{% from "_field_aria.html" import aria %}{% macro pick(name, label, options, current) %}<label>{{ label }}<select name="{{ name }}"><option value="">{{ t('animal.unknown') }}</option>{% for value, text in options %}<option value="{{ value }}"{% if current is not none and current|string == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro animal_fields(animal, typed=none, errors=none) %}
+{% if typed %}{% set animal = {
+  'age_months': typed.get('age_months') or none, 'sex': typed.get('sex') or none, 'size': typed.get('size') or none,
+  'fur_length': typed.get('fur_length') or none, 'vaccinated': typed.get('vaccinated') or none,
+  'dewormed': typed.get('dewormed') or none, 'sterilized': typed.get('sterilized') or none,
+  'health': typed.get('health') or none, 'description': typed.get('description', ''),
+  'mixed_breed': (typed.get('mixed_breed') == '1') if typed.get('mixed_breed') else none} %}{% endif %}
 {% set three = [('1', t('animal.yes')), ('2', t('animal.no')), ('3', t('animal.unsure'))] %}
-<label>{{ t('animal.age_months') }}<input type="number" name="age_months" min="0" max="600" value="{{ animal.age_months if animal and animal.age_months is not none else '' }}"></label>
+<label>{{ t('animal.age_months') }}<input type="number" name="age_months"{{ aria(errors, 'age_months') }} min="0" max="600" value="{{ animal.age_months if animal and animal.age_months is not none else '' }}"></label>{% if errors and errors.get('age_months') %}<p class="field-error" role="alert" id="err-age_months">{{ errors['age_months'] }}</p>{% endif %}
 {{ pick('sex', t('animal.sex'), [('1', t('animal.sex_1')), ('2', t('animal.sex_2')), ('3', t('animal.sex_3'))], animal.sex if animal else none) }}
 {{ pick('size', t('animal.size'), [('1', t('animal.size_1')), ('2', t('animal.size_2')), ('3', t('animal.size_3')), ('4', t('animal.size_4'))], animal.size if animal else none) }}
 {{ pick('fur_length', t('animal.fur'), [('1', t('animal.fur_1')), ('2', t('animal.fur_2')), ('3', t('animal.fur_3'))], animal.fur_length if animal else none) }}
@@ -10,5 +16,5 @@
 {{ pick('sterilized', t('animal.sterilized'), three, animal.sterilized if animal else none) }}
 {{ pick('health', t('animal.health'), [('1', t('animal.health_1')), ('2', t('animal.health_2')), ('3', t('animal.health_3'))], animal.health if animal else none) }}
 {{ pick('mixed_breed', t('animal.mixed'), [('1', t('animal.yes')), ('2', t('animal.no'))], (1 if animal.mixed_breed else 2) if animal and animal.mixed_breed is not none else none) }}
-<label>{{ t('animal.description') }}<textarea name="description" maxlength="1000" rows="3">{{ animal.description if animal else '' }}</textarea></label>
+<label>{{ t('animal.description') }}<textarea name="description"{{ aria(errors, 'description') }} maxlength="1000" rows="3">{{ animal.description if animal else '' }}</textarea></label>{% if errors and errors.get('description') %}<p class="field-error" role="alert" id="err-description">{{ errors['description'] }}</p>{% endif %}
 {% endmacro %}

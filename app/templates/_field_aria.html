@@ -1,0 +1,2 @@
+{# attributes that tie a field to its error message (id err-<field>) and to an optional hint #}
+{% macro aria(errors, field, hint=none) %}{% set bad = errors and errors.get(field) %}{% if bad %} aria-invalid="true"{% endif %}{% if bad or hint %} aria-describedby="{% if bad %}err-{{ field }}{% endif %}{% if bad and hint %} {% endif %}{{ hint or '' }}"{% endif %}{% endmacro %}

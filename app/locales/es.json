@@ -287,7 +287,7 @@
   "kind.reference_note": "¿Cómo trabaja con los animales? (mínimo 40 caracteres)",
   "kind.badge": "Sin registro formal",
   "kind.reference_label": "Referencia informada por la persona",
-  "err.reference_url_invalid": "Introduzca un enlace de referencia que empiece por https:// (sin espacios, hasta 300 caracteres).",
+  "err.reference_url_invalid": "Introduzca un enlace de referencia que empiece por https:// (sin espacios, hasta 300 caracteres); no se aceptan acortadores de enlaces.",
   "err.reference_note_invalid": "Describa cómo trabaja con los animales en 40 a 500 caracteres.",
   "notice.independent": "Esta persona no tiene registro formal, por lo que no hay registro público que comprobar. Abra la referencia informada y pida fotos y noticias del animal antes de volver a ayudar.",
   "proof.kind.registry_entry": "Inscripción en un registro público",
@@ -390,5 +390,12 @@
   "err.email_confirm_required": "Escribe el correo una segunda vez para confirmarlo.",
   "err.registration_number_required": "El número de registro es obligatorio para organizaciones registradas. Si actúas por tu cuenta, elige Protector independiente.",
   "register.choose_kind": "Elige…",
-  "register.fix_form": "Corrige lo marcado abajo. Lo que escribiste se conservó; solo hay que escribir la contraseña otra vez."
+  "register.fix_form": "Corrige lo marcado abajo. Lo que escribiste se conservó; solo hay que escribir la contraseña otra vez.",
+  "dashboard.published_pending": "Publicada. Será visible para el público en cuanto se apruebe tu entidad.",
+  "sponsorship.link_shown_once": "Tu oferta ya está registrada; no hace falta enviarla otra vez. El enlace privado se muestra una sola vez.",
+  "err.invalid_characters": "El texto contiene un carácter no permitido.",
+  "home.money_note": "{site_name} conecta a quienes cuidan animales con quienes quieren ayudar. El dinero nunca pasa por el sitio.",
+  "dashboard.story_hint": "No escribas teléfono, correo ni dirección personal en la historia, y no pidas dinero ni prometas curas. El contacto de la entidad va en los datos de la entidad.",
+  "story.pay_direct_tip": "Si puedes, paga directamente al veterinario o a la tienda, a nombre del animal, y pide el comprobante. Esto reduce el riesgo, pero no lo elimina.",
+  "register.city_hint": "Escribe la ciudad como aparece en el mapa."
 }

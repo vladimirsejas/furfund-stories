@@ -287,7 +287,7 @@
   "kind.reference_note": "Wie arbeiten Sie mit den Tieren? (mindestens 40 Zeichen)",
   "kind.badge": "Ohne formelle Registrierung",
   "kind.reference_label": "Von der Person angegebene Referenz",
-  "err.reference_url_invalid": "Geben Sie einen Referenzlink an, der mit https:// beginnt (ohne Leerzeichen, höchstens 300 Zeichen).",
+  "err.reference_url_invalid": "Geben Sie einen Referenzlink an, der mit https:// beginnt (ohne Leerzeichen, höchstens 300 Zeichen); Kurzlink-Dienste werden nicht akzeptiert.",
   "err.reference_note_invalid": "Beschreiben Sie in 40 bis 500 Zeichen, wie Sie mit den Tieren arbeiten.",
   "notice.independent": "Diese Person hat keine formelle Registrierung, daher gibt es kein öffentliches Register zum Prüfen. Öffnen Sie die angegebene Referenz und bitten Sie um Fotos und Neuigkeiten des Tieres, bevor Sie erneut helfen.",
   "proof.kind.registry_entry": "Eintrag in einem öffentlichen Register",
@@ -390,5 +390,12 @@
   "err.email_confirm_required": "Geben Sie die E-Mail-Adresse zur Bestätigung ein zweites Mal ein.",
   "err.registration_number_required": "Für eingetragene Organisationen ist eine Registernummer erforderlich. Wenn Sie allein tätig sind, wählen Sie Unabhängige Tierschützerin.",
   "register.choose_kind": "Auswählen…",
-  "register.fix_form": "Bitte korrigieren Sie die markierten Angaben. Ihre Eingaben bleiben erhalten; nur das Passwort muss erneut eingegeben werden."
+  "register.fix_form": "Bitte korrigieren Sie die markierten Angaben. Ihre Eingaben bleiben erhalten; nur das Passwort muss erneut eingegeben werden.",
+  "dashboard.published_pending": "Veröffentlicht. Sie wird öffentlich sichtbar, sobald deine Organisation freigegeben ist.",
+  "sponsorship.link_shown_once": "Dein Angebot ist bereits gespeichert; du musst es nicht erneut senden. Der private Link wird nur einmal angezeigt.",
+  "err.invalid_characters": "Der Text enthält ein nicht erlaubtes Zeichen.",
+  "home.money_note": "{site_name} verbindet Menschen, die Tiere versorgen, mit Menschen, die helfen wollen. Geld fließt nie über diese Website.",
+  "dashboard.story_hint": "Schreibe keine private Telefonnummer, E-Mail oder Adresse in die Geschichte, bitte nicht um Geld und versprich keine Heilung. Der Kontakt der Organisation gehört in die Angaben der Organisation.",
+  "story.pay_direct_tip": "Wenn du kannst, bezahle Tierarzt oder Geschäft direkt, auf den Namen des Tieres, und lass dir einen Beleg geben. Das verringert das Risiko, beseitigt es aber nicht.",
+  "register.city_hint": "Schreibe die Stadt so, wie sie auf der Karte steht."
 }

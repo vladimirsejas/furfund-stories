@@ -50,7 +50,7 @@ def test_help_types_are_vaccination_food_castration_only(client):
     for old in ("supplies", "care", "transport", "volunteer", 'value="other"'):
         assert old not in page.split('name="help_type"')[1].split("</select>")[0]
     for kind in ("vaccination", "food", "castration"):
-        assert client.post(f"/stories/{slug}/sponsorships", data={"public_name": "Sam", "help_type": kind}).status_code == 200
+        assert client.post(f"/stories/{slug}/sponsorships", data={"public_name": "Sam", "help_type": kind}).status_code == 303
     for old in ("supplies", "care", "transport", "volunteer", "other", "hosting"):
         assert client.post(f"/stories/{slug}/sponsorships", data={"public_name": "Sam", "help_type": old}).status_code == 400
 

@@ -64,10 +64,12 @@ def record_login_failure(email: str, address: str, *, now: float | None = None) 
 
 
 def clear_login_failures(email: str, address: str) -> None:
-    keys = (_login_key("account", email.strip().lower()), _login_key("address", address or "unknown"))
+    """After a correct password only that account's counter is forgotten.
+
+    Clearing the address too would let anyone with an account of their own reset the limit between guesses.
+    """
     with _login_lock:
-        for key in keys:
-            _login_failures.pop(key, None)
+        _login_failures.pop(_login_key("account", email.strip().lower()), None)
 
 
 def hash_password(password: str) -> str:
@@ -78,16 +80,17 @@ def verify_password(password: str, password_hash: str) -> bool:
     return password_context.verify(password, password_hash)
 
 
-def make_session_token(organization_id: int) -> str:
-    return serializer.dumps({"organization_id": organization_id})
+def make_session_token(organization_id: int, version: int = 0) -> str:
+    return serializer.dumps({"organization_id": organization_id, "v": version})
 
 
 def read_session_token(token: str, *, with_time: bool = False):
     try:
         data, issued_at = serializer.loads(token, max_age=60 * 60 * 12, return_timestamp=True)
         organization_id = int(data["organization_id"])
+        version = int(data.get("v", 0))  # cookies issued before session versions count as version 0
     except (BadSignature, SignatureExpired, KeyError, TypeError, ValueError):
         return None
     if with_time:
-        return organization_id, issued_at if issued_at.tzinfo else issued_at.replace(tzinfo=timezone.utc)
+        return organization_id, issued_at if issued_at.tzinfo else issued_at.replace(tzinfo=timezone.utc), version
     return organization_id
