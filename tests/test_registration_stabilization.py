@@ -55,7 +55,7 @@ def test_email_confirmation_is_required_by_the_server(client):
 def test_duplicate_email_is_a_409_shown_at_the_email_field(client):
     assert client.post("/admin/organizations", data=INDEP).status_code == 303
     client.cookies.clear()
-    r = client.post("/admin/organizations", data=INDEP, headers=HTML)
+    r = client.post("/admin/organizations", data={**INDEP, "password": "another-long-password"}, headers=HTML)
     assert r.status_code == 409 and 'id="err-email"' in r.text
 
 

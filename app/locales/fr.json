@@ -390,5 +390,7 @@
   "err.email_confirm_required": "Saisissez l’e-mail une seconde fois pour le confirmer.",
   "err.registration_number_required": "Le numéro d’enregistrement est obligatoire pour les organisations enregistrées. Si vous agissez à titre individuel, choisissez Protecteur indépendant.",
   "register.choose_kind": "Choisir…",
-  "register.fix_form": "Corrigez ce qui est signalé ci-dessous. Ce que vous avez saisi est conservé ; seul le mot de passe est à ressaisir."
+  "register.fix_form": "Corrigez ce qui est signalé ci-dessous. Ce que vous avez saisi est conservé ; seul le mot de passe est à ressaisir.",
+  "dashboard.published_pending": "Publié. Ce sera visible par le public dès que votre organisation sera approuvée.",
+  "sponsorship.link_shown_once": "Votre offre est déjà enregistrée ; inutile de l’envoyer à nouveau. Le lien privé ne s’affiche qu’une seule fois."
 }

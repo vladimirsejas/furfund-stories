@@ -19,6 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from PIL import Image, ImageOps, UnidentifiedImageError
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.config import BASE_DIR, settings
@@ -36,6 +37,7 @@ from app.security import (
 )
 
 CSRF_COOKIE = "furfund_csrf"
+OFFER_COOKIE = "furfund_offer"
 DUMMY_PASSWORD_HASH = hash_password("not-a-real-password-for-timing-only")
 ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", ".jpg"), "PNG": ("image/png", ".png"), "WEBP": ("image/webp", ".webp")}
 
@@ -760,7 +762,8 @@ def admin_page(request: Request, session: SessionDep, organization: Annotated[Or
     registry_link = (country_rule.get("registry_url") or "").strip()
     if not registry_link.lower().startswith("https://"):
         registry_link = ""
-    return render_template(request, "dashboard.html", {"estimate_bands": estimate_bands(session, animals), "proofs": proofs, "proof_kinds": ordered_proof_kinds(country_rule), "proof_registry_url": registry_link, "max_proofs": MAX_PROOFS, "organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
+    published_pending = request.query_params.get("published") == "pending" and organization.status == "pending"
+    return render_template(request, "dashboard.html", {"published_pending": published_pending, "estimate_bands": estimate_bands(session, animals), "proofs": proofs, "proof_kinds": ordered_proof_kinds(country_rule), "proof_registry_url": registry_link, "max_proofs": MAX_PROOFS, "organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
 
 
 @app.post("/admin/organizations", dependencies=[Depends(validate_csrf)])
@@ -805,7 +808,8 @@ def create_organization(
     if email_confirm.strip().lower() != email.strip().lower():
         raise RegistrationError("email_confirm", t("err.email_mismatch"))
     independent = registration_kind == "independent"
-    contact_website, contact_address, contact_address_public = clean_contact(contact_website, contact_address, contact_address_public)
+    contact_website = checked("contact_website", clean_contact, contact_website, "")[0]
+    _, contact_address, contact_address_public = checked("contact_address", clean_contact, "", contact_address, contact_address_public)
     name = checked("name", validate_text, name, t("field.name"), 160)
     city = checked("city", validate_text, city, t("field.city"), 120)
     country_code = country_code.strip().upper()
@@ -813,8 +817,8 @@ def create_organization(
         # The country is chosen once, from the list; its name comes from the same list in the interface language.
         country = next((c.get(current_language()) or c["en"] for c in world_countries() if c["code"] == country_code), "")
     country = checked("country_code", validate_text, country, t("field.country"), 120)
-    description = validate_text(description, t("field.description"), 2000, minimum=0)
-    legal_name = validate_text(legal_name or name, t("register.legal_name"), 160)
+    description = checked("description", validate_text, description, t("field.description"), 2000, minimum=0)
+    legal_name = checked("legal_name", validate_text, legal_name or name, t("register.legal_name"), 160)
     country_code = country_code.strip().upper()
     rules = {item["code"]: item for item in country_rules()}
     stored_code = country_code if country_code in rules or country_code in {c["code"] for c in world_countries()} else "XX"
@@ -836,7 +840,7 @@ def create_organization(
         if checked_number is None:
             raise RegistrationError("registration_number", t("err.registration_invalid", document=rules[rule_code].get("registry_label", "")))
         registration_number = checked_number
-        registry_name = validate_text(registry_name or rules[rule_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if rule_code != "XX" else 1)
+        registry_name = checked("registry_name", validate_text, registry_name or rules[rule_code].get("registry_label", ""), t("register.registry_name"), 160, minimum=0 if rule_code != "XX" else 1)
         registry_url = (registry_url or rules[rule_code].get("registry_url", "")).strip()
         try:
             parsed_registry_url = urlsplit(registry_url)
@@ -849,9 +853,9 @@ def create_organization(
         except ValueError:
             valid_registry_url = False
         if not valid_registry_url:
-            raise HTTPException(status_code=400, detail=t("err.registry_url_invalid"))
-    bank_display_name = validate_text(bank_display_name, t("register.bank_display_name"), 160, minimum=0)
-    payment_info = validate_text(payment_info, t("register.payment_info"), 1000, minimum=0)
+            raise RegistrationError("registry_url", t("err.registry_url_invalid"))
+    bank_display_name = checked("bank_display_name", validate_text, bank_display_name, t("register.bank_display_name"), 160, minimum=0)
+    payment_info = checked("payment_info", validate_text, payment_info, t("register.payment_info"), 1000, minimum=0)
     email = email.strip().lower()
     if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise RegistrationError("email", t("err.email_invalid"))
@@ -859,35 +863,70 @@ def create_organization(
         raise RegistrationError("password", t("err.password_length"))
     # Operator accounts are never created through public registration: the e-mail is not verified,
     # so anyone knowing it could otherwise claim operator rights. Use BOOTSTRAP_EMAIL instead.
-    if email in settings.operator_emails or session.exec(select(Organization).where(Organization.email == email)).first():
+    if email in settings.operator_emails:
         raise RegistrationError("email", t("err.email_taken"), 409)
-    base = slugify(name, city)
-    slug, suffix = base, 2
-    while session.exec(select(Organization).where(Organization.slug == slug)).first():
-        slug, suffix = f"{base}-{suffix}", suffix + 1
+    by_email = select(Organization).where(Organization.email == email)
+    existing = session.exec(by_email).first()
+    if existing:
+        return _sign_in_or_email_taken(request, existing, password)
     # In demo mode every organization and animal is fictional (the site says so), so nobody waits for approval,
     # whatever AUTO_APPROVE says. Outside demo mode an independent protector always waits for an operator.
     status = "approved" if settings.demo_mode or (settings.auto_approve and not independent) else "pending"
-    organization = Organization(
-        slug=slug, name=name, description=description, city=city, country=country,
-        email=email, password_hash=hash_password(password), legal_name=legal_name,
-        country_code=stored_code, registration_number=registration_number,
-        registry_name=registry_name, registry_url=registry_url,
-        bank_display_name=bank_display_name, payment_info=payment_info,
-        contact_website=contact_website, contact_address=contact_address, contact_address_public=contact_address_public,
-        registration_kind=registration_kind, reference_url=reference_url, reference_note=reference_note,
-        status=status, verification_level="informed",
-    )
-    session.add(organization)
-    session.commit()
+    password_hash = hash_password(password)
+    base = slugify(name, city)
+    for attempt in range(8):
+        slug, suffix = base, 2
+        while session.exec(select(Organization).where(Organization.slug == slug)).first():
+            slug, suffix = f"{base}-{suffix}", suffix + 1
+        if attempt >= 3:  # several people signing up with the same name at once: stop competing for the next number
+            slug = f"{base}-{secrets.token_hex(3)}"
+        organization = Organization(
+            slug=slug, name=name, description=description, city=city, country=country,
+            email=email, password_hash=password_hash, legal_name=legal_name,
+            country_code=stored_code, registration_number=registration_number,
+            registry_name=registry_name, registry_url=registry_url,
+            bank_display_name=bank_display_name, payment_info=payment_info,
+            contact_website=contact_website, contact_address=contact_address, contact_address_public=contact_address_public,
+            registration_kind=registration_kind, reference_url=reference_url, reference_note=reference_note,
+            status=status, verification_level="informed",
+        )
+        session.add(organization)
+        try:
+            session.commit()
+            break
+        except IntegrityError:
+            session.rollback()
+            existing = session.exec(by_email).first()
+            if existing:  # the same e-mail got there first
+                return _sign_in_or_email_taken(request, existing, password)
+    else:
+        raise HTTPException(status_code=500)
     session.refresh(organization)
     record_audit(session, organization, "registration", email, "Organization registered")
     session.commit()
+    return _signed_in_redirect(organization)
+
+
+def _signed_in_redirect(organization: Organization) -> RedirectResponse:
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie("furfund_session", make_session_token(organization.id), httponly=True,
                         secure=settings.cookie_secure, samesite="lax", max_age=43200, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
     return response
+
+
+def _sign_in_or_email_taken(request: Request, existing: Organization, password: str) -> RedirectResponse:
+    """A second click, or a retry after the connection dropped, carries the password of the account just created.
+
+    This is a login by another door, so it counts in the same throttle and says nothing that /login does not.
+    """
+    address = client_ip(request)
+    if not login_is_blocked(existing.email, address):
+        if verify_password(password, existing.password_hash):
+            clear_login_failures(existing.email, address)
+            return _signed_in_redirect(existing)
+        record_login_failure(existing.email, address)
+    raise RegistrationError("email", t("err.email_taken"), 409)
 
 
 @app.post("/admin/contact", dependencies=[Depends(validate_csrf)])
@@ -1045,11 +1084,25 @@ def create_sponsorship(
     )
     session.add(sponsorship)
     session.commit()
-    session.refresh(sponsorship)
-    return templates.TemplateResponse(request, "sponsorship_created.html", {
-        "sponsorship": sponsorship, "animal": animal,
-        "management_url": str(request.url_for("manage_sponsorship", token=token)),
+    response = RedirectResponse("/sponsorships/created", status_code=303)
+    # The private link travels once, in a short cookie only the result page receives; it never enters an address or log.
+    response.set_cookie(OFFER_COOKIE, token, httponly=True, secure=settings.cookie_secure,
+                        samesite="lax", max_age=600, path="/sponsorships/created")
+    return response
+
+
+@app.get("/sponsorships/created", response_class=HTMLResponse)
+def sponsorship_created(request: Request, session: SessionDep):
+    token = request.cookies.get(OFFER_COOKIE, "")
+    known = token and session.exec(select(Sponsorship.id).where(
+        Sponsorship.token_hash == hashlib.sha256(token.encode()).hexdigest())).first()
+    response = render_template(request, "sponsorship_created.html", {
+        "management_url": str(request.url_for("manage_sponsorship", token=token)) if known else None,
     })
+    response.headers["cache-control"] = "no-store"
+    if token:
+        response.delete_cookie(OFFER_COOKIE, path="/sponsorships/created")
+    return response
 
 
 @app.get("/sponsorships/manage/{token}", response_class=HTMLResponse, name="manage_sponsorship")
@@ -1341,6 +1394,9 @@ def estimate_bands(session: Session, animals: list[Animal]) -> dict[int, str]:
     return bands
 
 
+REPEATED_SUBMIT_SECONDS = 30
+
+
 @app.post("/admin/animals", dependencies=[Depends(validate_csrf)])
 async def create_animal(
     session: SessionDep, organization: ActiveOrganization,
@@ -1359,6 +1415,15 @@ async def create_animal(
         story_body = validate_text(story_body, t("field.story"), 10000)
         if settings.require_story_photo and not has_photo:
             raise HTTPException(status_code=400, detail=t("err.story_needs_photo"))
+    # The photo is read before touching the database: with no pause between the duplicate check and the writes,
+    # two clicks on "publish" cannot both pass it.
+    content = await read_photo(photo) if has_photo else b""
+    if wants_story:
+        repeated = session.exec(select(Story).join(Animal, Animal.id == Story.animal_id).where(
+            Animal.organization_id == organization.id, Animal.name == name, Story.title == story_title,
+            Animal.created_at >= utcnow() - timedelta(seconds=REPEATED_SUBMIT_SECONDS))).first()
+        if repeated:
+            return after_publishing(organization, repeated.slug)
     base = slugify(name)
     slug, suffix = base, 2
     while session.exec(select(Animal).where(Animal.slug == slug)).first():
@@ -1371,7 +1436,7 @@ async def create_animal(
     session.commit()
     if has_photo:
         try:
-            await save_animal_photo(session, animal, photo)
+            store_animal_photo(session, animal, content, photo.content_type)
         except HTTPException:
             # an unusable photo must not leave a half-made animal behind
             session.delete(animal)
@@ -1380,8 +1445,15 @@ async def create_animal(
     record_estimate(session, animal)
     if wants_story:
         story = make_story(session, organization, animal, story_title, story_body)
-        return RedirectResponse(f"/stories/{story.slug}", status_code=303)
+        return after_publishing(organization, story.slug)
     return RedirectResponse("/admin", status_code=303)
+
+
+def after_publishing(organization: Organization, story_slug: str) -> RedirectResponse:
+    """The public page answers 404 until the organization is approved, so a pending one goes back to its panel."""
+    if organization.status in {"approved", "under_review"}:
+        return RedirectResponse(f"/stories/{story_slug}", status_code=303)
+    return RedirectResponse("/admin?published=pending", status_code=303)
 
 
 def make_story(session: Session, organization: Organization, animal: Animal, title: str, body: str) -> Story:
@@ -1429,10 +1501,18 @@ def clean_photo(content: bytes) -> tuple[bytes, bytes]:
     return out.getvalue(), thumb.getvalue()
 
 
-async def save_animal_photo(session: Session, animal: Animal, photo: UploadFile) -> None:
-    """Validate, clean and store an uploaded photo for the animal (shared by the add form and the photo form)."""
+async def read_photo(photo: UploadFile) -> bytes:
     content = await photo.read(settings.max_upload_bytes + 1)
     await photo.close()
+    return content
+
+
+async def save_animal_photo(session: Session, animal: Animal, photo: UploadFile) -> None:
+    """Validate, clean and store an uploaded photo for the animal (shared by the add form and the photo form)."""
+    store_animal_photo(session, animal, await read_photo(photo), photo.content_type)
+
+
+def store_animal_photo(session: Session, animal: Animal, content: bytes, content_type: str | None) -> None:
     if len(content) > settings.max_upload_bytes:
         raise HTTPException(status_code=413, detail=t("err.image_too_large"))
     if not content:
@@ -1447,7 +1527,7 @@ async def save_animal_photo(session: Session, animal: Animal, photo: UploadFile)
     if image_format not in ALLOWED_IMAGE_FORMATS or width < 1 or height < 1 or width * height > 25_000_000:
         raise HTTPException(status_code=400, detail=t("err.image_format"))
     expected_mime, extension = ALLOWED_IMAGE_FORMATS[image_format]
-    if photo.content_type not in {expected_mime, "application/octet-stream"}:
+    if content_type not in {expected_mime, "application/octet-stream"}:
         raise HTTPException(status_code=400, detail=t("err.image_mime"))
     try:
         content, thumbnail = clean_photo(content)
@@ -1504,7 +1584,7 @@ async def publish_story(
     if settings.require_story_photo and animal.photo_path in (None, "", "/static/images/mel.svg"):
         raise HTTPException(status_code=400, detail=t("err.story_needs_photo"))
     story = make_story(session, organization, animal, title, body)
-    return RedirectResponse(f"/stories/{story.slug}", status_code=303)
+    return after_publishing(organization, story.slug)
 
 @app.post("/admin/stories/{story_id}/edit", dependencies=[Depends(validate_csrf)])
 def edit_story(

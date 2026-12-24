@@ -39,7 +39,8 @@ def _story(client, email="sponsor-owner@example.org"):
 def _offer(client, slug):
     response = client.post(f"/stories/{slug}/sponsorships",
                            data={"public_name":"Sam", "help_type":"food"})
-    assert response.status_code == 200
+    assert response.status_code == 303 and response.headers["location"] == "/sponsorships/created"
+    response = client.get("/sponsorships/created")
     match = re.search(r'href="([^"]+/sponsorships/manage/[^"]+)"', response.text)
     assert match
     return match.group(1)
@@ -53,7 +54,8 @@ def test_sponsorship_records_non_monetary_offer_and_one_time_secret_link(client)
     _, _, slug = _story(client)
     response = client.post(f"/stories/{slug}/sponsorships",
                            data={"public_name":"Sam", "help_type":"food"})
-    assert response.status_code == 200
+    assert response.status_code == 303 and response.headers["location"] == "/sponsorships/created"
+    response = client.get("/sponsorships/created")
     match = re.search(r'href="([^"]+/sponsorships/manage/[^"]+)"', response.text)
     assert match
     link = match.group(1)
@@ -213,6 +215,6 @@ def test_sponsorship_daily_limit_uses_only_keyed_ip_hash(client):
     _, _, slug = _story(client)
     for index in range(5):
         assert client.post(f"/stories/{slug}/sponsorships",
-                           data={"public_name":f"Helper {index}", "help_type":"vaccination"}).status_code == 200
+                           data={"public_name":f"Helper {index}", "help_type":"vaccination"}).status_code == 303
     assert client.post(f"/stories/{slug}/sponsorships",
                        data={"public_name":"Sixth", "help_type":"vaccination"}).status_code == 429

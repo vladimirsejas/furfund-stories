@@ -210,7 +210,7 @@ def test_browser_duplicate_email_shows_translated_detail(client, code):
     }
     assert client.post("/admin/organizations", data=data).status_code == 303
     response = client.post(
-        "/admin/organizations", data={**data, "name": "Outro Abrigo"},
+        "/admin/organizations", data={**data, "name": "Outro Abrigo", "password": "outra-senha-456"},
         cookies={"lang": code}, headers={"Accept": "text/html"},
     )
     assert response.status_code == 409

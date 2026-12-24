@@ -390,5 +390,7 @@
   "err.email_confirm_required": "Type the e-mail a second time to confirm it.",
   "err.registration_number_required": "A registration number is required for registered organizations. If you work on your own, select Independent protector.",
   "register.choose_kind": "Choose…",
-  "register.fix_form": "Please fix what is marked below. What you typed was kept; only the password has to be typed again."
+  "register.fix_form": "Please fix what is marked below. What you typed was kept; only the password has to be typed again.",
+  "dashboard.published_pending": "Published. It becomes visible to the public as soon as your organization is approved.",
+  "sponsorship.link_shown_once": "Your offer is already registered; there is no need to send it again. The private link is shown only once."
 }

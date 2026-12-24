@@ -390,5 +390,7 @@
   "err.email_confirm_required": "Geben Sie die E-Mail-Adresse zur Bestätigung ein zweites Mal ein.",
   "err.registration_number_required": "Für eingetragene Organisationen ist eine Registernummer erforderlich. Wenn Sie allein tätig sind, wählen Sie Unabhängige Tierschützerin.",
   "register.choose_kind": "Auswählen…",
-  "register.fix_form": "Bitte korrigieren Sie die markierten Angaben. Ihre Eingaben bleiben erhalten; nur das Passwort muss erneut eingegeben werden."
+  "register.fix_form": "Bitte korrigieren Sie die markierten Angaben. Ihre Eingaben bleiben erhalten; nur das Passwort muss erneut eingegeben werden.",
+  "dashboard.published_pending": "Veröffentlicht. Sie wird öffentlich sichtbar, sobald deine Organisation freigegeben ist.",
+  "sponsorship.link_shown_once": "Dein Angebot ist bereits gespeichert; du musst es nicht erneut senden. Der private Link wird nur einmal angezeigt."
 }

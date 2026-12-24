@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% block title %}{{ t('sponsorship.created') }} — {{ SITE_NAME }}{% endblock %}{% block content %}
 <section class="form-card narrow">
   <h1>{{ t('sponsorship.created') }}</h1>
-  <p>{{ t('sponsorship.secret_warning') }}</p>
+  {% if management_url %}<p>{{ t('sponsorship.secret_warning') }}</p>
   <p><a class="touch-link" href="{{ management_url }}">{{ t('sponsorship.manage') }}</a></p>
-  <p><code>{{ management_url }}</code></p>
+  <p><code>{{ management_url }}</code></p>{% else %}<p>{{ t('sponsorship.link_shown_once') }}</p>{% endif %}
 </section>
 {% endblock %}

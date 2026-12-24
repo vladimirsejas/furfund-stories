@@ -390,5 +390,7 @@
   "err.email_confirm_required": "Escribe el correo una segunda vez para confirmarlo.",
   "err.registration_number_required": "El número de registro es obligatorio para organizaciones registradas. Si actúas por tu cuenta, elige Protector independiente.",
   "register.choose_kind": "Elige…",
-  "register.fix_form": "Corrige lo marcado abajo. Lo que escribiste se conservó; solo hay que escribir la contraseña otra vez."
+  "register.fix_form": "Corrige lo marcado abajo. Lo que escribiste se conservó; solo hay que escribir la contraseña otra vez.",
+  "dashboard.published_pending": "Publicada. Será visible para el público en cuanto se apruebe tu entidad.",
+  "sponsorship.link_shown_once": "Tu oferta ya está registrada; no hace falta enviarla otra vez. El enlace privado se muestra una sola vez."
 }
