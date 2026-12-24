@@ -397,5 +397,12 @@
   "home.money_note": "{site_name} connects people who care for animals with people who want to help. Money never goes through this site.",
   "dashboard.story_hint": "Do not put a personal phone number, e-mail or address in the story, and do not ask for money or promise cures. The organization's contact belongs in the organization's details.",
   "story.pay_direct_tip": "If you can, pay the vet or the shop directly, in the animal's name, and ask for a receipt. This lowers the risk but does not remove it.",
-  "register.city_hint": "Write the city as it appears on the map."
+  "register.city_hint": "Write the city as it appears on the map.",
+  "organization.animals": "Animals in their care",
+  "organization.empty": "There are no published stories yet.",
+  "organization.share": "Share this organization",
+  "organization.share_text": "Meet the animals cared for by {name}",
+  "organization.public_link": "This is the page you can send to people",
+  "organization.link_after_approval": "It opens to the public only while your organization is approved.",
+  "footer.suggestions": "Suggestions"
 }

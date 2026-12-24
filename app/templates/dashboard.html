@@ -16,6 +16,11 @@
 <label>{{ t('proof.url') }}<input type="url" name="url" maxlength="300" required placeholder="https://"></label>
 <label>{{ t('proof.note') }}<input name="note" maxlength="200"></label>
 <button class="button" type="submit">{{ t('proof.add') }}</button></form>{% else %}<p>{{ t('proof.limit_reached') }}</p>{% endif %}</section>
+<section class="form-card" id="public-page"><p><strong>{{ t('organization.public_link') }}</strong></p>
+{% if organization.status in ['approved', 'under_review'] %}<p><a class="touch-link" href="{{ public_page_url }}">{{ public_page_url }}</a></p>
+<button class="button" type="button" id="share-button">{{ t('organization.share') }}</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+<script type="application/json" id="share-data">{{ {"url": public_page_url, "title": organization.name, "text": t('organization.share_text', name=organization.name), "copied": t('story.link_copied'), "prompt": t('story.copy_prompt'), "failed": t('story.share_failed')}|tojson }}</script>
+<script src="/static/js/share.js" defer></script>{% else %}<p><code>{{ public_page_url }}</code></p><p class="field-hint">{{ t('organization.link_after_approval') }}</p>{% endif %}</section>
 <div class="dashboard-grid"><section class="form-card"><h2>{{ t('contact.title') }}</h2><p class="field-hint">{{ t('contact.hint') }}</p><form method="post" action="/admin/contact"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>{{ t('contact.website') }}<input type="url" name="contact_website" maxlength="200" placeholder="https://" value="{{ organization.contact_website }}"></label>
 <label>{{ t('contact.address') }}<input name="contact_address" maxlength="300" value="{{ organization.contact_address }}"></label>
 <label class="check-row"><input type="checkbox" name="contact_address_public" value="true"{% if organization.contact_address_public %} checked{% endif %}> {{ t('contact.show_address') }}</label>

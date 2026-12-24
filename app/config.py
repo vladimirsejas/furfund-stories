@@ -36,6 +36,8 @@ class Settings:
 
         site_url = os.getenv("SITE_URL", "").strip().rstrip("/")
         self.site_url = site_url if site_url.startswith(("http://", "https://")) else ""
+        # Optional address for the "Suggestions" link in the footer; set it in the hosting panel, never in the code.
+        self.contact_email = os.getenv("CONTACT_EMAIL", "").strip()
         self.cookie_secure = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
         # Bootstrap is deliberately opt-in. No demo administrator is created

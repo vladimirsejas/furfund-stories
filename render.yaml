@@ -28,3 +28,6 @@ services:
         sync: false
       - key: OPERATOR_EMAILS
         sync: false
+      # Optional: address behind the "Suggestions" link in the footer. Type it in the Render panel only.
+      - key: CONTACT_EMAIL
+        sync: false

@@ -397,5 +397,12 @@
   "home.money_note": "{site_name} verbindet Menschen, die Tiere versorgen, mit Menschen, die helfen wollen. Geld fließt nie über diese Website.",
   "dashboard.story_hint": "Schreibe keine private Telefonnummer, E-Mail oder Adresse in die Geschichte, bitte nicht um Geld und versprich keine Heilung. Der Kontakt der Organisation gehört in die Angaben der Organisation.",
   "story.pay_direct_tip": "Wenn du kannst, bezahle Tierarzt oder Geschäft direkt, auf den Namen des Tieres, und lass dir einen Beleg geben. Das verringert das Risiko, beseitigt es aber nicht.",
-  "register.city_hint": "Schreibe die Stadt so, wie sie auf der Karte steht."
+  "register.city_hint": "Schreibe die Stadt so, wie sie auf der Karte steht.",
+  "organization.animals": "Tiere in Obhut",
+  "organization.empty": "Noch keine Geschichten veröffentlicht.",
+  "organization.share": "Diese Organisation teilen",
+  "organization.share_text": "Lerne die Tiere kennen, um die sich {name} kümmert",
+  "organization.public_link": "Diese Seite kannst du an andere schicken",
+  "organization.link_after_approval": "Sie ist nur öffentlich, solange deine Organisation freigegeben ist.",
+  "footer.suggestions": "Vorschläge"
 }

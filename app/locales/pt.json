@@ -397,5 +397,12 @@
   "home.money_note": "O {site_name} conecta quem cuida de animais com quem quer ajudar. O dinheiro nunca passa pelo site.",
   "dashboard.story_hint": "Não escreva telefone, e-mail ou endereço pessoal na história, e não peça dinheiro nem prometa curas. O contato da entidade fica nos dados da entidade.",
   "story.pay_direct_tip": "Se puder, pague direto ao veterinário ou à loja, no nome do animal, e peça comprovante. Isso reduz o risco, mas não o elimina.",
-  "register.city_hint": "Escreva a cidade como aparece no mapa."
+  "register.city_hint": "Escreva a cidade como aparece no mapa.",
+  "organization.animals": "Animais sob cuidado",
+  "organization.empty": "Ainda não há histórias publicadas.",
+  "organization.share": "Compartilhar esta entidade",
+  "organization.share_text": "Conheça os animais cuidados por {name}",
+  "organization.public_link": "Esta é a página que você pode enviar para as pessoas",
+  "organization.link_after_approval": "Ela só abre para o público enquanto a sua entidade estiver aprovada.",
+  "footer.suggestions": "Sugestões"
 }

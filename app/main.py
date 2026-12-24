@@ -126,6 +126,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 templates.env.globals["SITE_NAME"] = settings.site_name
 templates.env.globals["SITE_TAGLINE"] = settings.site_tagline
 templates.env.globals["THEME"] = settings.theme
+templates.env.globals["CONTACT_EMAIL"] = settings.contact_email
 def _is_demo_org(organization) -> bool:
     return str(organization.slug).startswith("fictional-demo-")
 
@@ -543,6 +544,7 @@ async def _animal_form_response(request: Request, exc: StarletteHTTPException):
         detail = exc.detail if isinstance(exc.detail, str) else t("error.generic")
         return render_template(request, "dashboard.html", {
             **_dashboard_context(session, organization),
+            "public_page_url": absolute_url(request, f"/organizations/{organization.slug}"),
             "values": {key: value for key, value in form.items() if isinstance(value, str)},
             "errors": {field: detail} if field else {}, "form_error": detail,
         }, status_code=exc.status_code)
@@ -788,6 +790,32 @@ def public_story(slug: str, request: Request, session: SessionDep):
     })
 
 
+@app.get("/organizations/{slug}", response_class=HTMLResponse)
+def public_organization(slug: str, request: Request, session: SessionDep):
+    """One address an organization can send around: who they are and every published story of theirs."""
+    organization = session.exec(select(Organization).where(
+        Organization.slug == slug, Organization.status.in_({"approved", "under_review"}))).first()
+    if not organization:
+        raise HTTPException(status_code=404, detail=t("error.not_found"))
+    page = parse_page(request.query_params.get("page", ""))
+    rows = session.exec(
+        select(Story, Animal).join(Animal, Animal.id == Story.animal_id)
+        .where(Story.organization_id == organization.id, Story.published.is_(True), Animal.organization_id == organization.id)
+        .order_by(Story.published_at.desc(), Story.id.desc()).offset((page - 1) * 12).limit(13)).all()
+    items = [{"story": story, "animal": animal} for story, animal in rows[:12]]
+    brand = brand_assets()
+    photo = next((item["animal"].photo_path for item in items if item["animal"].photo_path), None)
+    description = " ".join((organization_description(organization) or "").split())[:200]
+    return render_template(request, "organization.html", {
+        "organization": organization, "items": items, "page": page, "has_next": len(rows) > 12,
+        "page_url": absolute_url(request, f"/organizations/{organization.slug}"),
+        "og_image": photo or brand.get("illustration") or brand.get("logo"), "og_description": description,
+        "report_warning": report_warning_level(session, organization.id),
+        "proofs": session.exec(select(OrganizationProof).where(OrganizationProof.organization_id == organization.id).order_by(OrganizationProof.id)).all(),
+        "site_history": site_history(session, organization, organization_reputation(session, organization)),
+    })
+
+
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     code = request.query_params.get("error")
@@ -836,7 +864,8 @@ def logout(request: Request, session: SessionDep):
 def admin_page(request: Request, session: SessionDep, organization: Annotated[Organization, Depends(current_organization)]):
     published_pending = request.query_params.get("published") == "pending" and organization.status == "pending"
     return render_template(request, "dashboard.html", {
-        **_dashboard_context(session, organization), "published_pending": published_pending})
+        **_dashboard_context(session, organization), "published_pending": published_pending,
+        "public_page_url": absolute_url(request, f"/organizations/{organization.slug}")})
 
 
 def _dashboard_context(session: Session, organization: Organization) -> dict:

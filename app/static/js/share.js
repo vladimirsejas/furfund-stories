@@ -5,7 +5,8 @@
   const messages = JSON.parse(dataNode.textContent);
   const feedback = document.getElementById("share-feedback");
   button.addEventListener("click", async () => {
-    const data = { title: document.title, text: messages.text, url: window.location.href };
+    // the panel shares the organization's public page, not itself
+    const data = { title: messages.title || document.title, text: messages.text, url: messages.url || window.location.href };
     try {
       if (navigator.share) { await navigator.share(data); }
       else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(data.url); feedback.textContent = messages.copied; }
