@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}{{ organization.name }} — {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<section class="form-card organization-page">
+  <h1 dir="auto">{{ organization.name }}</h1>
+  {% if organization.registration_kind == 'independent' %}<span class="kind-badge">{{ t('kind.badge') }}</span>{% else %}<span class="kind-badge">{{ t('kind.registered') }}</span>{% endif %}
+  <div class="organization">{% include "_entity_info.html" %}</div>
+  <p><a class="touch-link" href="{{ page_url }}">{{ page_url }}</a></p>
+  <button class="button" type="button" id="share-button">{{ t('organization.share') }}</button><p class="share-feedback" id="share-feedback" aria-live="polite"></p>
+</section>
+<section class="safe-help">{% include "_permanent_notice.html" %}
+{% if report_warning %}{% include "_report_warning.html" %}{% endif %}</section>
+<section class="section-heading" id="stories"><h2>{{ t('organization.animals') }}</h2></section>
+<div class="story-grid">{% for item in items %}<article class="story-card"><a href="/stories/{{ item.story.slug }}"><img src="{{ thumb_url(item.animal.photo_path) }}" width="322" height="240" loading="lazy" alt="{{ t('common.photo_alt', name=item.animal.name) }}"><div class="card-body"><span class="eyebrow">{{ species_label(item.animal.species) }} · {{ organization.country }}</span><h3>{{ item.animal.name }}</h3><p dir="auto">{{ story_title(item.story, organization, item.animal) }}</p><span class="text-link">{{ t('home.read') }}</span></div></a></article>{% else %}<p class="empty">{{ t('organization.empty') }}</p>{% endfor %}</div>
+{% if page > 1 or has_next %}<nav class="pagination" aria-label="{{ t('home.pagination') }}">{% if page > 1 %}<a class="button" href="?page={{ page - 1 }}">{{ t('home.previous') }}</a>{% endif %}<span>{{ t('home.page') }} {{ page }}</span>{% if has_next %}<a class="button" href="?page={{ page + 1 }}">{{ t('home.next') }}</a>{% endif %}</nav>{% endif %}
+<script type="application/json" id="share-data">{{ {"url": page_url, "text": t('organization.share_text', name=organization.name), "copied": t('story.link_copied'), "prompt": t('story.copy_prompt'), "failed": t('story.share_failed')}|tojson }}</script>
+<script src="/static/js/share.js" defer></script>
+{% endblock %}

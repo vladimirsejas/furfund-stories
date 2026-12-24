@@ -397,5 +397,12 @@
   "home.money_note": "{site_name} met en relation ceux qui prennent soin d’animaux et ceux qui veulent aider. L’argent ne passe jamais par le site.",
   "dashboard.story_hint": "N’écrivez pas de téléphone, d’e-mail ni d’adresse personnelle dans l’histoire, et ne demandez pas d’argent ni ne promettez de guérison. Le contact de l’organisation figure dans ses informations.",
   "story.pay_direct_tip": "Si vous le pouvez, payez directement le vétérinaire ou le magasin, au nom de l’animal, et demandez un justificatif. Cela réduit le risque sans le supprimer.",
-  "register.city_hint": "Écrivez la ville telle qu’elle apparaît sur la carte."
+  "register.city_hint": "Écrivez la ville telle qu’elle apparaît sur la carte.",
+  "organization.animals": "Les animaux pris en charge",
+  "organization.empty": "Aucune histoire n’est encore publiée.",
+  "organization.share": "Partager cette organisation",
+  "organization.share_text": "Découvrez les animaux pris en charge par {name}",
+  "organization.public_link": "Voici la page que vous pouvez envoyer aux gens",
+  "organization.link_after_approval": "Elle n’est visible du public que tant que votre organisation est approuvée.",
+  "footer.suggestions": "Suggestions"
 }

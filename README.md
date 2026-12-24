@@ -52,7 +52,7 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`. Set `OPERATOR_EMAILS` to a comma-separated list of organization account email addresses allowed to access `/operator`. `AUTO_APPROVE` defaults to `false`; set it to `true` only when new organizations should be approved automatically with the `informed` verification level. `DEMO_MODE` defaults to `false`; set it to `true` to display a fictional-data notice on every HTML page. `DEMO_SEED` defaults to `false`; only when both flags are `true` are fictional demo entities and animals created automatically.
+Open http://127.0.0.1:8000. Behind HTTPS, set `COOKIE_SECURE=true`. Set `OPERATOR_EMAILS` to a comma-separated list of organization account email addresses allowed to access `/operator`. `AUTO_APPROVE` defaults to `false`; set it to `true` only when new organizations should be approved automatically with the `informed` verification level. `DEMO_MODE` defaults to `false`; set it to `true` to display a fictional-data notice on every HTML page. `DEMO_SEED` defaults to `false`; only when both flags are `true` are fictional demo entities and animals created automatically. `CONTACT_EMAIL` is optional: when set, every page's footer shows a "Suggestions" link that opens an e-mail to that address (it is then visible to anyone); set it in your hosting panel and never commit it.
 
 With Docker (copy `.env.example` to `.env` and set a unique `SECRET_KEY` first): `docker compose up --build`. The container runs as a non-root user, applies `alembic upgrade head`, stores the database and uploads in the `furfund_data` volume and exposes a health check at `/health`.
 

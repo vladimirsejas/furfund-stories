@@ -58,18 +58,7 @@
   </section>
   <section class="entity-block" id="entidade" aria-labelledby="entity-title">
     <h2 id="entity-title">{{ t('story.about_entity') }}</h2>
-  <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong>{{ organization.name }}</strong>{% if organization.registration_kind == 'independent' %} <span class="kind-badge">{{ t('kind.badge') }}</span>{% endif %}<p>{{ organization_description(organization) }}</p><p>{{ organization.city }}, {{ organization.country }}</p>
-    <p class="verification-badge">{{ t('verification.' ~ organization.verification_level) }}{% if organization.verification_level == 'checked' and organization.checked_at %} · {{ t('verification.on_date', date=organization.checked_at.strftime(t('date.format'))) }}{% endif %}</p>
-    {% if organization.registration_kind == 'independent' %}<div class="public-contact"><p class="contact-label"><strong>{{ t('kind.reference_label') }}</strong></p><p><a href="{{ organization.reference_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ organization.reference_url }}</a></p><p>{{ organization.reference_note }}</p><p class="field-hint">{{ t('contact.disclaimer') }}</p></div>{% else %}<p>{{ t('register.legal_name') }}: {{ organization.legal_name }}</p>{% if organization.registration_number %}<p>{{ t('register.registration_number') }}: {{ organization.registration_number }}</p>{% endif %}{% endif %}
-    {% set show_address = organization.contact_address and organization.contact_address_public %}
-    {% if organization.contact_website or show_address %}<div class="public-contact"><p class="contact-label"><strong>{{ t('contact.informed_label') }}</strong></p>
-      {% if organization.contact_website %}<p>{{ t('contact.website_short') }}: <a href="{{ organization.contact_website }}" target="_blank" rel="noopener noreferrer nofollow">{{ organization.contact_website }}</a></p>{% endif %}
-      {% if show_address %}<p>{{ t('contact.address_short') }}: {{ organization.contact_address }}</p>{% else %}<p>{{ t('contact.visits_arranged') }}</p>{% endif %}
-      {% if show_address %}{% for link in map_links(organization) %}<p><a class="touch-link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ t(link.key) }}</a></p>{% endfor %}{% endif %}
-      <p class="field-hint">{{ t('contact.disclaimer') }}</p></div>{% endif %}
-    {% if proofs %}<div class="public-contact proofs"><p class="contact-label"><strong>{{ t('proof.title') }}</strong></p><p class="field-hint">{{ t('proof.informed') }}</p>
-      <ul>{% for proof in proofs %}<li><span class="proof-kind">{{ t('proof.kind.' ~ proof.kind) }}</span>: <a href="{{ proof.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ proof.label }}</a>{% if proof.note %}<br><small>{{ proof.note }}</small>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
-    {% if site_history.facts or site_history.average %}<div class="public-contact site-history"><p class="contact-label"><strong>{{ t('history.title') }}</strong></p><ul>{% for key, n in site_history.facts %}<li>{{ tp(key, n) }}</li>{% endfor %}{% if site_history.average %}<li>{{ t('rating.average_label') }}: {{ site_history.average }}</li>{% endif %}</ul></div>{% endif %}
+  <section class="organization"><h3>{{ t('story.cared_by', name=animal.name) }}</h3><strong><a href="/organizations/{{ organization.slug }}" dir="auto">{{ organization.name }}</a></strong>{% if organization.registration_kind == 'independent' %} <span class="kind-badge">{{ t('kind.badge') }}</span>{% endif %}{% include "_entity_info.html" %}
   </section>
   <section class="form-card">
     <h3>{{ t('sponsorship.reviews') }}</h3>
