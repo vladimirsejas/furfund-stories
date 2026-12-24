@@ -16,6 +16,10 @@ services:
       # Demonstration site only: nobody approves organizations here (all data is fictional).
       - key: AUTO_APPROVE
         value: "true"
+      # Free Postgres (for example Neon) so accounts and photos survive restarts. Paste the connection
+      # address in the Render panel; never commit it.
+      - key: DATABASE_URL
+        sync: false
       - key: TRUSTED_PROXY_HOPS
         value: "1"
       - key: BOOTSTRAP_EMAIL

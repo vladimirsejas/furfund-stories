@@ -102,3 +102,14 @@ def seed_demo(session: Session, upload_dir: Path) -> int:
             created += 1
     session.commit()
     return created
+
+
+def ensure_demo_images(session: Session, upload_dir: Path) -> int:
+    """With a database that survives restarts the seeded animals stay, but the disk may be new: draw the missing pictures again."""
+    restored = 0
+    for animal in session.exec(select(Animal).where(Animal.slug.like("fictional-%"))):
+        path = animal.photo_path or ""
+        if path.startswith("/uploads/fictional-") and path.endswith(".svg") and not (upload_dir / path[len("/uploads/"):]).exists():
+            _illustration(upload_dir / path[len("/uploads/"):], restored)
+            restored += 1
+    return restored

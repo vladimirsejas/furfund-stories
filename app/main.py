@@ -14,7 +14,7 @@ from typing import Annotated
 from fastapi import FastAPI, Depends, Form, HTTPException, Request, UploadFile, File
 from fastapi.exceptions import RequestValidationError
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -29,7 +29,7 @@ from app.i18n import (
 )
 from app.validators import check_registration
 from app.ml import estimate
-from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, OrganizationProof, AdoptionEstimate, utcnow
+from app.models import Organization, Animal, Story, StoryUpdate, AuditEvent, DonorReport, Sponsorship, SponsorshipRating, SponsorshipReply, OrganizationProof, AdoptionEstimate, StoredFile, utcnow
 from app.security import (
     hash_password, verify_password, make_session_token, read_session_token,
     login_is_blocked, record_login_failure, clear_login_failures,
@@ -47,9 +47,10 @@ async def lifespan(_: FastAPI):
     (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
     init_db()
     if settings.demo_mode and settings.demo_seed:
-        from app.demo import seed_demo
+        from app.demo import seed_demo, ensure_demo_images
         with Session(engine) as session:
             seed_demo(session, settings.upload_dir)
+            ensure_demo_images(session, settings.upload_dir)
     if settings.bootstrap_email and settings.bootstrap_password:
         with Session(engine) as session:
             existing = session.exec(select(Organization).where(Organization.email == settings.bootstrap_email)).first()
@@ -138,7 +139,34 @@ templates.env.globals["DEMO_MODE"] = settings.demo_mode
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 # The upload directory is created during application lifespan; defer the
 # directory check so importing the ASGI app remains safe in clean test/CI runs.
-app.mount("/uploads", StaticFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
+class UploadFiles(StaticFiles):
+    """Uploads come from disk; if the disk was erased (free hosts do that), the copy kept in the database is used."""
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as error:
+            if error.status_code != 404 or not re.fullmatch(r"[0-9a-f]{32}(_thumb)?\.jpg", path):
+                raise
+        provider = app.dependency_overrides.get(get_session, get_session)
+        sessions = provider()
+        db = next(sessions)
+        try:
+            stored = db.get(StoredFile, path)
+            if not stored:
+                raise StarletteHTTPException(status_code=404)
+            content = bytes(stored.content)
+        finally:
+            sessions.close()
+        try:  # put it back on disk as a cache; failing to do so is harmless
+            settings.upload_dir.mkdir(parents=True, exist_ok=True)
+            (settings.upload_dir / path).write_bytes(content)
+        except OSError:
+            pass
+        return Response(content, media_type="image/jpeg", headers={"cache-control": "public, max-age=3600"})
+
+
+app.mount("/uploads", UploadFiles(directory=str(settings.upload_dir), check_dir=False), name="uploads")
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
@@ -1421,11 +1449,20 @@ async def save_animal_photo(session: Session, animal: Animal, photo: UploadFile)
         raise HTTPException(status_code=400, detail=t("err.image_invalid"))
     filename = f"{secrets.token_hex(16)}.jpg"
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    thumb_name = f"{filename[:-4]}_thumb.jpg"
     (settings.upload_dir / filename).write_bytes(content)
-    (settings.upload_dir / f"{filename[:-4]}_thumb.jpg").write_bytes(thumbnail)
+    (settings.upload_dir / thumb_name).write_bytes(thumbnail)
     animal.photo_path = f"/uploads/{filename}"
     session.add(animal)
-    session.commit()
+    session.add(StoredFile(name=filename, content=content))
+    session.add(StoredFile(name=thumb_name, content=thumbnail))
+    try:
+        session.commit()
+    except Exception:
+        session.rollback()
+        for leftover in (filename, thumb_name):  # no orphan files if the database refused the whole save
+            (settings.upload_dir / leftover).unlink(missing_ok=True)
+        raise
 
 
 @app.post("/admin/animals/{animal_id}/photo", dependencies=[Depends(validate_csrf)])

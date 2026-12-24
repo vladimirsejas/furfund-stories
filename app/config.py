@@ -15,7 +15,12 @@ class Settings:
         if requested_theme not in self.themes:
             import logging
             logging.getLogger(__name__).warning("Unknown THEME %r; using default.", requested_theme)
-        self.database_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'furfund.db'}")
+        database_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'furfund.db'}").strip()
+        # Hosting panels hand out "postgres://..." or "postgresql://..."; SQLAlchemy needs the driver named.
+        for prefix in ("postgres://", "postgresql://"):
+            if database_url.startswith(prefix):
+                database_url = "postgresql+psycopg://" + database_url[len(prefix):]
+        self.database_url = database_url
 
         # Never start with a predictable signing key. Generate one and provide it
         # through the deployment environment before starting the application.

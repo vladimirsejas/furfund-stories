@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import DDL, event
+from sqlalchemy import Column, DDL, LargeBinary, event
 from sqlmodel import SQLModel, Field
 
 
@@ -188,4 +188,14 @@ class AdoptionEstimate(SQLModel, table=True):
     model_version: str = Field(max_length=80)
     score: float
     inputs: str = Field(max_length=1000)
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class StoredFile(SQLModel, table=True):
+    """Copy of every uploaded photo kept in the database, so photos survive hosts whose disk is erased on restart."""
+
+    __tablename__ = "stored_file"
+
+    name: str = Field(primary_key=True, max_length=120)
+    content: bytes = Field(sa_column=Column(LargeBinary, nullable=False))
     created_at: datetime = Field(default_factory=utcnow)
