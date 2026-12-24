@@ -425,7 +425,9 @@ templates.env.globals["tp"] = tp
 def render_template(request: Request, template: str, context: dict, *, status_code: int = 200):
     csrf = request.cookies.get(CSRF_COOKIE) or secrets.token_urlsafe(32)
     og_image = absolute_url(request, context.get("og_image"))
-    response = templates.TemplateResponse(request, template, {**context, "csrf_token": csrf, "og_image_url": og_image}, status_code=status_code)
+    session_cookie = request.cookies.get("furfund_session")
+    signed_in = bool(session_cookie and read_session_token(session_cookie) is not None)
+    response = templates.TemplateResponse(request, template, {**context, "csrf_token": csrf, "og_image_url": og_image, "signed_in": signed_in}, status_code=status_code)
     if not request.cookies.get(CSRF_COOKIE):
         response.set_cookie(
             CSRF_COOKIE, csrf, httponly=True, secure=settings.cookie_secure,
