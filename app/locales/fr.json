@@ -384,5 +384,6 @@
   "err.story_needs_photo": "Ajoutez une photo de l'animal pour publier l'histoire.",
   "dashboard.story_photo": "Photo (obligatoire si l'animal n'a pas encore de photo)",
   "login.error_bad": "E-mail ou mot de passe incorrect. Cochez « Afficher le mot de passe » pour vérifier votre saisie.",
-  "login.error_blocked": "Trop de tentatives échouées. Attendez quelques minutes et réessayez."
+  "login.error_blocked": "Trop de tentatives échouées. Attendez quelques minutes et réessayez.",
+  "register.more_options": "Plus d’options (facultatif)"
 }

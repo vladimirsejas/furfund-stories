@@ -384,5 +384,6 @@
   "err.story_needs_photo": "Fügen Sie ein Foto des Tieres hinzu, um die Geschichte zu veröffentlichen.",
   "dashboard.story_photo": "Foto (erforderlich, wenn das Tier noch kein Foto hat)",
   "login.error_bad": "E-Mail oder Passwort falsch. Aktiviere „Passwort anzeigen“, um deine Eingabe zu prüfen.",
-  "login.error_blocked": "Zu viele falsche Versuche. Bitte warte einige Minuten und versuche es erneut."
+  "login.error_blocked": "Zu viele falsche Versuche. Bitte warte einige Minuten und versuche es erneut.",
+  "register.more_options": "Weitere Optionen (optional)"
 }

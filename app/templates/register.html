@@ -2,13 +2,14 @@
 {% include "_permanent_notice.html" %}
 <section class="form-card narrow"><p class="eyebrow">{{ t('register.eyebrow') }}</p><h1>{{ t('register.heading') }}</h1><p>{{ t('register.lead') }}</p>
 <form method="post" action="/admin/organizations"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<label>{{ t('kind.label') }}<select name="registration_kind"><option value="registered" selected>{{ t('kind.registered') }}</option><option value="independent">{{ t('kind.independent') }}</option></select></label>
+{% if DEMO_MODE %}<input type="hidden" name="registration_kind" value="independent">{% else %}<label>{{ t('kind.label') }}<select name="registration_kind"><option value="registered" selected>{{ t('kind.registered') }}</option><option value="independent">{{ t('kind.independent') }}</option></select></label>{% endif %}
 <label>{{ t('register.name') }}<input name="name" maxlength="160" required></label>
-<label>{{ t('register.legal_name') }}<input name="legal_name" maxlength="160"></label>
-<label>{{ t('register.description') }}<textarea name="description" maxlength="2000"></textarea></label>
 <div class="form-row"><label>{{ t('register.city') }}<input name="city" maxlength="120" required></label></div>
 <label>{{ t('register.country') }}<select name="country_code" id="country-code" required><option value="" selected disabled>{{ t('register.choose_country') }}</option>{% for c in country_options %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select></label>
+{% if DEMO_MODE %}<details class="animal-facts"><summary>{{ t('register.more_options') }}</summary>{% endif %}
 <div id="country-guidance" aria-live="polite"><p>{{ t('register.generic_guidance') }}</p></div>
+<label>{{ t('register.legal_name') }}<input name="legal_name" maxlength="160"></label>
+<label>{{ t('register.description') }}<textarea name="description" maxlength="2000"></textarea></label>
 <label>{{ t('register.registry_name') }}<input name="registry_name" id="registry-name" maxlength="160"></label>
 <label>{{ t('register.registration_number') }}<input name="registration_number" maxlength="64"></label>
 <label>{{ t('register.registry_url') }}<input type="url" name="registry_url" id="registry-url" maxlength="300"></label>
@@ -23,6 +24,7 @@
 <label>{{ t('contact.address') }}<input name="contact_address" maxlength="300"></label>
 <label class="check-row"><input type="checkbox" name="contact_address_public" value="true"> {{ t('contact.show_address') }}</label>
 <p class="notice-box" role="note">{{ t('contact.address_warning') }}</p></fieldset>
+{% if DEMO_MODE %}</details>{% endif %}
 <label>{{ t('common.email') }}<input type="email" name="email" maxlength="254" required autocomplete="email"></label>
 <label>{{ t('common.email_confirm') }}<input type="email" name="email_confirm" maxlength="254" required autocomplete="off"></label>
 <label>{{ t('register.password') }}<input type="password" name="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>

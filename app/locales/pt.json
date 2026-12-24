@@ -384,5 +384,6 @@
   "err.story_needs_photo": "Adicione uma foto do animal para publicar a história.",
   "dashboard.story_photo": "Foto (obrigatória se o animal ainda não tiver foto)",
   "login.error_bad": "E-mail ou senha incorretos. Marque “Mostrar senha” para conferir o que você digitou.",
-  "login.error_blocked": "Muitas tentativas erradas. Espere alguns minutos e tente de novo."
+  "login.error_blocked": "Muitas tentativas erradas. Espere alguns minutos e tente de novo.",
+  "register.more_options": "Mais opções (opcional)"
 }

@@ -572,3 +572,45 @@ def test_full_account_flow_with_real_csrf_register_logout_login(client, monkeypa
     back = client.post("/login", data={"csrf_token": token("/login"), "email": "FLUXO@example.org ", "password": "senha-bem-longa-123"})
     assert back.status_code == 303 and back.headers["location"] == "/admin"
     assert client.get("/admin").status_code == 200
+
+
+def test_demo_registration_needs_only_name_city_country_email_and_password(client, monkeypatch):
+    import re
+    from app.main import templates
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "demo_mode", True)
+    monkeypatch.setitem(templates.env.globals, "DEMO_MODE", True)
+    page = client.get("/register").text
+    assert 'name="registration_kind" value="independent"' in page and "<details" in page
+    visible = page.split("<details")[0] + page.split("</details>")[1]
+    assert 'name="registration_number"' not in visible and 'name="reference_note"' not in visible
+    done = client.post("/admin/organizations", data={
+        "name": "Patinhas", "city": "Rio Claro", "country_code": "BR", "email": "simples@example.org",
+        "email_confirm": "simples@example.org", "password": "senha-bem-longa-123"})
+    assert done.status_code == 303 and done.headers["location"] == "/admin"
+    even_if_type_was_registered = client.post("/admin/organizations", data={
+        "registration_kind": "registered", "name": "Outra", "city": "Rio Claro", "country_code": "BR",
+        "email": "simples2@example.org", "email_confirm": "simples2@example.org", "password": "senha-bem-longa-123"})
+    assert even_if_type_was_registered.status_code == 303
+
+
+def test_normal_mode_registration_still_requires_a_registration_number(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "demo_mode", False)
+    refused = client.post("/admin/organizations", data={
+        "registration_kind": "registered", "name": "Real", "city": "Rio Claro", "country_code": "BR",
+        "email": "real@example.org", "email_confirm": "real@example.org", "password": "senha-bem-longa-123"})
+    assert refused.status_code == 400
+
+
+def test_demo_login_ignores_a_trailing_space_in_the_password(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "demo_mode", True)
+    client.post("/admin/organizations", data={"name": "Espaco", "city": "Rio Claro", "country_code": "BR",
+        "email": "espaco@example.org", "email_confirm": "espaco@example.org", "password": "senha-bem-longa-123 "})
+    client.get("/logout")
+    ok = client.post("/login", data={"email": "espaco@example.org", "password": "senha-bem-longa-123"})
+    assert ok.status_code == 303 and ok.headers["location"] == "/admin"

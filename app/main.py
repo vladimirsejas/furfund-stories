@@ -660,6 +660,8 @@ def login(request: Request, email: Annotated[str, Form()], password: Annotated[s
     if login_is_blocked(normalized_email, address):
         return RedirectResponse("/login?error=blocked", status_code=303)
     organization = session.exec(select(Organization).where(Organization.email == normalized_email)).first()
+    if settings.demo_mode:
+        password = password.strip()  # phone keyboards often add a trailing space
     # Always verify a hash so unknown accounts take about as long as wrong passwords.
     if not verify_password(password, organization.password_hash if organization else DUMMY_PASSWORD_HASH) or not organization:
         record_login_failure(normalized_email, address)
@@ -719,6 +721,12 @@ def create_organization(
     if email_confirm and email_confirm.strip().lower() != email.strip().lower():
         raise HTTPException(status_code=400, detail=t("err.email_mismatch"))
     independent = registration_kind == "independent"
+    if settings.demo_mode and not independent and not registration_number.strip():
+        independent = True  # the demo site keeps registration simple: no number means an independent protector
+    if settings.demo_mode and independent:
+        reference_url = reference_url.strip() or "https://example.org/demo"
+        if len((reference_note or "").strip()) < 40:
+            reference_note = "Cadastro de demonstracao: protetor independente ficticio, sem documentos reais."
     registration_kind = "independent" if independent else "registered"
     contact_website, contact_address, contact_address_public = clean_contact(contact_website, contact_address, contact_address_public)
     name = validate_text(name, t("field.name"), 160)
@@ -768,6 +776,8 @@ def create_organization(
     email = email.strip().lower()
     if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise HTTPException(status_code=400, detail=t("err.email_invalid"))
+    if settings.demo_mode:
+        password = password.strip()
     if len(password) < 12 or len(password) > 128:
         raise HTTPException(status_code=400, detail=t("err.password_length"))
     # Operator accounts are never created through public registration: the e-mail is not verified,
