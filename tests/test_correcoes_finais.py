@@ -437,7 +437,7 @@ def test_animal_form_errors_stay_on_the_form_with_what_was_typed(client, monkeyp
     response = client.post("/admin/animals", data=data, headers=HTML)
     assert response.status_code == 400
     page = response.text
-    assert f'aria-describedby="err-{field}"' in field_tag(page, field) and f'id="err-{field}">' in page
+    assert re.search(rf'aria-describedby="err-{field}[" ]', field_tag(page, field)) and f'id="err-{field}">' in page
     if field not in ("story_body", "story_title"):
         assert "Kept story text" in page and 'value="Kept title"' in page
     assert '<option value="2" selected>' in page.split('name="vaccinated"')[1].split("</select>")[0]
@@ -461,3 +461,34 @@ def test_first_screen_says_money_never_goes_through_the_site(client, lang):
     note = TRANSLATIONS[lang]["home.money_note"].replace("{site_name}", main.settings.site_name)
     assert f'<p class="hero-note">{note}</p>' in page
     assert page.index('class="hero-note"') < page.index('class="hero-actions"')
+
+
+# --- D1, D2, D3 -----------------------------------------------------------------------------------
+@pytest.mark.parametrize("lang", ["en", "pt", "es", "fr", "de"])
+def test_safety_and_city_hints_are_shown_in_every_language(client, lang):
+    from app.i18n import TRANSLATIONS
+
+    words = TRANSLATIONS[lang]
+    client.cookies.set("lang", lang)
+    register = client.get("/register").text
+    assert words["register.city_hint"] in html.unescape(register)
+    assert 'aria-describedby="hint-city"' in field_tag(register, "city")
+    signup(client)
+    approve_all()
+    panel = client.get("/admin").text
+    assert words["dashboard.story_hint"] in html.unescape(panel)
+    assert 'aria-describedby="hint-story"' in field_tag(panel, "story_body")
+    publish(client)
+    page = html.unescape(client.get("/stories/bila").text)
+    assert words["story.pay_direct_tip"] in page
+    # the donor warnings are still there, and no "near me" button was added
+    assert words["story.donor_warning"].replace("{site_name}", main.settings.site_name) in page
+    assert "google.com/maps/search" in page and "geolocation" not in page
+
+
+@pytest.mark.parametrize("path", ["/", "/register", "/login"])
+def test_no_raw_translation_key_reaches_the_screen(client, path):
+    for lang in ("en", "pt", "es", "fr", "de"):
+        client.cookies.set("lang", lang)
+        text = re.sub(r"<script.*?</script>|<[^>]+>", " ", client.get(path).text, flags=re.S)
+        assert not re.findall(r"\b(?:home|register|story|dashboard|err|sponsorship|animal|login)\.[a-z_]+\b", text)

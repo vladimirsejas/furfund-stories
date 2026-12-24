@@ -16,6 +16,7 @@
   <section class="help-block" id="ajudar" aria-labelledby="help-title">
     <h2 id="help-title">{{ t('story.help_cta') }}</h2>
     <p class="help-intro">{{ t('story.help_intro') }}</p>
+    <p class="help-tip">{{ t('story.pay_direct_tip') }}</p>
   <section class="safe-help"><h3>{{ t('story.safe_help_title') }}</h3>{% include "_permanent_notice.html" %}
   {% if report_warning %}{% include "_report_warning.html" %}{% endif %}
     <h4>{{ t('story.payment_title') }}</h4><p class="payment-info">{{ organization.payment_info or t('story.no_payment_info') }}</p>

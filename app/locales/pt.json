@@ -394,5 +394,8 @@
   "dashboard.published_pending": "Publicada. Ela aparece para o público assim que a sua entidade for aprovada.",
   "sponsorship.link_shown_once": "Sua oferta já está registrada; não é preciso enviar de novo. O link privado aparece uma única vez.",
   "err.invalid_characters": "O texto contém um caractere que não é permitido.",
-  "home.money_note": "O {site_name} conecta quem cuida de animais com quem quer ajudar. O dinheiro nunca passa pelo site."
+  "home.money_note": "O {site_name} conecta quem cuida de animais com quem quer ajudar. O dinheiro nunca passa pelo site.",
+  "dashboard.story_hint": "Não escreva telefone, e-mail ou endereço pessoal na história, e não peça dinheiro nem prometa curas. O contato da entidade fica nos dados da entidade.",
+  "story.pay_direct_tip": "Se puder, pague direto ao veterinário ou à loja, no nome do animal, e peça comprovante. Isso reduz o risco, mas não o elimina.",
+  "register.city_hint": "Escreva a cidade como aparece no mapa."
 }

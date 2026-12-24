@@ -394,5 +394,8 @@
   "dashboard.published_pending": "Publié. Ce sera visible par le public dès que votre organisation sera approuvée.",
   "sponsorship.link_shown_once": "Votre offre est déjà enregistrée ; inutile de l’envoyer à nouveau. Le lien privé ne s’affiche qu’une seule fois.",
   "err.invalid_characters": "Le texte contient un caractère non autorisé.",
-  "home.money_note": "{site_name} met en relation ceux qui prennent soin d’animaux et ceux qui veulent aider. L’argent ne passe jamais par le site."
+  "home.money_note": "{site_name} met en relation ceux qui prennent soin d’animaux et ceux qui veulent aider. L’argent ne passe jamais par le site.",
+  "dashboard.story_hint": "N’écrivez pas de téléphone, d’e-mail ni d’adresse personnelle dans l’histoire, et ne demandez pas d’argent ni ne promettez de guérison. Le contact de l’organisation figure dans ses informations.",
+  "story.pay_direct_tip": "Si vous le pouvez, payez directement le vétérinaire ou le magasin, au nom de l’animal, et demandez un justificatif. Cela réduit le risque sans le supprimer.",
+  "register.city_hint": "Écrivez la ville telle qu’elle apparaît sur la carte."
 }

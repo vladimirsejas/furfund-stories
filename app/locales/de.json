@@ -394,5 +394,8 @@
   "dashboard.published_pending": "Veröffentlicht. Sie wird öffentlich sichtbar, sobald deine Organisation freigegeben ist.",
   "sponsorship.link_shown_once": "Dein Angebot ist bereits gespeichert; du musst es nicht erneut senden. Der private Link wird nur einmal angezeigt.",
   "err.invalid_characters": "Der Text enthält ein nicht erlaubtes Zeichen.",
-  "home.money_note": "{site_name} verbindet Menschen, die Tiere versorgen, mit Menschen, die helfen wollen. Geld fließt nie über diese Website."
+  "home.money_note": "{site_name} verbindet Menschen, die Tiere versorgen, mit Menschen, die helfen wollen. Geld fließt nie über diese Website.",
+  "dashboard.story_hint": "Schreibe keine private Telefonnummer, E-Mail oder Adresse in die Geschichte, bitte nicht um Geld und versprich keine Heilung. Der Kontakt der Organisation gehört in die Angaben der Organisation.",
+  "story.pay_direct_tip": "Wenn du kannst, bezahle Tierarzt oder Geschäft direkt, auf den Namen des Tieres, und lass dir einen Beleg geben. Das verringert das Risiko, beseitigt es aber nicht.",
+  "register.city_hint": "Schreibe die Stadt so, wie sie auf der Karte steht."
 }

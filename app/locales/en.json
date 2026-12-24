@@ -394,5 +394,8 @@
   "dashboard.published_pending": "Published. It becomes visible to the public as soon as your organization is approved.",
   "sponsorship.link_shown_once": "Your offer is already registered; there is no need to send it again. The private link is shown only once.",
   "err.invalid_characters": "The text contains a character that is not allowed.",
-  "home.money_note": "{site_name} connects people who care for animals with people who want to help. Money never goes through this site."
+  "home.money_note": "{site_name} connects people who care for animals with people who want to help. Money never goes through this site.",
+  "dashboard.story_hint": "Do not put a personal phone number, e-mail or address in the story, and do not ask for money or promise cures. The organization's contact belongs in the organization's details.",
+  "story.pay_direct_tip": "If you can, pay the vet or the shop directly, in the animal's name, and ask for a receipt. This lowers the risk but does not remove it.",
+  "register.city_hint": "Write the city as it appears on the map."
 }
