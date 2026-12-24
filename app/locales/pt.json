@@ -287,7 +287,7 @@
   "kind.reference_note": "Como você trabalha com os animais? (mínimo de 40 caracteres)",
   "kind.badge": "Sem registro formal",
   "kind.reference_label": "Referência informada pela pessoa",
-  "err.reference_url_invalid": "Informe um link de referência que comece com https:// (sem espaços, até 300 caracteres).",
+  "err.reference_url_invalid": "Informe um link de referência que comece com https:// (sem espaços, até 300 caracteres); encurtadores de link não são aceitos.",
   "err.reference_note_invalid": "Descreva como você trabalha com os animais em 40 a 500 caracteres.",
   "notice.independent": "Esta pessoa não tem registro formal, então não há registro público para conferir. Abra a referência informada e peça fotos e notícias do animal antes de ajudar de novo.",
   "proof.kind.registry_entry": "Entrada em registro público",
@@ -392,5 +392,6 @@
   "register.choose_kind": "Escolha…",
   "register.fix_form": "Corrija o que está marcado abaixo. O que você digitou foi mantido; só a senha precisa ser digitada de novo.",
   "dashboard.published_pending": "Publicada. Ela aparece para o público assim que a sua entidade for aprovada.",
-  "sponsorship.link_shown_once": "Sua oferta já está registrada; não é preciso enviar de novo. O link privado aparece uma única vez."
+  "sponsorship.link_shown_once": "Sua oferta já está registrada; não é preciso enviar de novo. O link privado aparece uma única vez.",
+  "err.invalid_characters": "O texto contém um caractere que não é permitido."
 }

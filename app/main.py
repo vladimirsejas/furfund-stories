@@ -73,8 +73,20 @@ async def lifespan(_: FastAPI):
 
 from app import logging_filters
 
+
+async def reject_nul_characters(request: Request) -> None:
+    """No text field may carry \x00: PostgreSQL cannot store it, and nobody types it."""
+    values = [request.url.path, *(item for pair in request.query_params.multi_items() for item in pair)]
+    content_type = request.headers.get("content-type", "").lower()
+    if request.method == "POST" and content_type.startswith(("application/x-www-form-urlencoded", "multipart/form-data")):
+        values += [value for _, value in (await request.form()).multi_items() if isinstance(value, str)]
+    if any("\x00" in value for value in values):
+        raise HTTPException(status_code=400, detail=t("err.invalid_characters"))
+
+
 logging_filters.install()
-app = FastAPI(title=settings.site_name, version="0.1.0", lifespan=lifespan)
+app = FastAPI(title=settings.site_name, version="0.1.0", lifespan=lifespan,
+              dependencies=[Depends(reject_nul_characters)])
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
 app.add_middleware(LanguageMiddleware)
 
@@ -142,10 +154,20 @@ templates.env.globals["brand_assets"] = lambda: brand_assets()
 templates.env.globals["current_language"] = current_language
 templates.env.globals["LANGUAGES"] = LANGUAGES
 templates.env.globals["DEMO_MODE"] = settings.demo_mode
-app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
+class SafeStaticFiles(StaticFiles):
+    """A file name the operating system refuses (too long, for instance) is a missing file, not a server error."""
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except (OSError, ValueError):
+            raise StarletteHTTPException(status_code=404)
+
+
+app.mount("/static", SafeStaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 # The upload directory is created during application lifespan; defer the
 # directory check so importing the ASGI app remains safe in clean test/CI runs.
-class UploadFiles(StaticFiles):
+class UploadFiles(SafeStaticFiles):
     """Uploads come from disk; if the disk was erased (free hosts do that), the copy kept in the database is used."""
 
     async def get_response(self, path: str, scope):
@@ -308,11 +330,11 @@ URL_SHORTENERS = {
 templates.env.globals["PROOF_KINDS"] = PROOF_KINDS
 
 
-def clean_proof_url(value: str) -> str:
-    value = clean_https_link(value, "err.proof_url_invalid")
+def clean_proof_url(value: str, error_key: str = "err.proof_url_invalid") -> str:
+    value = clean_https_link(value, error_key)
     host = (urlsplit(value).hostname or "").lower()
     if any(host == short or host.endswith("." + short) for short in URL_SHORTENERS):
-        raise HTTPException(status_code=400, detail=t("err.proof_url_invalid"))
+        raise HTTPException(status_code=400, detail=t(error_key))
     return value
 
 
@@ -432,8 +454,11 @@ def render_template(request: Request, template: str, context: dict, *, status_co
     csrf = request.cookies.get(CSRF_COOKIE) or secrets.token_urlsafe(32)
     og_image = absolute_url(request, context.get("og_image"))
     session_cookie = request.cookies.get("furfund_session")
-    signed_in = bool(session_cookie and read_session_token(session_cookie) is not None)
+    revoked = getattr(request.state, "session_revoked", False)
+    signed_in = bool(not revoked and session_cookie and read_session_token(session_cookie) is not None)
     response = templates.TemplateResponse(request, template, {**context, "csrf_token": csrf, "og_image_url": og_image, "signed_in": signed_in}, status_code=status_code)
+    if revoked:
+        response.delete_cookie("furfund_session", path="/")
     if not request.cookies.get(CSRF_COOKIE):
         response.set_cookie(
             CSRF_COOKIE, csrf, httponly=True, secure=settings.cookie_secure,
@@ -564,9 +589,10 @@ def current_organization(request: Request, session: SessionDep) -> Organization:
     issued = read_session_token(token, with_time=True) if token else None
     if issued is None:
         raise HTTPException(status_code=401, detail=t("err.auth_required"))
-    organization_id, issued_at = issued
+    organization_id, issued_at, version = issued
     organization = session.get(Organization, organization_id)
-    if not organization:
+    if not organization or version != organization.session_version:
+        request.state.session_revoked = True  # the error page must offer to log in, not the panel
         raise HTTPException(status_code=401, detail=t("err.session_invalid"))
     # A cookie is only valid for the account that existed when it was issued: if the database was recreated
     # and the same number was handed to a new account, a cookie older than that account is refused.
@@ -594,6 +620,11 @@ def slugify(value: str, city: str = "") -> str:
     return ascii_slug(value) or ascii_slug(city) or ("org-" + secrets.token_hex(3))
 
 
+def fit_slug(base: str, column_length: int) -> str:
+    """PostgreSQL refuses text longer than the column: cut the slug, leaving room for a "-2" or random suffix."""
+    return base[:column_length - 10].rstrip("-")
+
+
 def validate_text(value: str, field: str, maximum: int, *, minimum: int = 1) -> str:
     cleaned = value.strip()
     if not minimum <= len(cleaned) <= maximum:
@@ -619,8 +650,8 @@ def home(request: Request, session: SessionDep):
         else:
             statement = statement.where(Organization.country == country)
     if search:
-        pattern = "%" + search.replace("%", "\\%").replace("_", "\\_") + "%"
-        statement = statement.where(Animal.name.ilike(pattern))
+        pattern = "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+        statement = statement.where(Animal.name.ilike(pattern, escape="!"))
     statement = statement.order_by(Story.published_at.desc(), Story.id.desc())
     rows = session.exec(statement.offset((page - 1) * 12).limit(13)).all()
     has_next = len(rows) > 12
@@ -731,7 +762,7 @@ def login(request: Request, email: Annotated[str, Form()], password: Annotated[s
     clear_login_failures(normalized_email, address)
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie(
-        "furfund_session", make_session_token(organization.id), httponly=True,
+        "furfund_session", make_session_token(organization.id, organization.session_version), httponly=True,
         secure=settings.cookie_secure, samesite="lax", max_age=43200, path="/",
     )
     response.delete_cookie(CSRF_COOKIE, path="/")
@@ -739,7 +770,15 @@ def login(request: Request, email: Annotated[str, Form()], password: Annotated[s
 
 
 @app.post("/logout", dependencies=[Depends(validate_csrf)])
-def logout():
+def logout(request: Request, session: SessionDep):
+    try:
+        organization = current_organization(request, session)
+    except HTTPException:
+        pass  # nothing valid to end; the cookies are removed all the same
+    else:
+        organization.session_version += 1
+        session.add(organization)
+        session.commit()
     response = RedirectResponse("/", status_code=303)
     response.delete_cookie("furfund_session", path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
@@ -826,7 +865,7 @@ def create_organization(
     if independent:
         # No registration exists to check: a donor-checkable reference link and a short description replace it.
         registration_number, registry_name, registry_url = "", "", ""
-        reference_url = checked("reference_url", clean_https_link, reference_url, "err.reference_url_invalid")
+        reference_url = checked("reference_url", clean_proof_url, reference_url, "err.reference_url_invalid")
         reference_note = (reference_note or "").strip()
         if len(reference_note) < 40 or len(reference_note) > 500:
             raise RegistrationError("reference_note", t("err.reference_note_invalid"))
@@ -873,7 +912,7 @@ def create_organization(
     # whatever AUTO_APPROVE says. Outside demo mode an independent protector always waits for an operator.
     status = "approved" if settings.demo_mode or (settings.auto_approve and not independent) else "pending"
     password_hash = hash_password(password)
-    base = slugify(name, city)
+    base = fit_slug(slugify(name, city), 80)
     for attempt in range(8):
         slug, suffix = base, 2
         while session.exec(select(Organization).where(Organization.slug == slug)).first():
@@ -909,7 +948,7 @@ def create_organization(
 
 def _signed_in_redirect(organization: Organization) -> RedirectResponse:
     response = RedirectResponse("/admin", status_code=303)
-    response.set_cookie("furfund_session", make_session_token(organization.id), httponly=True,
+    response.set_cookie("furfund_session", make_session_token(organization.id, organization.session_version), httponly=True,
                         secure=settings.cookie_secure, samesite="lax", max_age=43200, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
     return response
@@ -1424,7 +1463,7 @@ async def create_animal(
             Animal.created_at >= utcnow() - timedelta(seconds=REPEATED_SUBMIT_SECONDS))).first()
         if repeated:
             return after_publishing(organization, repeated.slug)
-    base = slugify(name)
+    base = fit_slug(slugify(name), 100)
     slug, suffix = base, 2
     while session.exec(select(Animal).where(Animal.slug == slug)).first():
         slug, suffix = f"{base}-{suffix}", suffix + 1

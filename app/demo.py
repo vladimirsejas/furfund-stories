@@ -34,6 +34,7 @@ def retire_public_demo_password(session: Session) -> int:
     for organization in session.exec(select(Organization).where(Organization.slug.like("fictional-demo-%"))):
         if verify_password(_FORMER_PUBLIC_PASSWORD, organization.password_hash):
             organization.password_hash = _unusable_password_hash()
+            organization.session_version += 1  # whoever was inside with the public password is signed out
             session.add(organization)
             replaced += 1
     session.commit()

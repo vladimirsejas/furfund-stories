@@ -49,7 +49,8 @@ def test_login_throttle_blocks_account_and_address_and_can_be_cleared():
     assert login_is_blocked("other@example.org", address, now=1010)
 
     clear_login_failures(email, address)
-    assert not login_is_blocked(email, address, now=1010)
+    assert not login_is_blocked(email, "203.0.113.11", now=1010)  # the account is free again
+    assert login_is_blocked("other@example.org", address, now=1010)  # the address limit is not reset
     _login_failures.clear()
 
 

@@ -34,6 +34,8 @@ class Organization(SQLModel, table=True):
     verification_level: str = Field(default="informed", max_length=20)
     checked_at: Optional[datetime] = Field(default=None)
     created_at: datetime = Field(default_factory=utcnow)
+    # Raised on logout and on password change: cookies carrying an older number are refused.
+    session_version: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
 
 
 class AuditEvent(SQLModel, table=True):
