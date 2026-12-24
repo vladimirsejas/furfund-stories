@@ -393,5 +393,6 @@
   "register.fix_form": "Please fix what is marked below. What you typed was kept; only the password has to be typed again.",
   "dashboard.published_pending": "Published. It becomes visible to the public as soon as your organization is approved.",
   "sponsorship.link_shown_once": "Your offer is already registered; there is no need to send it again. The private link is shown only once.",
-  "err.invalid_characters": "The text contains a character that is not allowed."
+  "err.invalid_characters": "The text contains a character that is not allowed.",
+  "home.money_note": "{site_name} connects people who care for animals with people who want to help. Money never goes through this site."
 }

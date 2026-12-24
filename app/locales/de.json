@@ -393,5 +393,6 @@
   "register.fix_form": "Bitte korrigieren Sie die markierten Angaben. Ihre Eingaben bleiben erhalten; nur das Passwort muss erneut eingegeben werden.",
   "dashboard.published_pending": "Veröffentlicht. Sie wird öffentlich sichtbar, sobald deine Organisation freigegeben ist.",
   "sponsorship.link_shown_once": "Dein Angebot ist bereits gespeichert; du musst es nicht erneut senden. Der private Link wird nur einmal angezeigt.",
-  "err.invalid_characters": "Der Text enthält ein nicht erlaubtes Zeichen."
+  "err.invalid_characters": "Der Text enthält ein nicht erlaubtes Zeichen.",
+  "home.money_note": "{site_name} verbindet Menschen, die Tiere versorgen, mit Menschen, die helfen wollen. Geld fließt nie über diese Website."
 }

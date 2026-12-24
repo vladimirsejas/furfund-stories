@@ -446,6 +446,16 @@ def thumb_url(photo_path: str) -> str:
     return photo_path
 
 
+TRANSLATED_SPECIES = ("dog", "cat")
+
+
+def species_label(species: str) -> str:
+    """Species is free text; the ones the site has words for follow the visitor's language."""
+    key = (species or "").strip().lower()
+    return t(f"species.{key}") if key in TRANSLATED_SPECIES else species
+
+
+templates.env.globals["species_label"] = species_label
 templates.env.globals["thumb_url"] = thumb_url
 templates.env.globals["tp"] = tp
 
@@ -508,6 +518,38 @@ def _visitor_help_links(request: Request, organization: Organization) -> dict:
     return {"selected": code, "city": city, "place": place, "links": _map_search_links(place) if searched and place else None}
 
 
+def checked(field: str, function, *args, **kwargs):
+    """Run a validator and remember which form field its refusal belongs to."""
+    try:
+        return function(*args, **kwargs)
+    except RegistrationError:
+        raise
+    except HTTPException as error:
+        raise RegistrationError(field, error.detail, error.status_code)
+
+
+async def _animal_form_response(request: Request, exc: StarletteHTTPException):
+    """The panel again, with the animal form filled and the message at its field. None when not signed in."""
+    provider = app.dependency_overrides.get(get_session, get_session)
+    sessions = provider()
+    session = next(sessions)
+    try:
+        try:
+            organization = current_organization(request, session)
+        except HTTPException:
+            return None
+        form = await request.form()
+        field = getattr(exc, "field", None)
+        detail = exc.detail if isinstance(exc.detail, str) else t("error.generic")
+        return render_template(request, "dashboard.html", {
+            **_dashboard_context(session, organization),
+            "values": {key: value for key, value in form.items() if isinstance(value, str)},
+            "errors": {field: detail} if field else {}, "form_error": detail,
+        }, status_code=exc.status_code)
+    finally:
+        sessions.close()
+
+
 def _wants_html_error(request: Request) -> bool:
     accept = request.headers.get("accept", "").lower()
     if "application/json" in accept:
@@ -552,6 +594,11 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException):
     if (request.method == "POST" and request.url.path == "/admin/organizations"
             and exc.status_code in {400, 409} and _wants_html_error(request)):
         return _registration_form_response(request, exc)
+    if (request.method == "POST" and request.url.path == "/admin/animals"
+            and exc.status_code in {400, 413} and _wants_html_error(request)):
+        page = await _animal_form_response(request, exc)
+        if page:
+            return page
     if _wants_html_error(request):
         return _render_error(request, exc.status_code, exc.detail if isinstance(exc.detail, str) else None)
     return JSONResponse(
@@ -787,6 +834,12 @@ def logout(request: Request, session: SessionDep):
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(request: Request, session: SessionDep, organization: Annotated[Organization, Depends(current_organization)]):
+    published_pending = request.query_params.get("published") == "pending" and organization.status == "pending"
+    return render_template(request, "dashboard.html", {
+        **_dashboard_context(session, organization), "published_pending": published_pending})
+
+
+def _dashboard_context(session: Session, organization: Organization) -> dict:
     animals = session.exec(select(Animal).where(Animal.organization_id == organization.id)).all()
     stories = session.exec(select(Story).where(Story.organization_id == organization.id)).all()
     sponsorships = session.exec(select(Sponsorship).where(Sponsorship.organization_id == organization.id, Sponsorship.withdrawn_at.is_(None))).all()
@@ -801,8 +854,7 @@ def admin_page(request: Request, session: SessionDep, organization: Annotated[Or
     registry_link = (country_rule.get("registry_url") or "").strip()
     if not registry_link.lower().startswith("https://"):
         registry_link = ""
-    published_pending = request.query_params.get("published") == "pending" and organization.status == "pending"
-    return render_template(request, "dashboard.html", {"published_pending": published_pending, "estimate_bands": estimate_bands(session, animals), "proofs": proofs, "proof_kinds": ordered_proof_kinds(country_rule), "proof_registry_url": registry_link, "max_proofs": MAX_PROOFS, "organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items})
+    return {"estimate_bands": estimate_bands(session, animals), "proofs": proofs, "proof_kinds": ordered_proof_kinds(country_rule), "proof_registry_url": registry_link, "max_proofs": MAX_PROOFS, "organization": organization, "animals": animals, "stories": stories, "sponsorships": sponsorships, "sponsorship_items": sponsorship_items}
 
 
 @app.post("/admin/organizations", dependencies=[Depends(validate_csrf)])
@@ -829,14 +881,6 @@ def create_organization(
         "payment_info": payment_info, "contact_website": contact_website, "contact_address": contact_address,
         "contact_address_public": contact_address_public,
     }  # never the password
-
-    def checked(field: str, function, *args, **kwargs):
-        try:
-            return function(*args, **kwargs)
-        except RegistrationError:
-            raise
-        except HTTPException as error:
-            raise RegistrationError(field, error.detail, error.status_code)
 
     # The type must be chosen on purpose: an unknown or empty value is refused, never turned into "registered".
     # (A client that omits the field entirely gets the stricter "registered" rules.)
@@ -1381,10 +1425,10 @@ def animal_facts(
     description: Annotated[str, Form()] = "",
 ) -> dict:
     """The optional facts of the animal form. Empty means not informed."""
-    facts: dict = {"description": validate_text(description, t("animal.description"), 1000, minimum=0)}
+    facts: dict = {"description": checked("description", validate_text, description, t("animal.description"), 1000, minimum=0)}
     age = age_months.strip()
     if age and not (age.isascii() and age.isdigit() and len(age) <= 3 and int(age) <= 600):
-        raise HTTPException(status_code=400, detail=t("err.animal_age"))
+        raise RegistrationError("age_months", t("err.animal_age"))
     facts["age_months"] = int(age) if age else None
     values = {"sex": sex, "size": size, "fur_length": fur_length, "vaccinated": vaccinated, "dewormed": dewormed,
               "sterilized": sterilized, "health": health, "mixed_breed": mixed_breed}
@@ -1445,15 +1489,15 @@ async def create_animal(
     story_body: Annotated[str, Form()] = "",
 ):
     """Register an animal; with a story title and text it also publishes the story in the same step."""
-    name = validate_text(name, t("field.animal_name"), 100)
-    species = validate_text(species, t("field.species"), 40)
+    name = checked("name", validate_text, name, t("field.animal_name"), 100)
+    species = checked("species", validate_text, species, t("field.species"), 40)
     has_photo = photo is not None and bool(photo.filename)
     wants_story = bool(story_title.strip() or story_body.strip())
     if wants_story:
-        story_title = validate_text(story_title, t("field.title"), 180)
-        story_body = validate_text(story_body, t("field.story"), 10000)
+        story_title = checked("story_title", validate_text, story_title, t("field.title"), 180)
+        story_body = checked("story_body", validate_text, story_body, t("field.story"), 10000)
         if settings.require_story_photo and not has_photo:
-            raise HTTPException(status_code=400, detail=t("err.story_needs_photo"))
+            raise RegistrationError("photo", t("err.story_needs_photo"))
     # The photo is read before touching the database: with no pause between the duplicate check and the writes,
     # two clicks on "publish" cannot both pass it.
     content = await read_photo(photo) if has_photo else b""
@@ -1476,11 +1520,11 @@ async def create_animal(
     if has_photo:
         try:
             store_animal_photo(session, animal, content, photo.content_type)
-        except HTTPException:
+        except HTTPException as error:
             # an unusable photo must not leave a half-made animal behind
             session.delete(animal)
             session.commit()
-            raise
+            raise RegistrationError("photo", error.detail, error.status_code)
     record_estimate(session, animal)
     if wants_story:
         story = make_story(session, organization, animal, story_title, story_body)

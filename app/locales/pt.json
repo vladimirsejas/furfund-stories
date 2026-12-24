@@ -393,5 +393,6 @@
   "register.fix_form": "Corrija o que está marcado abaixo. O que você digitou foi mantido; só a senha precisa ser digitada de novo.",
   "dashboard.published_pending": "Publicada. Ela aparece para o público assim que a sua entidade for aprovada.",
   "sponsorship.link_shown_once": "Sua oferta já está registrada; não é preciso enviar de novo. O link privado aparece uma única vez.",
-  "err.invalid_characters": "O texto contém um caractere que não é permitido."
+  "err.invalid_characters": "O texto contém um caractere que não é permitido.",
+  "home.money_note": "O {site_name} conecta quem cuida de animais com quem quer ajudar. O dinheiro nunca passa pelo site."
 }

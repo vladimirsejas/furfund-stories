@@ -17,8 +17,12 @@
   const name = document.getElementById("registry-name");
   const url = document.getElementById("registry-url");
   const guidance = document.getElementById("country-guidance");
+  const ruleFor = code => rules.find(item => item.code === code) || rules.find(item => item.code === "XX");
+  // what was last suggested: only an empty field, or one still holding the suggestion, may be rewritten
+  let suggestedName = ruleFor(select.value).registry_label || "";
+  let suggestedUrl = ruleFor(select.value).registry_url || "";
   function update() {
-    const rule = rules.find(item => item.code === select.value) || rules.find(item => item.code === "XX");
+    const rule = ruleFor(select.value);
     guidance.replaceChildren();
     const label = document.createElement("p");
     label.textContent = rule.registry_label || data.generic;
@@ -33,8 +37,10 @@
     }
     const hint = document.getElementById("payment-examples");
     if (hint) hint.textContent = (rule.payment_examples && rule.payment_examples.length) ? data.payment_prefix + " " + rule.payment_examples.join(", ") : "";
-    name.value = rule.registry_label || "";
-    url.value = rule.registry_url || "";
+    if (!name.value || name.value === suggestedName) name.value = rule.registry_label || "";
+    if (!url.value || url.value === suggestedUrl) url.value = rule.registry_url || "";
+    suggestedName = rule.registry_label || "";
+    suggestedUrl = rule.registry_url || "";
   }
   select.addEventListener("change", update);
   update();

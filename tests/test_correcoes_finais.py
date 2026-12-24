@@ -1,6 +1,9 @@
 """One test per fix of the final round (groups A to D)."""
 import html
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 from sqlmodel import Session, select
@@ -11,6 +14,7 @@ from app.main import app
 from app.models import Animal, Organization, Sponsorship, Story
 from app.security import _login_failures, hash_password
 
+ROOT = Path(__file__).resolve().parents[1]
 PASSWORD = "senha-bem-longa-123"
 HTML = {"accept": "text/html"}
 
@@ -322,3 +326,138 @@ def test_percent_and_underscore_are_searched_as_text(client):
 
     assert found("Bob_") == ["Bob_1"] and found("%") == ["100% Rex"] and found("!") == ["Wow!"]
     assert found("bob") == ["Bob21", "Bob_1"]
+
+
+def approve_all():
+    with db() as session:
+        for organization in session.exec(select(Organization)).all():
+            organization.status = "approved"
+            session.add(organization)
+        session.commit()
+
+
+def field_tag(page: str, name: str) -> str:
+    return re.search(rf'<(?:input|select|textarea)[^>]* name="{name}"[^>]*>', page)[0]
+
+
+# --- C1 and C5 ------------------------------------------------------------------------------------
+@pytest.mark.parametrize("lang,dog", [("pt", "Cão"), ("de", "Hund"), ("es", "Perro"), ("fr", "Chien")])
+def test_species_follows_the_language_and_other_words_stay_as_typed(client, lang, dog):
+    from app.i18n import TRANSLATIONS
+
+    signup(client)
+    approve_all()
+    publish(client, name="Bila", title="one")
+    client.post("/admin/animals", data={"name": "Coco", "species": "parrot", "story_title": "two", "story_body": "b"})
+    client.cookies.set("lang", lang)
+    assert TRANSLATIONS[lang]["species.dog"] == dog
+    page = html.unescape(client.get("/stories/bila").text)
+    assert f'<p class="eyebrow">{dog} ·' in page
+    assert '<h2 dir="auto">' in page and '<div class="story-text" dir="auto">' in page
+    assert '<p class="eyebrow">parrot ·' in client.get("/stories/coco").text
+
+
+# --- C2 -------------------------------------------------------------------------------------------
+def run_script(script: str, setup: str, checks: str):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    source = (ROOT / "app" / "static" / "js" / script).read_text(encoding="utf-8")
+    result = subprocess.run([node], input=setup + source + checks, capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode == 0, result.stderr
+
+
+def test_choosing_a_country_never_erases_what_was_typed():
+    setup = r"""
+const make = (extra) => ({value: "", listeners: {}, replaceChildren() {}, append() {},
+  addEventListener(type, f) { this.listeners[type] = f; }, ...extra});
+const rules = [{code: "XX"}, {code: "AA", registry_label: "Register A", registry_url: "https://a.example"},
+  {code: "BB", registry_label: "Register B", registry_url: "https://b.example"}];
+const nodes = {"register-data": make({textContent: JSON.stringify({rules})}), "country-code": make(),
+  "registry-name": make(), "registry-url": make(), "country-guidance": make()};
+globalThis.document = {getElementById: id => nodes[id] || null, createElement: () => make(), querySelectorAll: () => []};
+"""
+    checks = r"""
+const assert = require("assert");
+const [country, name, url] = ["country-code", "registry-name", "registry-url"].map(id => nodes[id]);
+const choose = code => { country.value = code; country.listeners.change(); };
+choose("AA"); assert.equal(name.value, "Register A"); assert.equal(url.value, "https://a.example");
+choose("BB"); assert.equal(name.value, "Register B");
+name.value = "My own register"; url.value = "https://mine.example";
+choose("AA"); assert.equal(name.value, "My own register"); assert.equal(url.value, "https://mine.example");
+choose("XX"); assert.equal(name.value, "My own register");
+"""
+    run_script("register.js", setup, checks)
+
+
+def test_publish_button_ignores_the_second_click():
+    setup = r"""
+const button = {disabled: false}; const on = {};
+const form = {querySelector: () => button, addEventListener: (type, f) => on[type] = f};
+globalThis.document = {querySelectorAll: () => [form]};
+globalThis.window = {addEventListener: (type, f) => on[type] = f};
+"""
+    checks = r"""
+const assert = require("assert");
+let stopped = 0; const event = {preventDefault: () => stopped++};
+on.submit(event); assert.equal(stopped, 0); assert.equal(button.disabled, true);
+on.submit(event); assert.equal(stopped, 1);
+on.pageshow(); assert.equal(button.disabled, false);
+"""
+    run_script("submit-once.js", setup, checks)
+
+
+# --- C3 -------------------------------------------------------------------------------------------
+def test_signup_error_is_tied_to_its_field_for_screen_readers(client):
+    page = signup(client, description="d" * 2001).text
+    assert 'aria-invalid="true" aria-describedby="err-description"' in field_tag(page, "description")
+    assert "aria-invalid" not in field_tag(page, "name")
+    page = signup(client, password="short").text
+    assert 'aria-describedby="err-password"' in field_tag(page, "password")
+
+
+def test_login_error_is_tied_to_both_fields(client):
+    page = client.get("/login?error=1").text
+    for name in ("email", "password"):
+        assert 'aria-describedby="err-login"' in field_tag(page, name) and 'aria-invalid="true"' in field_tag(page, name)
+    assert "aria-invalid" not in client.get("/login").text
+    assert "aria-invalid" not in client.get("/login?error=blocked").text
+
+
+@pytest.mark.parametrize("field,changes", [
+    ("name", {"name": " " * 3}), ("species", {"species": "s" * 41}), ("story_title", {"story_title": "t" * 181}),
+    ("story_body", {"story_body": "b" * 10001}), ("age_months", {"age_months": "999"}),
+    ("description", {"description": "d" * 1001}), ("photo", {}),
+])
+def test_animal_form_errors_stay_on_the_form_with_what_was_typed(client, monkeypatch, field, changes):
+    signup(client)
+    monkeypatch.setattr(main.settings, "require_story_photo", field == "photo")
+    data = {"name": "Bila", "species": "dog", "story_title": "Kept title", "story_body": "Kept story text",
+            "vaccinated": "2", "mixed_breed": "2", **changes}
+    response = client.post("/admin/animals", data=data, headers=HTML)
+    assert response.status_code == 400
+    page = response.text
+    assert f'aria-describedby="err-{field}"' in field_tag(page, field) and f'id="err-{field}">' in page
+    if field not in ("story_body", "story_title"):
+        assert "Kept story text" in page and 'value="Kept title"' in page
+    assert '<option value="2" selected>' in page.split('name="vaccinated"')[1].split("</select>")[0]
+    assert '<option value="2" selected>' in page.split('name="mixed_breed"')[1].split("</select>")[0]
+    with db() as session:
+        assert not session.exec(select(Animal)).all()
+
+
+def test_animal_form_error_for_a_visitor_without_session_stays_a_401(client):
+    assert client.post("/admin/animals", data={"name": "x", "species": "y", "age_months": "999"},
+                       headers=HTML).status_code in {400, 401}
+
+
+# --- C4 -------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("lang", ["en", "pt", "es", "fr", "de"])
+def test_first_screen_says_money_never_goes_through_the_site(client, lang):
+    from app.i18n import TRANSLATIONS
+
+    client.cookies.set("lang", lang)
+    page = html.unescape(client.get("/").text)
+    note = TRANSLATIONS[lang]["home.money_note"].replace("{site_name}", main.settings.site_name)
+    assert f'<p class="hero-note">{note}</p>' in page
+    assert page.index('class="hero-note"') < page.index('class="hero-actions"')

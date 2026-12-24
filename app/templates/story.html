@@ -3,8 +3,8 @@
 <article class="story-detail">
   <section class="animal-block" aria-labelledby="animal-name">
     <div class="story-photo"><img src="{{ animal.photo_path }}" alt="{{ t('common.photo_alt', name=animal.name) }}"></div>
-    <div class="story-content"><p class="eyebrow">{{ animal.species }} · {{ organization.city }}, {{ organization.country }}</p><h1 id="animal-name">{{ animal.name }}</h1><h2>{{ story_title(story, organization, animal) }}</h2>
-    <div class="story-text">{{ story_body(story, organization, animal) }}</div>
+    <div class="story-content"><p class="eyebrow">{{ species_label(animal.species) }} · {{ organization.city }}, {{ organization.country }}</p><h1 id="animal-name">{{ animal.name }}</h1><h2 dir="auto">{{ story_title(story, organization, animal) }}</h2>
+    <div class="story-text" dir="auto">{{ story_body(story, organization, animal) }}</div>
   {% if updates %}<section class="story-updates"><h3>{{ t('story.updates_about', name=animal.name) }}</h3>{% for update in updates %}<article class="story-update"><p class="eyebrow">{{ t('story.update_n', id=update.id) }}</p><p>{{ update.body }}</p><time datetime="{{ update.created_at.isoformat() }}">{{ update.created_at.strftime(t('date.format')) }}</time></article>{% endfor %}</section>{% endif %}
     </div>
     <nav class="pick-cards" aria-label="{{ t('story.pick_label') }}">
