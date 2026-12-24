@@ -62,8 +62,8 @@ def test_registered_organization_is_unchanged_including_document_check(client):
     assert org.registration_kind == "registered" and org.reference_url == "" and org.registration_number == "11222333000181"
     client.cookies.clear()
     # An unknown kind value is treated as the default, never as independent.
-    assert client.post("/admin/organizations", data={**reg, "email": "x@example.org", "registration_kind": "whatever", "registration_number": "11222333000181"}).status_code == 303
-    assert _orgs()["x@example.org"].registration_kind == "registered"
+    # an unknown type is refused: it is never silently turned into "registered"
+    assert client.post("/admin/organizations", data={**reg, "email": "x@example.org", "registration_kind": "whatever", "registration_number": "11222333000181"}).status_code == 400
 
 
 def _make_independent_story(client):

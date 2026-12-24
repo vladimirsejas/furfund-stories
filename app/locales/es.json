@@ -384,5 +384,10 @@
   "err.story_needs_photo": "Añade una foto del animal para publicar la historia.",
   "dashboard.story_photo": "Foto (obligatoria si el animal aún no tiene foto)",
   "login.error_bad": "Correo o contraseña incorrectos. Marca «Mostrar contraseña» para comprobar lo que escribiste.",
-  "login.error_blocked": "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo."
+  "login.error_blocked": "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.",
+  "err.kind_required": "Elige el tipo de registro: organización registrada o protector independiente.",
+  "err.email_confirm_required": "Escribe el correo una segunda vez para confirmarlo.",
+  "err.registration_number_required": "El número de registro es obligatorio para organizaciones registradas. Si actúas por tu cuenta, elige Protector independiente.",
+  "register.choose_kind": "Elige…",
+  "register.fix_form": "Corrige lo marcado abajo. Lo que escribiste se conservó; solo hay que escribir la contraseña otra vez."
 }

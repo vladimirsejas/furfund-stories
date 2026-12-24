@@ -78,3 +78,5 @@ h1,h2{hyphens:none;-webkit-hyphens:none;overflow-wrap:break-word;word-break:norm
 .local-help-form{display:grid;gap:12px;margin:10px 0 16px}.local-help-form label{display:grid;gap:6px;font:600 .9rem Arial,sans-serif}.local-help-form select,.local-help-form input{width:100%;padding:11px;border:1px solid var(--line);border-radius:4px;background:var(--surface);font:1rem Arial,sans-serif;color:var(--ink)}
 
 .form-card label.check-label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:600}.form-card label.check-label input{width:auto}
+
+.field-error{margin:4px 0 10px;padding:8px 10px;border-left:5px solid #A94F16;background:#FFFEFA;color:#7A2E00;font-size:.92rem;font-weight:600}[data-kind-only][hidden]{display:none}
