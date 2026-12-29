@@ -54,8 +54,10 @@ async def lifespan(_: FastAPI):
             retire_public_demo_password(session)
     if settings.demo_mode and settings.demo_seed:
         from app.demo import seed_demo, ensure_demo_images
+        from app.demo_showcase import seed_showcase
         with Session(engine) as session:
             seed_demo(session, settings.upload_dir)
+            seed_showcase(session)
             ensure_demo_images(session, settings.upload_dir)
     if settings.bootstrap_email and settings.bootstrap_password:
         with Session(engine) as session:
