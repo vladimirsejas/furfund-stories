@@ -58,16 +58,15 @@ def seed_org_description(city: str) -> str:
 def _illustration(path: Path, index: int) -> None:
     """Create a tiny local SVG illustration; no external image or dataset."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    colors = ["#d9a66f", "#8db7a5", "#b49acb", "#d58d8d"]
+    colors = ["#d9b48f", "#a9c6b9", "#c3b3cf", "#d8aaaa"]
     color = colors[index % len(colors)]
     path.write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">'
-        f'<rect width="320" height="240" rx="20" fill="#f1eee6"/>'
-        f'<circle cx="160" cy="115" r="66" fill="{color}"/>'
-        f'<circle cx="137" cy="105" r="7" fill="#292929"/>'
-        f'<circle cx="183" cy="105" r="7" fill="#292929"/>'
-        f'<path d="M145 137 Q160 150 175 137" fill="none" stroke="#292929" stroke-width="5" stroke-linecap="round"/>'
-        f'<text x="160" y="215" text-anchor="middle" font-size="13" fill="#333">Fictional demo illustration</text>'
+        f'<rect width="320" height="240" fill="#edefea"/>'
+        f'<g fill="{color}"><path d="M160 112c-22 0-46 30-46 50 0 15 12 20 24 18 9-2 14-5 22-5s13 3 22 5c12 2 24-3 24-18 0-20-24-50-46-50z"/>'
+        f'<ellipse cx="108" cy="110" rx="15" ry="20" transform="rotate(-24 108 110)"/><ellipse cx="138" cy="79" rx="16" ry="22" transform="rotate(-8 138 79)"/>'
+        f'<ellipse cx="182" cy="79" rx="16" ry="22" transform="rotate(8 182 79)"/><ellipse cx="212" cy="110" rx="15" ry="20" transform="rotate(24 212 110)"/></g>'
+        f'<text x="160" y="215" text-anchor="middle" font-size="13" fill="#5f6672">Fictional demo illustration</text>'
         f'</svg>', encoding="utf-8"
     )
 

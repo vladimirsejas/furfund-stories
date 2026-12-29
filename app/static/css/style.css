@@ -85,3 +85,6 @@ h1,h2{hyphens:none;-webkit-hyphens:none;overflow-wrap:break-word;word-break:norm
 
 .hero-note{margin:.4em 0;font:600 .92rem/1.45 Arial,sans-serif}
 @media(max-width:760px){.hero-with-art .hero-art{flex:0 0 auto;max-width:250px;margin-inline:auto}}
+
+.card-facts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.card-facts span{padding:2px 9px;border-radius:4px;background:var(--sage);font:.8rem Arial,sans-serif;color:var(--ink)}
+@media(min-width:761px){.story-detail{grid-template-rows:auto 1fr;row-gap:32px}.story-side{display:contents}.animal-block{grid-column:1;grid-row:1}.help-block{grid-column:2;grid-row:1/span 2}.entity-block{grid-column:1;grid-row:2}}
